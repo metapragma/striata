@@ -1,0 +1,49 @@
+/**
+ * The 3D stage: canvas, camera, reference frame and camera control.
+ *
+ * This file and its neighbors are the only places that import the 3D
+ * libraries. Scenes use the parts in this folder. A later change of the
+ * renderer or of a library version then stays in this folder.
+ */
+import { OrbitControls } from "@react-three/drei";
+import { Canvas } from "@react-three/fiber";
+import { type ReactNode, useMemo, useRef } from "react";
+import { NoToneMapping, SRGBColorSpace } from "three";
+import { StageContext, type StageElements } from "./context";
+import { Ground } from "./Ground";
+
+/** The point that the camera looks at and turns about. */
+const LOOK_AT: [number, number, number] = [0, 0, 1.2];
+
+interface StageProps {
+  readonly children: ReactNode;
+}
+
+export function Stage({ children }: StageProps) {
+  const container = useRef<HTMLDivElement>(null);
+  const labels = useRef<HTMLDivElement>(null);
+  const elements = useMemo((): StageElements => ({ container, labels }), []);
+
+  return (
+    <div className="stage" ref={container} data-testid="stage">
+      <Canvas
+        // Draw only when something changed. The picture depends on state, not on the clock.
+        frameloop="demand"
+        dpr={[1, 2]}
+        // Mathematical convention: z points up.
+        camera={{ position: [6.5, -7.5, 5], up: [0, 0, 1], fov: 35, near: 0.1, far: 100 }}
+        // No tone mapping: a token color reaches the screen unchanged.
+        gl={{ antialias: true, toneMapping: NoToneMapping, outputColorSpace: SRGBColorSpace }}
+        style={{ touchAction: "none" }}
+      >
+        <StageContext value={elements}>
+          <Ground />
+          {children}
+          {/* Damping would make the camera depend on history, not only on state. */}
+          <OrbitControls makeDefault target={LOOK_AT} enableDamping={false} enablePan={false} />
+        </StageContext>
+      </Canvas>
+      <div className="stage-labels" ref={labels} />
+    </div>
+  );
+}

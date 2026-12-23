@@ -1,0 +1,20 @@
+# Dependencies and build output
+node_modules/
+dist/
+
+# Test output
+.vitest/
+coverage/
+test-results/
+playwright-report/
+artifacts/
+
+# Source books stay on local disk. Only the note about the folder is in git.
+/books/*
+!/books/README.md
+
+# Local settings and system files
+.env
+.env.*
+*.local
+.DS_Store
