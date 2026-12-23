@@ -11,7 +11,8 @@ visual style are not decided yet.
 
 ## Commands
 
-Use Node 26 (see `.node-version`; Node 22.12 and later also works) and pnpm.
+Use Node 26 (see `.node-version`) and pnpm. Node 22 (22.12 or later) and
+Node 24 also work.
 The pnpm version is pinned in `package.json`.
 
 | Command          | What it does                                                 |
@@ -75,7 +76,9 @@ The tools enforce the borders:
   folders there.
 - A scene cannot import three.js, React Three Fiber, Zustand, or KaTeX. It uses
   `src/stage` and `src/ui`. A change of library then stays in one folder.
-- A scene's `view.tsx` cannot use `Math`, `Date`, or `performance`. A
+- A scene cannot import the player, the storage, or the app. Its picture
+  depends only on its model.
+- The `.tsx` files of a scene cannot use `Math`, `Date`, or `performance`. A
   calculation belongs in `math.ts`, where a test can check it.
 
 ## Add a scene
@@ -97,8 +100,11 @@ The browser tests run for the new scene without a change.
 ## Links
 
 `?scene=<id>` opens a scene. Optional: `&t=<seconds>` or `&step=<step id>` for
-the moment, and `&set.<parameter>=<value>` to take control of a parameter. The
-same link always gives the same picture.
+the moment, and `&set.<parameter>=<value>` to take control of a parameter that
+has a control.
+
+A link with `t` or `step` always gives the same picture. Without them, the
+scene opens where you stopped in this browser.
 
 ## Books
 

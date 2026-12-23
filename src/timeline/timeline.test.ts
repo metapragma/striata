@@ -113,6 +113,24 @@ describe("locate", () => {
 });
 
 describe("valuesAt", () => {
+  test.prop([
+    value,
+    value,
+    between(0.05, 10),
+    fraction,
+    fc.constantFrom(...Object.values(easings)),
+  ])("moves a value along the easing of its step", (from, to, duration, part, ease) => {
+    const timeline = compile({ a: from }, [{ id: "move", duration, to: { a: to }, ease }]);
+    const expected = from + (to - from) * ease(part);
+    expectClose(valuesAt(timeline, part * duration).a, expected, 1e-6);
+  });
+
+  it("uses the ease-in-out easing for a step that names none", () => {
+    const timeline = compile({ a: 0 }, [{ id: "move", duration: 4, to: { a: 8 } }]);
+    expectClose(valuesAt(timeline, 1).a, 8 * easings.easeInOut(0.25));
+    expect(easings.easeInOut(0.25)).not.toBe(0.25);
+  });
+
   test.prop([initial, steps])(
     "starts with the initial values and ends with the last values",
     (start, list) => {

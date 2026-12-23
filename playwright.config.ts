@@ -39,7 +39,9 @@ export default defineConfig({
     // The tests run against the production build.
     command: `pnpm exec vite build && pnpm exec vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
     url: BASE_URL,
-    reuseExistingServer: !CI,
+    // Always start a new server, because the command above also makes the build.
+    // A server from before would show an old build. A busy port stops the run with an error.
+    reuseExistingServer: false,
     timeout: 120_000,
     stdout: "ignore",
     stderr: "pipe",

@@ -1,12 +1,15 @@
 import path from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { canvasPicture, collectErrors, openScene, readSteps, settle } from "./helpers";
+import { canvasPicture, collectErrors, openScene, readSteps, scrubber, settle } from "./helpers";
 import { SCREENSHOT_DIR } from "./paths";
 
 interface ListedScene {
   readonly id: string;
   readonly title: string;
 }
+
+/** The time that one scene can use in a test. A test of all scenes gets this time for each scene. */
+const SECONDS_FOR_ONE_SCENE = 30;
 
 /**
  * Reads the scenes from the list page. The tests know the application only
@@ -23,6 +26,7 @@ async function listScenes(page: Page): Promise<ListedScene[]> {
       title: (await link.textContent()) ?? "",
     });
   }
+  test.setTimeout(SECONDS_FOR_ONE_SCENE * 1000 * Math.max(1, scenes.length));
   return scenes;
 }
 
@@ -39,17 +43,13 @@ test("an unknown scene id gives a message, not a blank page", async ({ page }) =
   await expect(page.getByRole("alert")).toContainText("no-such-scene");
 });
 
-test("each scene opens without errors and draws with WebGL", async ({ page }) => {
+test("each scene opens without errors and draws a frame", async ({ page }) => {
   const errors = collectErrors(page);
   for (const scene of await listScenes(page)) {
     await test.step(scene.id, async () => {
+      // This waits until the stage reports a drawn frame.
       await openScene(page, scene.id);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(scene.title);
-      const version = await page.evaluate(() => {
-        const context = document.createElement("canvas").getContext("webgl2");
-        return context === null ? "" : String(context.getParameter(context.VERSION));
-      });
-      expect(version).not.toBe("");
     });
   }
   expect(errors).toEqual([]);
@@ -66,6 +66,8 @@ test("the picture of each scene depends only on the moment", async ({ page }) =>
 
       await openScene(page, scene.id, end);
       const atEnd = await canvasPicture(page);
+      // A scene that ends with its first picture is possible, but it is not usual. If a
+      // scene does that on purpose, compare with the end of a middle step here.
       expect(atEnd.equals(atStart), "the start and the end must not look the same").toBe(false);
 
       await openScene(page, scene.id, 0);
@@ -106,20 +108,20 @@ test("each scene plays, stops, and goes to a step", async ({ page }) => {
   for (const scene of await listScenes(page)) {
     await test.step(scene.id, async () => {
       await openScene(page, scene.id, 0);
-      const scrubber = page.getByLabel("Time in seconds");
+      const time = scrubber(page);
 
-      await page.getByRole("button", { name: "Play" }).click();
-      await expect.poll(async () => Number(await scrubber.inputValue())).toBeGreaterThan(0);
-      await page.getByRole("button", { name: "Pause" }).click();
-      const stopped = await scrubber.inputValue();
+      await page.getByRole("button", { name: "Play", exact: true }).click();
+      await expect.poll(async () => Number(await time.inputValue())).toBeGreaterThan(0);
+      await page.getByRole("button", { name: "Pause", exact: true }).click();
+      const stopped = await time.inputValue();
       await settle(page);
-      expect(await scrubber.inputValue()).toBe(stopped);
+      expect(await time.inputValue()).toBe(stopped);
 
       const last = (await readSteps(page)).at(-1);
       expect(last).toBeDefined();
       if (last !== undefined) {
         await page.locator(`[data-step-id="${last.id}"]`).click();
-        await expect(scrubber).toHaveValue(String(last.start));
+        await expect(time).toHaveValue(String(last.start));
         await settle(page);
       }
     });
@@ -132,7 +134,9 @@ test("in each scene, the person can take control and give it back", async ({ pag
   for (const scene of await listScenes(page)) {
     await test.step(scene.id, async () => {
       await openScene(page, scene.id, 0);
-      const sliders = page.getByRole("region", { name: "Parameters" }).getByRole("slider");
+      const sliders = page
+        .getByRole("region", { name: "Parameters", exact: true })
+        .getByRole("slider");
       if ((await sliders.count()) === 0) {
         // This scene has no parameter that a person controls.
         return;
@@ -141,13 +145,18 @@ test("in each scene, the person can take control and give it back", async ({ pag
       await expect(state).toHaveText("The steps control the picture.");
       const before = await canvasPicture(page);
 
-      await sliders.first().focus();
-      await page.keyboard.press("End");
+      // Move the first slider to the end that is farther from its value now.
+      const slider = sliders.first();
+      const value = Number(await slider.inputValue());
+      const min = Number(await slider.getAttribute("min"));
+      const max = Number(await slider.getAttribute("max"));
+      await slider.focus();
+      await page.keyboard.press(max - value >= value - min ? "End" : "Home");
       await expect(state).toHaveText("You control the picture.");
       await settle(page);
       expect((await canvasPicture(page)).equals(before)).toBe(false);
 
-      await page.getByRole("button", { name: "Give control back" }).click();
+      await page.getByRole("button", { name: "Give control back", exact: true }).click();
       await expect(state).toHaveText("The steps control the picture.");
       await settle(page);
       expect((await canvasPicture(page)).equals(before)).toBe(true);

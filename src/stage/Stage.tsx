@@ -6,8 +6,8 @@
  * renderer or of a library version then stays in this folder.
  */
 import { OrbitControls } from "@react-three/drei";
-import { Canvas } from "@react-three/fiber";
-import { type ReactNode, useMemo, useRef } from "react";
+import { Canvas, useThree } from "@react-three/fiber";
+import { type ReactNode, useEffect, useMemo, useRef } from "react";
 import { NoToneMapping, SRGBColorSpace } from "three";
 import { StageContext, type StageElements } from "./context";
 import { Ground } from "./Ground";
@@ -16,10 +16,15 @@ import { Ground } from "./Ground";
 const LOOK_AT: [number, number, number] = [0, 0, 1.2];
 
 interface StageProps {
+  /**
+   * True while the picture changes on each display frame. The stage then draws
+   * on each frame. If not, it draws only after a change, which saves power.
+   */
+  readonly animating?: boolean;
   readonly children: ReactNode;
 }
 
-export function Stage({ children }: StageProps) {
+export function Stage({ animating = false, children }: StageProps) {
   const container = useRef<HTMLDivElement>(null);
   const labels = useRef<HTMLDivElement>(null);
   const elements = useMemo((): StageElements => ({ container, labels }), []);
@@ -27,8 +32,9 @@ export function Stage({ children }: StageProps) {
   return (
     <div className="stage" ref={container} data-testid="stage">
       <Canvas
-        // Draw only when something changed. The picture depends on state, not on the clock.
-        frameloop="demand"
+        // The picture depends on state, not on the clock. At rest, draw only after a change.
+        // During playback, draw on each frame: drawing on demand then misses each second frame.
+        frameloop={animating ? "always" : "demand"}
         dpr={[1, 2]}
         // Mathematical convention: z points up.
         camera={{ position: [6.5, -7.5, 5], up: [0, 0, 1], fov: 35, near: 0.1, far: 100 }}
@@ -39,6 +45,7 @@ export function Stage({ children }: StageProps) {
         <StageContext value={elements}>
           <Ground />
           {children}
+          <RedrawAfterContextRestore />
           {/* Damping would make the camera depend on history, not only on state. */}
           <OrbitControls makeDefault target={LOOK_AT} enableDamping={false} enablePan={false} />
         </StageContext>
@@ -46,4 +53,19 @@ export function Stage({ children }: StageProps) {
       <div className="stage-labels" ref={labels} />
     </div>
   );
+}
+
+/**
+ * The browser can drop the graphics context and give it back later. The
+ * library then draws nothing by itself, so this part asks for one frame.
+ */
+function RedrawAfterContextRestore() {
+  const canvas = useThree((state) => state.gl.domElement);
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => {
+    const redraw = () => invalidate();
+    canvas.addEventListener("webglcontextrestored", redraw);
+    return () => canvas.removeEventListener("webglcontextrestored", redraw);
+  }, [canvas, invalidate]);
+  return null;
 }

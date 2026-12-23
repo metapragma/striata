@@ -5,7 +5,7 @@ import type { Frame, ParamSpec, Scene, SceneControl, SceneDefinition } from "./t
 
 /**
  * Turns a definition into a scene that the player can show. Throws an error
- * if the steps cannot make a timeline.
+ * if the steps cannot make a timeline, or if a control has no valid range.
  */
 export function defineScene<P extends Values, M>(definition: SceneDefinition<P, M>): Scene {
   const specs = Object.entries<ParamSpec>(definition.params);
@@ -17,6 +17,12 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
   const ranges: Record<string, Range> = {};
   for (const [key, spec] of specs) {
     if (spec.control !== undefined) {
+      const { min, max, step } = spec.control;
+      if (!(min < max) || !(step > 0)) {
+        throw new Error(
+          `Scene "${definition.id}": the control of "${key}" needs min < max and step > 0.`,
+        );
+      }
       controls.push({ key, initial: spec.initial, ...spec.control });
       ranges[key] = { min: spec.control.min, max: spec.control.max };
     }

@@ -38,7 +38,7 @@ export function Controls({ scene, store }: ControlsProps) {
       <button type="button" disabled={!inControl} onClick={release}>
         Give control back
       </button>
-      <p className="hint" data-testid="control-state">
+      <p className="hint" data-testid="control-state" aria-live="polite">
         {inControl ? "You control the picture." : "The steps control the picture."}
       </p>
     </section>

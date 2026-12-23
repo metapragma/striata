@@ -19,5 +19,8 @@ export default defineConfig({
     // The unit tests are for pure code and share no state, so the files do not
     // need separate workers. This makes the run several times faster.
     isolate: false,
+    // A property runs many random cases in one test. Give it time, so that a
+    // slow machine reports a counterexample and not a timeout.
+    testTimeout: 60_000,
   },
 });

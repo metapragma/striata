@@ -50,6 +50,15 @@ describe("arc", () => {
   );
 
   test.prop([vec3(), angle(), segments])(
+    "goes in equal steps in the direction of the angle",
+    (v, a, n) => {
+      arc(v, a, n).forEach((point, i) => {
+        expectCloseVector(point, rotateAboutZ(v, (a * i) / n));
+      });
+    },
+  );
+
+  test.prop([vec3(), angle(), segments])(
     "every point has the same length and the same height as the vector",
     (v, a, n) => {
       for (const point of arc(v, a, n)) {
@@ -68,6 +77,7 @@ describe("model", () => {
     (a, circle) => {
       const m = model({ angle: a, circle });
       expect(m.original).toEqual(START);
+      expect(m.angle).toBe(a);
       expect(m.rotated).toEqual(rotateAboutZ(START, a));
       expectClose(m.length, length(START));
       expectClose(length(m.rotated), length(m.original));
@@ -81,6 +91,10 @@ describe("model", () => {
       expect(m.path.length).toBeGreaterThanOrEqual(2);
       expectCloseVector(m.path[0] ?? [], m.original, 0);
       expect(m.path.at(-1)).toEqual(m.rotated);
+      const last = m.path.length - 1;
+      m.path.forEach((point, i) => {
+        expectCloseVector(point, rotateAboutZ(START, (a * i) / last));
+      });
     },
   );
 
@@ -97,6 +111,9 @@ describe("model", () => {
       for (const point of m.circle) {
         expectClose(length(point), m.length);
       }
+      // The shown part grows with the parameter, up to one full turn.
+      const shown = Math.min(circle, 1) * TAU;
+      expectCloseVector(m.circle.at(-1) ?? [], rotateAboutZ(m.rotated, shown));
       if (circle >= 1) {
         expectCloseVector(m.circle.at(-1) ?? [], m.rotated);
       }

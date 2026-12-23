@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { createPlayerStore, type PlayerStore } from "../player/store";
+import { createPlayerStore, type PlayerStore, usePlayer } from "../player/store";
 import { useClock } from "../player/useClock";
 import type { Scene } from "../scenes/types";
 import { Stage } from "../stage/Stage";
 import { progressStore } from "../storage/progress";
+import type { Overrides } from "../timeline/takeover";
 import { Controls } from "../ui/Controls";
 import { Narration } from "../ui/Narration";
 import { Transport } from "../ui/Transport";
@@ -22,8 +23,9 @@ interface ScenePlayerProps {
  */
 export function ScenePlayer({ scene, link }: ScenePlayerProps) {
   const [store] = useState(() =>
-    createPlayerStore(scene.duration, startTime(scene, link), link.overrides),
+    createPlayerStore(scene.duration, startTime(scene, link), controlled(scene, link.overrides)),
   );
+  const playing = usePlayer(store, (player) => player.playing);
   useClock(store);
   useSavedProgress(scene.id, store, link.t === null && link.stepId === null);
 
@@ -42,7 +44,7 @@ export function ScenePlayer({ scene, link }: ScenePlayerProps) {
             `, pages ${scene.source.pages[0]} to ${scene.source.pages[1]}`}
         </p>
       )}
-      <Stage>
+      <Stage animating={playing}>
         <SceneView scene={scene} store={store} />
       </Stage>
       <Narration scene={scene} store={store} />
@@ -60,12 +62,22 @@ function startTime(scene: Scene, link: Link): number {
   return scene.steps.find((step) => step.id === link.stepId)?.start ?? 0;
 }
 
-/** Milliseconds without a change of time before the position is saved. */
+/**
+ * Keeps only the values for parameters that the scene lets a person control.
+ * A link can name any parameter, and the scene ignores the others.
+ */
+function controlled(scene: Scene, overrides: Overrides): Overrides {
+  const keys = new Set(scene.controls.map((control) => control.key));
+  return Object.fromEntries(Object.entries(overrides).filter(([key]) => keys.has(key)));
+}
+
+/** The longest time in milliseconds between a change of position and its save. */
 const SAVE_DELAY_MS = 500;
 
 /**
- * Opens the scene where the person stopped, and saves the position when it
- * rests. A link that names a moment has priority, so nothing is restored then.
+ * Opens the scene where the person stopped, and saves the position while it
+ * changes and when the person leaves. A link that names a moment has priority,
+ * so nothing is restored then.
  */
 function useSavedProgress(sceneId: string, store: PlayerStore, restore: boolean): void {
   useEffect(() => {
@@ -73,6 +85,16 @@ function useSavedProgress(sceneId: string, store: PlayerStore, restore: boolean)
     let current = true;
     let touched = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let pending: number | null = null;
+
+    const flush = () => {
+      clearTimeout(timer);
+      timer = undefined;
+      if (pending !== null) {
+        progress.save(sceneId, { t: pending }).catch(() => undefined);
+        pending = null;
+      }
+    };
 
     if (restore) {
       progress.load(sceneId).then(
@@ -91,16 +113,18 @@ function useSavedProgress(sceneId: string, store: PlayerStore, restore: boolean)
         return;
       }
       touched = true;
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        progress.save(sceneId, { t: state.t }).catch(() => undefined);
-      }, SAVE_DELAY_MS);
+      pending = state.t;
+      // One save for each interval, also while the scene plays.
+      timer ??= setTimeout(flush, SAVE_DELAY_MS);
     });
+    // The person closes the page or follows a link: save the last position now.
+    window.addEventListener("pagehide", flush);
 
     return () => {
       current = false;
       unsubscribe();
-      clearTimeout(timer);
+      window.removeEventListener("pagehide", flush);
+      flush();
     };
   }, [sceneId, store, restore]);
 }

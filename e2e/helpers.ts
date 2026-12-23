@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /** Collects the errors of a page. A test asserts at its end that the list is empty. */
 export function collectErrors(page: Page): string[] {
@@ -43,9 +43,17 @@ export async function openScene(page: Page, sceneId: string, t?: number): Promis
   await settle(page);
 }
 
-/** A picture of the 3D canvas only. Page text is not in it, so it is the same on every run. */
+/**
+ * A picture of the stage: the 3D canvas and the labels on it. Other page text
+ * is not in it. Two pictures of the same state are equal byte for byte.
+ */
 export async function canvasPicture(page: Page): Promise<Buffer> {
   return page.getByTestId("stage").locator("canvas").screenshot();
+}
+
+/** The slider for the time. A scene can have other sliders, so the search is in the playback part only. */
+export function scrubber(page: Page): Locator {
+  return page.getByRole("region", { name: "Playback", exact: true }).getByRole("slider");
 }
 
 export interface StepTimes {
@@ -56,7 +64,7 @@ export interface StepTimes {
 
 /** Reads the steps of the open scene from the page. */
 export async function readSteps(page: Page): Promise<StepTimes[]> {
-  const duration = Number(await page.getByLabel("Time in seconds").getAttribute("max"));
+  const duration = Number(await scrubber(page).getAttribute("max"));
   const buttons = await page.locator("[data-step-id]").all();
   const starts: { id: string; start: number }[] = [];
   for (const button of buttons) {

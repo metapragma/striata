@@ -94,6 +94,18 @@ describe("playback", () => {
     expect(release(taken).overrides).toEqual({});
   });
 
+  it("keeps playback running when the position changes", () => {
+    const playing = play(initialState(5));
+    expect(seek(playing, 2)).toMatchObject({ t: 2, playing: true });
+    expect(seek(pause(playing), 2)).toMatchObject({ t: 2, playing: false });
+  });
+
+  it("keeps each controlled value, and release starts nothing", () => {
+    const both = takeControl(takeControl(initialState(5, 2), "angle", 1), "scale", 2);
+    expect(both.overrides).toEqual({ angle: 1, scale: 2 });
+    expect(release(both)).toMatchObject({ t: 2, playing: false, overrides: {} });
+  });
+
   it("returns the same state object when an action changes nothing", () => {
     const state = initialState(5, 2);
     expect(pause(state)).toBe(state);

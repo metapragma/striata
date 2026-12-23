@@ -75,6 +75,10 @@
                   {
                     "group": ["three/**", "@react-three/**", "zustand/**", "katex/**"],
                     "message": "A scene uses the parts in src/stage and src/ui. Add a part there if one is missing."
+                  },
+                  {
+                    "group": ["**/player/**", "**/storage/**", "**/app/**"],
+                    "message": "A scene does not read the player, the storage, or the app. Its picture depends only on its model."
                   }
                 ]
               }
@@ -84,7 +88,7 @@
       }
     },
     {
-      "includes": ["src/scenes/**/view.tsx"],
+      "includes": ["src/scenes/*/**/*.tsx"],
       "linter": {
         "rules": {
           "style": {
@@ -92,7 +96,7 @@
               "level": "error",
               "options": {
                 "deniedGlobals": {
-                  "Math": "The view does not calculate. Calculate in math.ts and put the result in the model.",
+                  "Math": "A view does not calculate. Calculate in math.ts and put the result in the model.",
                   "Date": "The picture depends only on the model. Do not read the clock in a view.",
                   "performance": "The picture depends only on the model. Do not read the clock in a view."
                 }

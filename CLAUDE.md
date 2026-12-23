@@ -6,12 +6,13 @@ Read `README.md` first: it gives the idea, the structure, and the commands.
 
 - `math.ts` is pure. No imports from React, three.js, or the app. All geometry
   and all numbers that the scene shows come from `model(params)`.
-- `view.tsx` draws the model and calculates nothing. `Math` is blocked there.
-  If the view needs a number, add it to the model.
+- `view.tsx` draws the model and calculates nothing. `Math` is blocked in the
+  `.tsx` files of a scene. If the view needs a number, add it to the model.
 - The picture is a function of `(t, overrides)` only. No `useFrame` animation,
   no timers, no local state that changes the picture, no random numbers.
 - A scene imports only from `src/stage`, `src/ui`, `src/math`, `src/timeline`,
-  `src/design`, and its own folder. If a part is missing in `src/stage`, add it
+  `src/design`, `src/scenes/define.ts`, and its own folder. Its test files can
+  also import from `src/test`. If a part is missing in `src/stage`, add it
   there.
 - Colors come from the tokens in `src/design/tokens.css`. No color literals in
   a scene. One quantity has one token, in the picture and in the formula.
