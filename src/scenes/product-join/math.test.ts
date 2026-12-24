@@ -1,7 +1,7 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
-import { cameraBasis, type OrbitPose } from "../../math/camera";
-import { inConvex } from "../../math/hull";
+import { cameraBasis, nearness, type OrbitPose } from "../../math/camera";
+import { hull } from "../../math/hull";
 import type { Vec3 } from "../../math/vec3";
 import { expectClose, expectCloseVector, isClose } from "../../test/approx";
 import { anyNumber, between, real } from "../../test/arbitraries";
@@ -12,6 +12,7 @@ import {
   fittedPose,
   grouped,
   HEIGHT_PER_ID,
+  type Label,
   type Model,
   model,
   ORDER_MAX,
@@ -85,6 +86,12 @@ function pilotSlot(pilots: readonly PilotRow[], index: number): number {
 function fliesSlot(flies: readonly FliesRow[], index: number): number {
   const row = flies[index];
   return row === undefined ? -1 : SLOT_FLIES.indexOf(row);
+}
+
+/** The pick values that point at a pilot and at a row of flies by their index in the tables. -1: none. */
+function slotsOf(edits: EditParams, column: number, line: number): Pick<Params, "pickP" | "pickF"> {
+  const { pilots, flies } = tablesOf(edits);
+  return { pickP: pilotSlot(pilots, column), pickF: fliesSlot(flies, line) };
 }
 
 type EditParams = Pick<Params, "extraPilot" | "extraFlight" | "removeFlight">;
@@ -228,6 +235,7 @@ function defaults(): Params {
     posts: 0,
     sift: 0,
     spot: 0,
+    more: 0,
     result: 0,
     dim: 0,
     pickP: -1,
@@ -250,7 +258,6 @@ function defaults(): Params {
     guess7: -1,
     marks7: 0,
     projection: 0,
-    look: 0,
   };
 }
 
@@ -311,6 +318,7 @@ const SANE: Arbitraries = {
   posts: part,
   sift: part,
   spot: part,
+  more: part,
   result: part,
   dim: part,
   pickP: fc.integer({ min: -1, max: 5 }),
@@ -333,8 +341,6 @@ const SANE: Arbitraries = {
   guess7: fc.integer({ min: -1, max: 30 }),
   marks7: marks,
   projection: fc.constantFrom(0, 1, 2),
-  // The count of looks can change. A look above the last one counts as the last one.
-  look: fc.integer({ min: 0, max: 5 }),
 };
 
 /** Any number at all, and numbers that are near the usual ranges. */
@@ -379,7 +385,7 @@ function pickOf(seed: number, count: number): number {
 
 // ---- Helpers for the picture -------------------------------------------------------
 
-/** A box that is higher than this is a post. A floor plate and the plate on a post are lower. */
+/** A box that is higher than this is a post. A half of a floor is lower. */
 const POST_MIN = 0.1;
 
 function isPost(box: Box): boolean {
@@ -462,6 +468,9 @@ function problemsOf(m: Model): string[] {
     }
     if (!inUnit(box.fade)) {
       problems.push(`box fade ${box.fade}`);
+    }
+    if (!inUnit(box.clear)) {
+      problems.push(`box clear ${box.clear}`);
     }
   }
   for (const label of m.labels) {
@@ -1377,16 +1386,15 @@ describe("areas of the posts", () => {
     return from <= to ? to : null;
   }
 
-  /** A box of a post or of the plate on a post. The two halves of the floor are below the ground. */
+  /** A box of a post. The two halves of the floor are below the ground. */
   function stands(box: Box): boolean {
     return (box.tone === "pilot" || box.tone === "flies") && box.center[2] > 0;
   }
 
   /**
    * The cell that the person sees at a place of the picture: the cell of the
-   * nearest part on the line of sight. A part is the square of a cell, a post
-   * or a plate. Null if no cell is there. The cells are at the places of
-   * order = 0.
+   * nearest part on the line of sight. A part is the square of a cell or a
+   * post. Null if no cell is there. The cells are at the places of order = 0.
    */
   function cellSeen(m: Model, tables: Tables, place: Place, grow: number): string | null {
     let best: { key: string; near: number } | null = null;
@@ -1437,7 +1445,7 @@ describe("areas of the posts", () => {
   }
 
   test.prop([standing, fc.array(somewhere, { minLength: 20, maxLength: 60 })])(
-    "a click on a cell, on a post or on a plate goes to the cell that the person sees there",
+    "a click on a cell or on a post goes to the cell that the person sees there",
     (p, random) => {
       const m = model(p);
       const tables = tablesOf(p);
@@ -1465,8 +1473,35 @@ describe("areas of the posts", () => {
     },
   );
 
+  /** The places of the eight corners of a part in the picture. */
+  function cornersOf(m: Model, part: Part): Place[] {
+    const corners: Place[] = [];
+    for (const dx of [-0.5, 0.5]) {
+      for (const dy of [-0.5, 0.5]) {
+        for (const dz of [-0.5, 0.5]) {
+          corners.push(
+            placeOf(m.camera, [
+              part.center[0] + dx * part.size[0],
+              part.center[1] + dy * part.size[1],
+              part.center[2] + dz * part.size[2],
+            ]),
+          );
+        }
+      }
+    }
+    return corners;
+  }
+
+  /** An outline as text, without the order of its corners and without the rounding of its last digits. */
+  function outlineText(outline: readonly Place[]): string {
+    return outline
+      .map(([x, y]) => `${x.toFixed(6)} ${y.toFixed(6)}`)
+      .sort()
+      .join(", ");
+  }
+
   test.prop([standing])(
-    "each raised outline belongs to a post or a plate of the cell of its area",
+    "each post has its outline in the area of its cell, and there is no other raised outline",
     (p) => {
       const m = model(p);
       const tables = tablesOf(p);
@@ -1475,24 +1510,10 @@ describe("areas of the posts", () => {
         tables.flies.forEach((row, j) => {
           const area = m.areas.find((a) => a.key === `cell.${pilot.id}.${row.code}.${row.day}`);
           const parts = m.boxes.filter((box) => stands(box) && inSquare(box, i, j));
-          expect(area?.raised.length).toBe(parts.length);
-          outlines += area?.raised.length ?? 0;
-          // The eight corners of each part are inside the outline of the same number, or on it.
-          parts.forEach((part, n) => {
-            const outline = area?.raised[n] ?? [];
-            for (const dx of [-0.5, 0.5]) {
-              for (const dy of [-0.5, 0.5]) {
-                for (const dz of [-0.5, 0.5]) {
-                  const corner = placeOf(m.camera, [
-                    part.center[0] + dx * part.size[0],
-                    part.center[1] + dy * part.size[1],
-                    part.center[2] + dz * part.size[2],
-                  ]);
-                  expect(inConvex(outline, corner, 1e-9)).toBe(true);
-                }
-              }
-            }
-          });
+          const drawn = (area?.raised ?? []).map(outlineText).sort();
+          const expected = parts.map((part) => outlineText(hull(cornersOf(m, part)))).sort();
+          expect(drawn).toEqual(expected);
+          outlines += drawn.length;
         });
       });
       // No other area has a raised outline.
@@ -1608,7 +1629,7 @@ describe("the text beside the grid", () => {
   const COLOR_WORDS = /\b(amber|yellow|blue|pink|orange|red|green|white|gr[ae]y)\b/i;
 
   test.prop([sane])(
-    "no text of the picture names a color: a color has no fixed name in a look",
+    "no text of the picture names a color: the color can change, and not everybody sees it",
     (p) => {
       const named = model(p)
         .labels.map((label) => label.text)
@@ -1626,6 +1647,314 @@ describe("the text beside the grid", () => {
       expect(seen(small1).get("guess")).toBe(`your answer: ${answer}`);
       const large1 = model({ ...base, ...asked, large: 1, fill: 1 });
       expect(seen(large1).has("guess")).toBe(false);
+    },
+  );
+});
+
+describe("focus: the posts that the picture is about are solid", () => {
+  /** A box is like glass if the objects behind it show through. */
+  function isGlass(box: Box): boolean {
+    return box.clear > 0;
+  }
+
+  /** The small example with all cells and with its posts up, at the places of order = 0. */
+  const upright = filled.map((p) => ({ ...p, order: 0, axes: 1, posts: 1 }));
+  /** No condition, or pilot.id = flies.id: each cell has two posts. */
+  const idRecipe = flag.map((idMatch) => ({ idMatch, baseOslo: 0, dayFri: 0, negate: 0 }));
+  const JOIN_ON_ID = { idMatch: 1, baseOslo: 0, dayFri: 0, negate: 0 };
+  const NO_PICK = { pickP: -1, pickF: -1 };
+
+  /** The cells of the picture with the slots of their tuples. */
+  function cellsOf(p: Params): { i: number; j: number; pilot: PilotRow; row: FliesRow }[] {
+    const { pilots, flies } = tablesOf(p);
+    return pilots.flatMap((pilot, i) => flies.map((row, j) => ({ i, j, pilot, row })));
+  }
+
+  test.prop([upright, idRecipe, fc.nat(), fc.nat()])(
+    "with a cell, a column or a row that is pointed at, exactly its posts are solid",
+    (base, recipe, seedP, seedF) => {
+      const p = { ...base, ...recipe, sift: 0, spot: 0 };
+      const { pilots, flies } = tablesOf(p);
+      const column = pickOf(seedP, pilots.length);
+      const line = pickOf(seedF, flies.length);
+      fc.pre(column >= 0 || line >= 0);
+      // A click sets the slots of the tuples.
+      const m = model({ ...p, ...slotsOf(p, column, line) });
+      for (const { i, j } of cellsOf(p)) {
+        const inFocus = (column < 0 || column === i) && (line < 0 || line === j);
+        const posts = postsOf(m, i, j);
+        expect(posts).toHaveLength(2);
+        for (const post of posts) {
+          expect(isGlass(post), `the ${post.tone} post of the cell ${i},${j}`).toBe(!inFocus);
+        }
+      }
+    },
+  );
+
+  test.prop([upright, idRecipe])(
+    "before the test and with nothing pointed at, all posts are solid",
+    (base, recipe) => {
+      const m = model({ ...base, ...recipe, ...NO_PICK, sift: 0, spot: 0 });
+      expect(allPosts(m).length).toBeGreaterThan(0);
+      expect(allPosts(m).filter(isGlass)).toEqual([]);
+    },
+  );
+
+  test.prop([upright, between(0.15, 0.95)])(
+    "while the test runs, each row is tested, or waits as glass behind the row that is tested",
+    (base, sift) => {
+      const m = model({ ...base, ...JOIN_ON_ID, ...NO_PICK, sift, spot: 0 });
+      const { pilots, flies } = tablesOf(base);
+      // For each row from the front: is it like glass?
+      const glass = flies.map((_, j) => {
+        const posts = pilots.flatMap((__, i) => postsOf(m, i, j));
+        const count = posts.filter(isGlass).length;
+        // The posts of one row wait together.
+        expect([0, posts.length]).toContain(count);
+        return count > 0;
+      });
+      expect([...glass].sort()).toEqual(glass);
+      // The first row is not a row that waits, and the last row waits until the test is near it.
+      expect(glass[0]).toBe(false);
+      if (sift < 0.6) {
+        expect(glass.at(-1)).toBe(true);
+      }
+    },
+  );
+
+  test.prop([upright])(
+    "with the mark on the pilots without a row in flies, only their posts are solid",
+    (base) => {
+      const p = { ...base, ...JOIN_ON_ID, ...NO_PICK, sift: 1, spot: 1 };
+      const m = model(p);
+      const { flies } = tablesOf(p);
+      const isMissing = (id: number): boolean => flies.every((row) => row.id !== id);
+      const someMissing = tablesOf(p).pilots.some((pilot) => isMissing(pilot.id));
+      for (const { i, j, pilot, row } of cellsOf(p)) {
+        const posts = postsOf(m, i, j);
+        const name = `the cell ${i},${j}`;
+        // A pilot without a row in flies gets its posts back. The kept cells never lost them.
+        expect(posts, name).toHaveLength(isMissing(pilot.id) || pilot.id === row.id ? 2 : 0);
+        for (const post of posts) {
+          // Without such a pilot the picture is about the kept cells.
+          expect(isGlass(post), name).toBe(someMissing && !isMissing(pilot.id));
+        }
+      }
+    },
+  );
+
+  test.prop([sane])(
+    "the boxes that are like glass are the last ones, and the far ones come first",
+    (p) => {
+      const m = model(p);
+      const first = m.boxes.findIndex(isGlass);
+      const glass = first < 0 ? [] : m.boxes.slice(first);
+      expect(glass.every(isGlass)).toBe(true);
+      const depths = glass.map((box) => nearness(m.camera, [box.center[0], box.center[1], 0]));
+      expect([...depths].sort((a, b) => a - b)).toEqual(depths);
+    },
+  );
+});
+
+describe("the text of the tuples", () => {
+  const PILOT = ["id", "name", "base", "hours"];
+  const FLIES = ["id", "code", "day"];
+
+  /** The strength of the value k of a pilot, and of a row of flies. */
+  function pilotText(m: Model, pilot: PilotRow, k: number): Label {
+    return labelOf(m, `pilot.${pilot.id}.${k}`);
+  }
+  function fliesText(m: Model, row: FliesRow, k: number): Label {
+    return labelOf(m, `flies.${row.code}.${row.day}.${k}`);
+  }
+  function labelOf(m: Model, key: string): Label {
+    const label = m.labels.find((candidate) => candidate.key === key);
+    if (label === undefined) {
+      throw new Error(`There is no text ${key}.`);
+    }
+    return label;
+  }
+  const seen = (label: Label): boolean => label.strength > 0.01;
+
+  test.prop([small])("the two tables show all attributes", (base) => {
+    const p = { ...base, axes: 0 };
+    const m = model(p);
+    const { pilots, flies } = tablesOf(p);
+    for (const pilot of pilots) {
+      expect(PILOT.filter((_, k) => seen(pilotText(m, pilot, k)))).toEqual(PILOT);
+    }
+    for (const row of flies) {
+      expect(FLIES.filter((_, k) => seen(fliesText(m, row, k)))).toEqual(FLIES);
+    }
+  });
+
+  test.prop([small, flag])(
+    "at the axes, a tuple shows its id and its name, and base or day only with `more` or for a condition that reads it",
+    (base, more) => {
+      const p = { ...base, axes: 1, more };
+      const m = model(p);
+      const { pilots, flies } = tablesOf(p);
+      const withBase = more === 1 || p.baseOslo === 1;
+      const withDay = more === 1 || p.dayFri === 1;
+      for (const pilot of pilots) {
+        expect(PILOT.filter((_, k) => seen(pilotText(m, pilot, k)))).toEqual(
+          withBase ? ["id", "name", "base"] : ["id", "name"],
+        );
+      }
+      for (const row of flies) {
+        expect(FLIES.filter((_, k) => seen(fliesText(m, row, k)))).toEqual(
+          withDay ? ["id", "code", "day"] : ["id", "code"],
+        );
+      }
+      // The names of the attributes show with their values.
+      const named = (side: string, names: string[]): string[] =>
+        names.filter((name) => seen(labelOf(m, `${side}.${name}`)));
+      expect(named("pilot", PILOT)).toEqual(withBase ? ["id", "name", "base"] : ["id", "name"]);
+      expect(named("flies", FLIES)).toEqual(withDay ? ["id", "code", "day"] : ["id", "code"]);
+    },
+  );
+
+  test.prop([small, part])(
+    "at the axes, no two values of a tuple lie on each other while base and day come in",
+    (base, more) => {
+      const p = { ...base, axes: 1, more };
+      const m = model(p);
+      const { pilots, flies } = tablesOf(p);
+      for (const pilot of pilots) {
+        const lines = PILOT.map((_, k) => pilotText(m, pilot, k))
+          .filter(seen)
+          .map((label) => label.at[1]);
+        lines.slice(1).forEach((y, k) => {
+          expect(y - (lines[k] ?? 0)).toBeGreaterThan(5);
+        });
+      }
+      for (const row of flies) {
+        // Each text ends at its place, and the widest text is less than 9 wide.
+        const ends = FLIES.map((_, k) => fliesText(m, row, k))
+          .filter(seen)
+          .map((label) => label.at[0]);
+        ends.slice(1).forEach((x, k) => {
+          expect(x - (ends[k] ?? 0)).toBeGreaterThan(9);
+        });
+      }
+    },
+  );
+
+  test.prop([small, fc.nat(), fc.nat()])(
+    "with a tuple that is pointed at, its text is brighter than the text of the others",
+    (base, seedP, seedF) => {
+      const p = { ...base, axes: 1 };
+      const { pilots, flies } = tablesOf(p);
+      const column = pickOf(seedP, pilots.length);
+      const line = pickOf(seedF, flies.length);
+      const m = model({ ...p, ...slotsOf(p, column, line) });
+      // The second value is the name of the tuple: it does not depend on the condition.
+      if (column >= 0) {
+        const own = pilots.map((pilot) => pilotText(m, pilot, 1).strength);
+        expect(own.filter((strength) => strength === 1)).toHaveLength(1);
+        expect(own[column]).toBe(1);
+      }
+      if (line >= 0) {
+        const own = flies.map((row) => fliesText(m, row, 1).strength);
+        expect(own.filter((strength) => strength === 1)).toHaveLength(1);
+        expect(own[line]).toBe(1);
+      }
+    },
+  );
+
+  test.prop([small])(
+    "with the mark on the pilots without a row in flies, their names are bright and the others are not",
+    (base) => {
+      const recipe = { idMatch: 1, baseOslo: 0, dayFri: 0, negate: 0 };
+      const p = { ...base, ...recipe, axes: 1, spot: 1, pickP: -1 };
+      const m = model(p);
+      const { pilots, flies } = tablesOf(p);
+      const missing = pilots.filter((pilot) => flies.every((row) => row.id !== pilot.id));
+      for (const pilot of pilots) {
+        const bright = missing.length === 0 || missing.includes(pilot);
+        expect(pilotText(m, pilot, 1).strength === 1, pilot.name).toBe(bright);
+      }
+    },
+  );
+
+  test.prop([small])("an attribute that the condition does not read is not bright", (base) => {
+    fc.pre(partsOf(base) > 0);
+    const p = { ...base, axes: 1, more: 1, pickP: -1, pickF: -1, spot: 0 };
+    const m = model(p);
+    const { pilots, flies } = tablesOf(p);
+    for (const pilot of pilots) {
+      expect(pilotText(m, pilot, 0).strength === 1).toBe(p.idMatch === 1);
+      expect(pilotText(m, pilot, 2).strength === 1).toBe(p.baseOslo === 1);
+    }
+    for (const row of flies) {
+      expect(fliesText(m, row, 0).strength === 1).toBe(p.idMatch === 1);
+      expect(fliesText(m, row, 2).strength === 1).toBe(p.dayFri === 1);
+    }
+  });
+});
+
+describe("the text for one cell", () => {
+  /** The texts that can be seen, by key. */
+  function seen(m: Model): Map<string, string> {
+    return new Map(
+      m.labels.filter((label) => label.strength > 0.01).map((label) => [label.key, label.text]),
+    );
+  }
+  /** One cell is pointed at, and the result table is not there. */
+  const pointed = fc.tuple(filled, fc.nat(), fc.nat()).map(([base, seedP, seedF]) => {
+    const p = { ...base, axes: 1, result: 0 };
+    const { pilots, flies } = tablesOf(p);
+    const column = seedP % pilots.length;
+    const line = seedF % flies.length;
+    return {
+      p: { ...p, ...slotsOf(p, column, line) },
+      pilot: pilots[column] as PilotRow,
+      row: flies[line] as FliesRow,
+    };
+  });
+
+  test.prop([pointed])("from above, it shows the 7 values of the cell", ({ p, pilot, row }) => {
+    const texts = seen(model({ ...p, pitch: 90 }));
+    const values = [pilot.id, pilot.name, pilot.base, pilot.hours, row.id, row.code, row.day].map(
+      String,
+    );
+    expect(values.map((_, k) => texts.get(`card.value.${k}`))).toEqual(values);
+    expect(texts.has("card.sign")).toBe(false);
+  });
+
+  test.prop([pointed])(
+    "in the tilted view, it shows the comparison of the heights in place of the 7 values",
+    ({ p, pilot, row }) => {
+      const texts = seen(model({ ...p, pitch: TILTED_VIEW.pitch }));
+      const parts = partsOf(p);
+      if (parts > 1) {
+        // The heights show nothing, so the 7 values stay.
+        expect(texts.has("card.sign")).toBe(false);
+        expect(texts.get("card.value.1")).toBe(pilot.name);
+        return;
+      }
+      const [left, right, equal] =
+        p.baseOslo === 1
+          ? [pilot.base, "“Oslo”", pilot.base === "Oslo"]
+          : p.dayFri === 1
+            ? [row.day, "“Fri”", row.day === "Fri"]
+            : [String(pilot.id), String(row.id), pilot.id === row.id];
+      expect(texts.get("card.left")).toBe(left);
+      expect(texts.get("card.right")).toBe(right);
+      expect(texts.get("card.sign")).toBe(equal ? "=" : "≠");
+      expect(texts.has("card.value.1")).toBe(false);
+    },
+  );
+
+  test.prop([pointed])(
+    "the two numbers on level posts do not touch: the posts of a cell are side by side",
+    ({ p }) => {
+      const recipe = { idMatch: 0, baseOslo: 0, dayFri: 0 };
+      const m = model({ ...p, ...recipe, pitch: TILTED_VIEW.pitch, posts: 1, sift: 0 });
+      const at = (key: string): Place =>
+        m.labels.find((label) => label.key === key)?.at ?? [Number.NaN, Number.NaN];
+      // The left number ends at its place, and the right number starts at its place.
+      expect(at("top.flies")[0] - at("top.pilot")[0]).toBeGreaterThan(0);
     },
   );
 });
@@ -1780,23 +2109,30 @@ describe("cameraPose", () => {
     pitch: TOP_VIEW.pitch + (TILTED_VIEW.pitch - TOP_VIEW.pitch) * k,
   }));
 
-  test.prop([small, onTheWay, fc.constantFrom(0, 1, 2)])(
+  test.prop([small, onTheWay])(
     "the example of the steps has room in the views of the steps: the camera of the model is the plain camera",
-    (p, angles, look) => {
-      // The looks A to C have the same frame. The example of the steps has no change of the data.
-      const m = model({ ...p, ...angles, look, extraPilot: 0, extraFlight: 0, removeFlight: 0 });
-      const plain = cameraPose(angles.yaw, angles.pitch);
-      expectCloseVector(m.camera.target, plain.target);
-      expectClose(m.camera.height, plain.height);
+    (p, angles) => {
+      // The example of the steps has no change of the data. Base and day show in the view from above only.
+      const example = { ...p, extraPilot: 0, extraFlight: 0, removeFlight: 0 };
+      const byId = { ...example, ...angles, more: 0, baseOslo: 0, dayFri: 0 };
+      const fromAbove = { ...example, yaw: TOP_VIEW.yaw, pitch: TOP_VIEW.pitch };
+      for (const [params, plain] of [
+        [byId, cameraPose(angles.yaw, angles.pitch)],
+        [fromAbove, cameraPose(TOP_VIEW.yaw, TOP_VIEW.pitch)],
+      ] as const) {
+        const { camera } = model(params);
+        expectCloseVector(camera.target, plain.target);
+        expectClose(camera.height, plain.height);
+      }
     },
   );
 
   /** The limits for the middle of a line of text, in hundredths of the picture height. */
-  const TEXT_TOP = -47.6;
-  const TEXT_BOTTOM = 47.6;
+  const TEXT_TOP = -47.4;
+  const TEXT_BOTTOM = 47.4;
 
   test.prop([sane])(
-    "each text of the picture is between the top and the bottom edge, for each turn, tilt, look and data",
+    "each text of the picture is between the top and the bottom edge, for each turn, tilt and data",
     (p) => {
       const m = model(p);
       const outside = m.labels
@@ -1844,8 +2180,8 @@ describe("turnShare", () => {
 
 describe("fittedPose", () => {
   const DEGREE = Math.PI / 180;
-  const TEXT_TOP = -47.6;
-  const TEXT_BOTTOM = 47.6;
+  const TEXT_TOP = -47.4;
+  const TEXT_BOTTOM = 47.4;
   const yaws = fc.oneof(between(YAW_RANGE[0], YAW_RANGE[1]), fc.constantFrom(0, -22, -35, 35));
   const pitches = fc.oneof(between(PITCH_RANGE[0], PITCH_RANGE[1]), fc.constantFrom(90, 42, 20));
   const grid = fc.record({
@@ -1855,13 +2191,14 @@ describe("fittedPose", () => {
   const room = fc.record({
     below: between(0, 24),
     above: between(0, 12),
+    left: between(0, 30),
     posts: fc.oneof(between(0, 4), fc.constant(0)),
   });
 
-  test.prop([yaws, pitches, fc.boolean(), grid, room])(
-    "the text under the grid, the title above it and the tops of the posts are in the picture",
-    (yaw, pitch, lean, { columns, rows }, space) => {
-      const pose = fittedPose(yaw, pitch, lean, columns, rows, space);
+  test.prop([yaws, pitches, grid, room])(
+    "the text around the grid and the tops of the posts are in the picture",
+    (yaw, pitch, { columns, rows }, space) => {
+      const pose = fittedPose(yaw, pitch, columns, rows, space);
       const slack = 1e-6;
       // The text of each pilot starts under the middle of the front edge of its column.
       for (let i = 0; i < columns; i += 1) {
@@ -1882,42 +2219,53 @@ describe("fittedPose", () => {
           }
         }
       }
+      // The text of flies ends at the left side of the grid. The picture is 16 to 9.
+      for (const y of [0, rows]) {
+        const left = placeOf(pose, [0, y, 0]);
+        expect(left[0] - space.left).toBeGreaterThanOrEqual(-800 / 9);
+      }
     },
   );
 
-  test.prop([yaws, pitches, fc.boolean(), grid, room])(
+  test.prop([yaws, pitches, grid, room])(
     "has the angles of cameraPose, and never shows less than cameraPose",
-    (yaw, pitch, lean, { columns, rows }, space) => {
-      const pose = fittedPose(yaw, pitch, lean, columns, rows, space);
-      const plain = cameraPose(yaw, pitch, lean);
+    (yaw, pitch, { columns, rows }, space) => {
+      const pose = fittedPose(yaw, pitch, columns, rows, space);
+      const plain = cameraPose(yaw, pitch);
       expectClose(pose.yaw, plain.yaw);
       expectClose(pose.pitch, plain.pitch);
       expect(pose.height).toBeGreaterThanOrEqual(plain.height);
     },
   );
 
-  test.prop([yaws, pitches, fc.boolean(), grid, room])(
-    "moves the picture only up or down: a point keeps its place from left to right, for the same size",
-    (yaw, pitch, lean, { columns, rows }, space) => {
-      const pose = fittedPose(yaw, pitch, lean, columns, rows, space);
-      const plain = cameraPose(yaw, pitch, lean, pose.height / cameraPose(yaw, pitch, lean).height);
+  test.prop([yaws, pitches, grid, room])(
+    "moves the grid to the right only as far as the text at its left needs it",
+    (yaw, pitch, { columns, rows }, space) => {
+      const pose = fittedPose(yaw, pitch, columns, rows, space);
+      const plain = cameraPose(yaw, pitch, pose.height / cameraPose(yaw, pitch).height);
       const corner: Vec3 = [columns, rows, space.posts];
-      expectClose(placeOf(pose, corner)[0], placeOf(plain, corner)[0], 1e-6);
+      const moved = placeOf(pose, corner)[0] - placeOf(plain, corner)[0];
+      const left = Math.min(...[0, rows].map((y) => placeOf(pose, [0, y, 0])[0])) - space.left;
+      if (Math.abs(moved) > 1e-6) {
+        // The text is then exactly at the margin of the left edge.
+        expect(moved).toBeGreaterThan(0);
+        expectClose(left, -88.4, 1e-6);
+      }
     },
   );
 
   it("is the pose of cameraPose when the grid needs no more room", () => {
-    const free = { below: 0, above: 0, posts: 0 };
+    const free = { below: 0, above: 0, left: 0, posts: 0 };
     for (const view of [TOP_VIEW, TILTED_VIEW]) {
-      expect(fittedPose(view.yaw, view.pitch, false, 5, 6, free)).toEqual(
+      expect(fittedPose(view.yaw, view.pitch, 5, 6, free)).toEqual(
         cameraPose(view.yaw, view.pitch),
       );
     }
   });
 
   it("shows more for a grid that is too long for the picture", () => {
-    const free = { below: 0, above: 0, posts: 0 };
-    const pose = fittedPose(0, 90, false, 5, 40, free);
+    const free = { below: 0, above: 0, left: 0, posts: 0 };
+    const pose = fittedPose(0, 90, 5, 40, free);
     expect(pose.height).toBeGreaterThan(cameraPose(0, 90).height);
     expectClose(pose.yaw, 0 * DEGREE);
   });
@@ -1927,10 +2275,10 @@ describe("fittedPose", () => {
     fc.constantFrom(Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY),
   );
 
-  test.prop([anyAngle, anyAngle, fc.boolean(), grid, room])(
+  test.prop([anyAngle, anyAngle, grid, room])(
     "gives a finite pose for any angles",
-    (yaw, pitch, lean, { columns, rows }, space) => {
-      const pose = fittedPose(yaw, pitch, lean, columns, rows, space);
+    (yaw, pitch, { columns, rows }, space) => {
+      const pose = fittedPose(yaw, pitch, columns, rows, space);
       expect(finiteAll([...pose.target, pose.yaw, pose.pitch, pose.height])).toBe(true);
       expect(pose.height).toBeGreaterThan(0);
     },
@@ -1959,44 +2307,6 @@ describe("tiltOf", () => {
   });
 });
 
-describe("the plate on a post", () => {
-  // The look with a thin post and a flat plate on it.
-  const PINS = 2;
-
-  function isPlate(box: Box): boolean {
-    return (box.tone === "pilot" || box.tone === "flies") && box.size[0] > 0.2 && box.size[0] < 0.3;
-  }
-
-  test.prop([filled, part])(
-    "is the top end of its post and never goes below the ground",
-    (base, posts) => {
-      const m = model({
-        ...base,
-        look: PINS,
-        posts,
-        order: 0,
-        sift: 0,
-        idMatch: 0,
-        baseOslo: 0,
-        dayFri: 0,
-      });
-      const plates = m.boxes.filter(isPlate);
-      const stems = m.boxes.filter(
-        (box) => (box.tone === "pilot" || box.tone === "flies") && box.size[0] < 0.1,
-      );
-      expect(plates).toHaveLength(stems.length);
-      for (const plate of plates) {
-        const stem = stems.find(
-          (box) => box.center[0] === plate.center[0] && box.center[1] === plate.center[1],
-        );
-        const top = plate.center[2] + plate.size[2] / 2;
-        expect(plate.center[2] - plate.size[2] / 2).toBeGreaterThanOrEqual(-1e-12);
-        expectClose(top, (stem?.center[2] ?? Number.NaN) + (stem?.size[2] ?? Number.NaN) / 2);
-      }
-    },
-  );
-});
-
 describe("heights of the posts", () => {
   /** The picture parameters of a case. The cells are at their places of order = 0. */
   function standing(base: Params, changes: Partial<Params>): Params {
@@ -2007,7 +2317,7 @@ describe("heights of the posts", () => {
    * What is wrong if the bar is not on top of the two posts. Seen from above,
    * the middle of the bar is between the two posts. And the bar is at the top
    * of each post: not farther from the top than half of the height of the post.
-   * The test does not use the size of the bar, which is a matter of the look.
+   * The test does not use the size of the bar, which is a matter of the style.
    */
   function barOnPosts(bar: Box | undefined, posts: readonly Box[]): string[] {
     if (bar === undefined) {

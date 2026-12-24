@@ -16,6 +16,7 @@ export function View({ model }: { readonly model: Model }) {
           size: box.size,
           color: color[tones[box.tone]],
           fade: box.fade,
+          clear: box.clear,
           ...(box.toward === undefined ? {} : { fadeTo: color[tones[box.toward]] }),
         }))}
       />

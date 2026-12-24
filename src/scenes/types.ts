@@ -134,6 +134,12 @@ export interface StageOptions {
    * `Camera` part, so the camera is a part of the model.
    */
   readonly camera: "free" | "scene";
+  /**
+   * Where the formula shows. "words": below the caption. "picture": large, at
+   * the top right of the picture. The scene must leave room for it there.
+   * Default: "words".
+   */
+  readonly formula?: "words" | "picture";
 }
 
 /**

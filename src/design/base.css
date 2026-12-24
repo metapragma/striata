@@ -148,8 +148,6 @@ input[type="range"] {
   aspect-ratio: 16 / 9;
   overflow: hidden;
   background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
   /* The parts on the picture use the unit cqh: one hundredth of the height of the picture. */
   container-type: size;
 }
@@ -168,7 +166,7 @@ input[type="range"] {
   /* The order of the parts in this layer is their own matter. */
   isolation: isolate;
   font-family: var(--font-picture);
-  font-size: 2.5cqh;
+  font-size: 4cqh;
   line-height: 1;
 }
 
@@ -192,6 +190,11 @@ input[type="range"] {
   white-space: nowrap;
   pointer-events: none;
   user-select: none;
+  /* A dark edge, so that text on an object of the picture stays easy to read. */
+  text-shadow:
+    0 0 0.4cqh var(--bg),
+    0 0 0.4cqh var(--bg),
+    0 0 0.8cqh var(--bg);
 }
 
 .tag-start {
@@ -206,35 +209,34 @@ input[type="range"] {
   transform: translate(-100%, -50%);
 }
 
-/* The kinds of text in a picture. */
-.tag-value {
-  font-family: var(--font-mono);
-}
-
+/* The kinds of text in a picture. A value has the size of the layer. */
 .tag-name {
-  font-family: var(--font-mono);
-  font-size: 2cqh;
+  font-size: 3.1cqh;
+  font-style: italic;
 }
 
 .tag-title {
-  font-size: 2.5cqh;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: 4.6cqh;
 }
 
 .tag-count {
-  font-family: var(--font-mono);
-  font-size: 3.4cqh;
-  font-weight: 600;
+  font-size: 5.2cqh;
+}
+
+/* The one comparison that a step is about. */
+.tag-big {
+  font-size: 8cqh;
+}
+
+/* A number at an object. Its ground hides what is behind it. */
+.tag-mark {
+  padding: 0.3cqh 0.5cqh;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  border-radius: 0.6cqh;
 }
 
 .tag-note {
-  font-size: 2.2cqh;
-}
-
-.tag-sign {
-  font-size: 3.8cqh;
-  font-weight: 600;
+  font-size: 3.4cqh;
 }
 
 .tag-strong {
@@ -316,7 +318,9 @@ input[type="range"] {
 }
 
 .caption {
-  font-size: var(--text-l);
+  font-family: var(--font-picture);
+  font-size: 1.5rem;
+  line-height: 1.35;
 }
 
 .formula {
@@ -341,14 +345,34 @@ input[type="range"] {
   }
 }
 
+/* The formula in the picture: at the top right, where the scene leaves room for it. */
+.picture-formula {
+  position: absolute;
+  top: 3cqh;
+  right: 4cqh;
+  width: 86cqh;
+}
+
+.picture-formula .formula {
+  min-height: 0;
+  overflow: hidden;
+  font-size: 5.6cqh;
+}
+
+.picture-formula .katex {
+  font-size: 1em;
+}
+
+.picture-formula .katex-display {
+  margin: 0;
+}
+
 .transport,
 .controls {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-top: 1px solid var(--border);
 }
 
 .transport-buttons {
@@ -497,62 +521,4 @@ input[type="range"] {
 
 .sym-4 {
   color: var(--sym-4);
-}
-
-/*
- * Look D, until one look is chosen. The picture has no frame, and all its
- * text has the typeface of TeX at a larger size. The words of a step use the
- * same typeface.
- */
-:root[data-look="d"] .stage {
-  border-color: transparent;
-}
-
-:root[data-look="d"] .stage-overlay {
-  font-size: 3.3cqh;
-}
-
-:root[data-look="d"] .tag-value {
-  font-family: var(--font-picture);
-}
-
-:root[data-look="d"] .tag-name {
-  font-family: var(--font-picture);
-  font-size: 2.6cqh;
-  font-style: italic;
-}
-
-:root[data-look="d"] .tag-title {
-  font-size: 3.6cqh;
-  font-weight: 400;
-  letter-spacing: 0;
-}
-
-:root[data-look="d"] .tag-count {
-  font-family: var(--font-picture);
-  font-size: 5cqh;
-  font-weight: 400;
-}
-
-:root[data-look="d"] .tag-note {
-  font-size: 2.9cqh;
-}
-
-:root[data-look="d"] .tag-sign {
-  font-size: 4.6cqh;
-  font-weight: 400;
-}
-
-:root[data-look="d"] .caption {
-  font-family: var(--font-picture);
-  font-size: 1.5rem;
-  line-height: 1.35;
-}
-
-:root[data-look="d"] .transport,
-:root[data-look="d"] .controls {
-  background: transparent;
-  border-color: transparent;
-  border-top-color: var(--border);
-  border-radius: 0;
 }

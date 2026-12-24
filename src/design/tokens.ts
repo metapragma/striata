@@ -69,36 +69,15 @@ function readTokens(): Tokens {
 }
 
 let cached: Tokens | null = null;
-const listeners = new Set<() => void>();
 
 function snapshot(): Tokens {
   cached ??= readTokens();
   return cached;
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-/** Until one look is chosen: the sets of tokens in `tokens.css`. */
-export const LOOKS = ["a", "b", "c", "d"] as const;
-
-/** Selects a set of tokens for the whole page, and tells the 3D scene that the tokens changed. */
-export function setLook(look: (typeof LOOKS)[number]): void {
-  const root = document.documentElement;
-  if ((root.dataset.look ?? "a") === look) {
-    return;
-  }
-  if (look === "a") {
-    delete root.dataset.look;
-  } else {
-    root.dataset.look = look;
-  }
-  cached = null;
-  for (const listener of listeners) {
-    listener();
-  }
+/** The tokens do not change while the page is open. A later theme switch would notify here. */
+function subscribe(): () => void {
+  return () => undefined;
 }
 
 /** The design tokens, for a component on the page or in the 3D scene. */

@@ -8,7 +8,7 @@ interface NarrationProps {
   readonly store: PlayerStore;
 }
 
-/** The name of the current step, its words and its formula. */
+/** The name of the current step, its words, and its formula if the picture does not show it. */
 export function Narration({ scene, store }: NarrationProps) {
   const t = usePlayer(store, (player) => player.t);
   const overrides = usePlayer(store, (player) => player.overrides);
@@ -29,7 +29,7 @@ export function Narration({ scene, store }: NarrationProps) {
       <p className="caption" data-testid="caption">
         {frame.caption}
       </p>
-      <Formula tex={frame.formula} />
+      {scene.stage.formula !== "picture" && <Formula tex={frame.formula} />}
     </section>
   );
 }

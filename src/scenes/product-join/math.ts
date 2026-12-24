@@ -18,6 +18,7 @@ import {
   conditionOf,
   type Database,
   database,
+  FLIES_ATTRIBUTES,
   FLIGHT_SLOTS,
   type Flight,
   FRI,
@@ -25,6 +26,7 @@ import {
   largeIds,
   matchingPairs,
   OSLO,
+  PILOT_ATTRIBUTES,
   PILOT_SLOTS,
   type Pilot,
   type Projection,
@@ -47,6 +49,8 @@ import {
 export type Params = {
   /** 0: the tuples are in their two tables. 1: they are on the two axes of the grid. */
   readonly axes: number;
+  /** From 0 to 1: how much the attributes base and day show at the axes. The id and the name always show. */
+  readonly more: number;
   /** From 0 to 1: the part of the cells of the product that exist. */
   readonly fill: number;
   /** Degrees. The turn of the camera about the vertical axis. */
@@ -100,8 +104,6 @@ export type Params = {
   readonly marks7: number;
   /** Which attributes the result table keeps: 0 all, 1 without flies.id, 2 the attributes of pilot. */
   readonly projection: number;
-  /** The look of the picture, until one look is chosen: 0, 1, 2 or 3. */
-  readonly look: number;
 };
 
 /** What a color means. The view gives each tone its token. */
@@ -117,9 +119,11 @@ export interface Box {
   /** From 0 to 1. 0: the full color. 1: the color of `toward`, or of the background. */
   readonly fade: number;
   readonly toward?: Tone;
+  /** From 0 to 1. 0: solid. Above 0: like glass, so that the objects behind it show through. 1: not visible. */
+  readonly clear: number;
 }
 
-export type LabelStyle = "value" | "name" | "title" | "count" | "note" | "sign";
+export type LabelStyle = "value" | "name" | "title" | "count" | "note" | "big" | "mark";
 
 export interface Label {
   readonly key: string;
@@ -172,7 +176,6 @@ export interface Counts {
 }
 
 export interface Model {
-  readonly look: number;
   readonly camera: OrbitPose;
   /** The angles of the camera in degrees, for the drag that turns it. */
   readonly turn: { readonly yaw: number; readonly pitch: number };
@@ -220,14 +223,10 @@ const DEGREE = Math.PI / 180;
  * The two views that the steps use. The camera moves between them when the
  * pitch changes. `height` is the count of world units from the bottom to the
  * top of the picture. `center` is the place of the middle of the grid in the
- * picture. Both views have room for one more pilot and one more row of flies.
+ * picture.
  */
-export const TOP_VIEW = { yaw: 0, pitch: 90, height: 10.2, center: [-39.5, 0] } as const;
-export const TILTED_VIEW = { yaw: -22, pitch: 42, height: 9.4, center: [-23.3, 2.5] } as const;
-/** Look D shows fewer labels, so its tilted view can be nearer. */
-const TILTED_VIEW_LEAN = { height: 8.6, center: [-10, 3] } as const;
-/** The look with fewer labels and larger text. */
-const LEAN_LOOK = 3;
+export const TOP_VIEW = { yaw: 0, pitch: 90, height: 9.4, center: [-32.8, 0.4] } as const;
+export const TILTED_VIEW = { yaw: -22, pitch: 42, height: 8.2, center: [-19, 4] } as const;
 
 /** The camera turns about the middle of the grid of the example. */
 const GRID_MIDDLE: Vec3 = [2.5, 3, 0];
@@ -235,20 +234,8 @@ const GRID_MIDDLE: Vec3 = [2.5, 3, 0];
 /** World units of height for one unit of id. The largest id, 60, gives a post of 2.4. */
 export const HEIGHT_PER_ID = 0.04;
 
-/** The geometry of a post for each look. */
-interface PostStyle {
-  /** The width of the post. */
-  readonly width: number;
-  /** The width of a flat plate on top of the post. 0: no plate. */
-  readonly cap: number;
-}
-const POST_STYLES: readonly PostStyle[] = [
-  { width: 0.15, cap: 0 },
-  { width: 0.24, cap: 0 },
-  { width: 0.04, cap: 0.26 },
-  { width: 0.24, cap: 0 },
-];
-const CAP_HEIGHT = 0.05;
+/** The width of a post. */
+const POST_WIDTH = 0.24;
 
 /** Where the two posts of a cell stand in the cell, from its corner. */
 const PILOT_POST: readonly [number, number] = [0.34, 0.5];
@@ -258,27 +245,35 @@ const GAP = 0.05;
 const LINE = 0.024;
 
 // Places of text, in hundredths of the picture height.
-const LINE_STEP = 4.2;
-const STACK_TOP = 3.4;
-const FLIES_COLUMNS = [-17.5, -10, -2.5] as const;
-/** The title of flies stands this far above the back corner of the grid. Look D has larger text. */
-const TITLE_ABOVE = 7.6;
-const TITLE_ABOVE_LEAN = 9;
-const PILOT_TABLE = { columns: [-46, -35, -23.5, -12], top: -12, step: 4.6 } as const;
-const FLIES_TABLE = { columns: [14, 25, 35.5], top: -14.3, step: 4.6 } as const;
+/** From the front edge of the grid down to the first line of the text of a pilot, and from line to line. */
+const STACK_TOP = 4.2;
+const STACK_STEP = 5.4;
+/** From the left edge of the grid to the end of the text of a row of flies, and from column to column. */
+const FLIES_END = -2.6;
+const FLIES_STEP = 10.6;
+/** The attribute names of flies and the title of flies stand this far above the back corner of the grid. */
+const NAMES_ABOVE = 4.6;
+const TITLE_ABOVE = 10.8;
+/** The width of the id of a row of flies. */
+const ID_WIDTH = 4.2;
+/** From the front corner of the grid to the left end of the title of pilot, and of "1,200 flights". */
+const PILOT_TITLE_LEFT = 24.5;
+const LARGE_TEXT_WIDTH = 28;
+const PILOT_TABLE = { columns: [-58, -44, -29, -13], title: -30.6, top: -10, step: 6.4 } as const;
+const FLIES_TABLE = { columns: [26, 42, 57], title: 44, top: -10, step: 6.4 } as const;
 const RESULT_COLUMNS: Readonly<Record<string, number>> = {
-  "pilot.id": 5,
-  name: 16.5,
-  base: 27.5,
-  hours: 39,
-  "flies.id": 52,
-  code: 63.5,
-  day: 74,
+  "pilot.id": 8,
+  name: 20.5,
+  base: 32.5,
+  hours: 44.5,
+  "flies.id": 57.5,
+  code: 69.5,
+  day: 80.5,
 };
-/** The left edge of the text at the right side of the picture, in the view from above and in the tilted view. */
-const SIDE_LEFT = [-1, 33] as const;
-/** The same for look D, where the tilted grid is nearer to the middle. */
-const SIDE_LEFT_LEAN = [-1, 47] as const;
+/** The middle of the text at the right side: the formula, the count, and the cell that is pointed at. */
+const SIDE_MIDDLE = 45;
+/** The middle of the comparison in the tilted view, where the grid reaches further to the right. */
+const COMPARED = [62, -2] as const;
 const PILOT_SIDE = new Set(["pilot.id", "name", "base", "hours"]);
 
 function finite(value: number, fallback: number): number {
@@ -316,20 +311,19 @@ export function turnShare(tilt: number): number {
  * The pose of the camera for the two angles in degrees. Between the two
  * views, the frame moves with the pitch, and the turn comes in with the tilt.
  */
-export function cameraPose(yaw: number, pitch: number, lean = false, wide = 1): OrbitPose {
+export function cameraPose(yaw: number, pitch: number, wide = 1): OrbitPose {
   const tilt = tiltOf(pitch);
-  const tilted = lean ? TILTED_VIEW_LEAN : TILTED_VIEW;
   const turn = clamp(finite(yaw, 0), YAW_RANGE[0], YAW_RANGE[1]) * turnShare(tilt);
   const angles = {
     yaw: turn * DEGREE,
     pitch: clamp(finite(pitch, 90), PITCH_RANGE[0], PITCH_RANGE[1]) * DEGREE,
   };
   // `wide` above 1 shows more around the middle of the grid, which keeps its place.
-  const height = mix(TOP_VIEW.height, tilted.height, tilt) * wide;
+  const height = mix(TOP_VIEW.height, TILTED_VIEW.height, tilt) * wide;
   // The point in the middle of the picture, so that the middle of the grid is at its place.
   const { right, up } = cameraBasis(angles.yaw, angles.pitch);
-  const dx = (-mix(TOP_VIEW.center[0], tilted.center[0], tilt) * height) / 100;
-  const dy = (mix(TOP_VIEW.center[1], tilted.center[1], tilt) * height) / 100;
+  const dx = (-mix(TOP_VIEW.center[0], TILTED_VIEW.center[0], tilt) * height) / 100;
+  const dy = (mix(TOP_VIEW.center[1], TILTED_VIEW.center[1], tilt) * height) / 100;
   return {
     ...angles,
     height,
@@ -345,8 +339,10 @@ export function cameraPose(yaw: number, pitch: number, lean = false, wide = 1): 
  * The highest and the lowest place for the middle of a line of text, in
  * hundredths of the picture height from the middle of the picture.
  */
-const TEXT_CEILING = -47.6;
-const TEXT_FLOOR = 47.6;
+const TEXT_CEILING = -47.4;
+const TEXT_FLOOR = 47.4;
+/** The left edge of the picture, with a small margin. The picture is 16 to 9, so it is 177.8 wide. */
+const LEFT_EDGE = -88.4;
 /** The room above the top of the tallest post, for the number that can stand there. */
 const POST_ROOM = 4;
 /** No post has its middle nearer than this to the left or the right edge of its cell. */
@@ -358,26 +354,27 @@ export interface Room {
   readonly below: number;
   /** From the back edge of the grid up to the title of flies. */
   readonly above: number;
+  /** From the left corners of the grid to the left end of the text there. */
+  readonly left: number;
   /** The height of the tallest post, in world units. */
   readonly posts: number;
 }
 
 /**
- * The pose of the camera for a grid of a size, so that the text under the
- * grid, the title above it and the posts are in the picture. The views of the
- * steps have room for the example, so they are the poses of `cameraPose`. A
- * large turn or a large grid needs more: then the picture shows more, and
- * moves up or down.
+ * The pose of the camera for a grid of a size, so that the text around the
+ * grid and the posts are in the picture. The views of the steps have room for
+ * the example, so they are the poses of `cameraPose`. A large turn or a large
+ * grid needs more: then the picture shows more, and the grid moves up, down
+ * or to the right.
  */
 export function fittedPose(
   yaw: number,
   pitch: number,
-  lean: boolean,
   columns: number,
   rows: number,
   room: Room,
 ): OrbitPose {
-  const plain = cameraPose(yaw, pitch, lean);
+  const plain = cameraPose(yaw, pitch);
   const y = (point: Vec3): number => placeOf(plain, point)[1];
   const middle = y(GRID_MIDDLE);
   const front = Math.max(y([0, 0, 0]), y([columns - 0.5, 0, 0]));
@@ -394,25 +391,22 @@ export function fittedPose(
     (front - back) / (span - room.below - room.above),
     (front - tops) / (span - room.below - POST_ROOM),
   );
-  const pose = wide === 1 ? plain : cameraPose(yaw, pitch, lean, wide);
+  const pose = wide === 1 ? plain : cameraPose(yaw, pitch, wide);
   const seen = (value: number): number => middle + (value - middle) / wide;
   const low = seen(front) + room.below;
   const high = Math.min(seen(back) - room.above, seen(tops) - POST_ROOM);
   const up = low > TEXT_FLOOR ? low - TEXT_FLOOR : high < TEXT_CEILING ? high - TEXT_CEILING : 0;
-  if (up === 0) {
+  const side = Math.min(placeOf(pose, [0, 0, 0])[0], placeOf(pose, [0, rows, 0])[0]) - room.left;
+  const along = Math.max(0, LEFT_EDGE - side);
+  if (up === 0 && along === 0) {
     return pose;
   }
-  // The picture goes up when the point in its middle goes down.
+  // The grid goes up and to the right when the point in the middle of the picture goes down and to the left.
   const basis = cameraBasis(pose.yaw, pose.pitch);
-  const shift = (up * pose.height) / 100;
-  return {
-    ...pose,
-    target: [
-      pose.target[0] - basis.up[0] * shift,
-      pose.target[1] - basis.up[1] * shift,
-      pose.target[2] - basis.up[2] * shift,
-    ],
-  };
+  const unitOf = pose.height / 100;
+  const moved = (axis: 0 | 1 | 2): number =>
+    pose.target[axis] - (basis.up[axis] * up + basis.right[axis] * along) * unitOf;
+  return { ...pose, target: [moved(0), moved(1), moved(2)] };
 }
 
 /** 0: the view from above. 1: the tilted view of the steps, or a lower view. */
@@ -522,7 +516,6 @@ interface Setup {
   readonly params: Params;
   readonly pose: OrbitPose;
   readonly tilt: number;
-  readonly style: PostStyle;
   readonly db: Database;
   readonly algebra: Algebra;
   readonly recipe: Recipe & { readonly parts: number };
@@ -551,41 +544,42 @@ interface Setup {
   readonly posts: number;
   readonly missing: readonly number[];
   readonly cells: readonly Cell[];
-  /** True in look D: fewer labels, larger text, stronger focus. */
-  readonly lean: boolean;
   /** From 0 to 1 for each attribute of pilot and of flies: how much of its text shows. */
   readonly shownPilot: readonly number[];
   readonly shownFlies: readonly number[];
   /** From 0 to 1 for each attribute: how much room its text takes. A hidden text gives its room to the others. */
   readonly roomPilot: readonly number[];
   readonly roomFlies: readonly number[];
-  /** The distance between two values of one pilot, and between two values of one row of flies. */
-  readonly stackStep: number;
-  readonly fliesStep: number;
+}
+
+/** How much of each attribute shows, and how much room its text takes, from 0 to 1. */
+interface Shown {
+  readonly pilot: readonly number[];
+  readonly flies: readonly number[];
+  readonly pilotRoom: readonly number[];
+  readonly fliesRoom: readonly number[];
 }
 
 /**
- * How much of each attribute shows. Look D shows all attributes while no
- * comparison is in the picture. With a comparison, it shows only the name of
- * each tuple and the attributes that the comparison reads.
+ * The tables show all attributes. At the axes, a tuple shows only its id and
+ * its name (pilot) or its code (flies). The attributes base and day come with
+ * `more`, or with a condition that reads them.
  */
-function shownAttributes(
-  recipe: Recipe & { readonly parts: number },
-  focus: number,
-): { pilot: number[]; flies: number[]; pilotRoom: number[]; fliesRoom: number[] } {
-  // Without a condition, the heights show the two id values.
-  const ids = recipe.parts === 0 || recipe.idMatch;
-  const pilot = [ids, true, recipe.baseOslo, false];
-  const flies = [ids, true, recipe.dayFri];
-  // First the text fades out at its place. Then the other texts move into its room.
-  // So no two texts lie on each other on the way.
-  const amount = (read: boolean): number => (read ? 1 : 1 - smooth(unit(focus * 2)));
-  const room = (read: boolean): number => (read ? 1 : 1 - smooth(unit(focus * 2 - 1)));
+function shownAttributes(recipe: Recipe, axes: number, more: number): Shown {
+  // First the other texts make room. Then the new text comes in, so that no two texts lie on each other.
+  const base = recipe.baseOslo ? 1 : unit(more);
+  const day = recipe.dayFri ? 1 : unit(more);
+  const room = (k: number): number => smooth(k * 2);
+  const text = (k: number): number => smooth(k * 2 - 1);
+  // A text that has no place at the axis fades out when the first tuple of its table starts to move.
+  // The tuples of pilot move in the first half of `axes`, those of flies in the second half.
+  const inPilot = 1 - smooth(axes * 10);
+  const inFlies = 1 - smooth(axes * 10 - 5);
   return {
-    pilot: pilot.map(amount),
-    flies: flies.map(amount),
-    pilotRoom: pilot.map(room),
-    fliesRoom: flies.map(room),
+    pilot: [1, 1, Math.max(text(base), inPilot), inPilot],
+    flies: [1, 1, Math.max(text(day), inFlies)],
+    pilotRoom: [1, 1, room(base), 0],
+    fliesRoom: [1, 1, room(day)],
   };
 }
 
@@ -661,37 +655,35 @@ function setup(params: Params): Setup {
     });
   });
 
-  const lean = !large && whole(params.look, 0, POST_STYLES.length - 1) === LEAN_LOOK;
-  // A comparison is in the picture when the grid is tilted or when the test has run.
-  const focus = lean ? smooth(Math.max(tiltOf(params.pitch), sift)) : 0;
-  const shown = shownAttributes(recipe, focus);
+  const shown = shownAttributes(recipe, unit(params.axes), unit(params.more));
 
-  const stackStep = lean ? 4.9 : LINE_STEP;
   // The tallest post that this data can have. The large example has no posts.
   const tallest =
     heights.kind === "none" || large
       ? 0
       : HEIGHT_PER_ID * Math.max(...db.pilots.map((pilot) => pilot.id));
+  // The left end of the text at the left corners: the id of a row of flies, or the title of pilot.
+  const fliesDepth =
+    ID_WIDTH - FLIES_END + shown.fliesRoom.reduce((sum, part) => sum + part, -1) * FLIES_STEP;
   // The last line of the text of a pilot, below the front edge of the grid.
   const stackDepth =
-    STACK_TOP + shown.pilotRoom.slice(0, -1).reduce((sum, part) => sum + part, 0) * stackStep;
+    STACK_TOP + (large ? 0 : shown.pilotRoom.reduce((sum, part) => sum + part, -1) * STACK_STEP);
 
   return {
     params,
     pose: fittedPose(
       params.yaw,
       params.pitch,
-      lean,
       large ? LARGE_AREA.width : columns,
       large ? LARGE_AREA.depth : rows,
       {
         below: stackDepth,
-        above: lean ? TITLE_ABOVE_LEAN : TITLE_ABOVE,
+        above: TITLE_ABOVE,
+        left: large ? LARGE_TEXT_WIDTH : Math.max(fliesDepth, PILOT_TITLE_LEFT),
         posts: tallest,
       },
     ),
     tilt: tiltOf(params.pitch),
-    style: POST_STYLES[whole(params.look, 0, POST_STYLES.length - 1)] ?? { width: 0.15, cap: 0 },
     db,
     algebra: result,
     recipe,
@@ -713,13 +705,10 @@ function setup(params: Params): Setup {
     posts,
     missing,
     cells,
-    lean,
     shownPilot: shown.pilot,
     shownFlies: shown.flies,
     roomPilot: shown.pilotRoom,
     roomFlies: shown.fliesRoom,
-    stackStep,
-    fliesStep: lean ? 9.6 : 7.5,
   };
 }
 
@@ -748,83 +737,96 @@ function frame(
   const along = (y: number): Box => ({
     center: [(x0 + x1) / 2, y, z],
     size: [x1 - x0 + width, width, 0.01],
+    clear: 0,
     ...box,
   });
   const up = (x: number): Box => ({
     center: [x, (y0 + y1) / 2, z],
     size: [width, y1 - y0 - width, 0.01],
+    clear: 0,
     ...box,
   });
   return [along(y0), along(y1), up(x0), up(x1)];
 }
 
-/** How pale the posts of a cell are that is not in the result. */
-const GHOST = 0.45;
+/** How clear the posts are that the step is not about. */
+const ASIDE = 0.8;
+/** How clear the posts are that wait for the test of the condition. */
+const WAITING = 0.6;
 
-/** A post from the ground to a height, with its plate if the look has one. */
-function post(s: Setup, x: number, y: number, height: number, tone: Tone, fade: number): Box[] {
-  if (height < 0.004) {
-    return [];
-  }
-  const { width, cap } = s.style;
-  const boxes: Box[] = [
-    {
-      center: [x, y, height / 2],
-      size: [width, width, height],
-      tone,
-      fade: cap > 0 ? mix(fade, 1, 0.45) : fade,
-    },
-  ];
-  if (cap > 0) {
-    // The plate is the top end of the post. A post that is lower than a plate is all plate.
-    const thick = Math.min(CAP_HEIGHT, height);
-    boxes.push({
-      center: [x, y, height - thick / 2],
-      size: [cap, cap, thick],
-      tone,
-      fade,
-    });
-  }
-  return boxes;
+/** From 0 to 1: how much the picture is about the pilots without a row in flies. 0 if there are none. */
+function missingMark(s: Setup): number {
+  return s.comparesIds && s.missing.length > 0 ? unit(s.params.spot) : 0;
 }
 
 /**
- * The posts of a cell that stand now. A cell that fails the test loses them.
- * `pale` is the fade of the posts.
+ * How clear the posts of a cell are. The posts that the picture is about are
+ * solid, and the others are like dark glass:
+ *
+ * - With a cell, a column or a row that is pointed at, only its posts are solid.
+ * - While the test runs, the rows that wait are clear. The row that is tested
+ *   and the cells that pass are solid.
+ * - With the mark on the pilots without a row in flies, the kept cells are clear.
  */
-function cellPosts(s: Setup, cell: Cell, pale: number): Box[] {
+function clearOf(s: Setup, cell: Cell): number {
+  if (s.pickP >= 0 || s.pickF >= 0) {
+    return cell.picked ? 0 : ASIDE;
+  }
+  const sift = unit(s.params.sift);
+  const tested = cell.hit + cell.miss;
+  const waits = s.recipe.parts === 0 ? 0 : smooth(sift * 8) * (1 - smooth(tested * 6));
+  return Math.max(WAITING * waits, cell.passes ? ASIDE * missingMark(s) : 0);
+}
+
+/** A post from the ground to a height. */
+function post(x: number, y: number, height: number, tone: Tone, clear: number): Box[] {
+  if (height < 0.004 || clear > 0.996) {
+    return [];
+  }
+  return [
+    {
+      center: [x, y, height / 2],
+      size: [POST_WIDTH, POST_WIDTH, height],
+      tone,
+      fade: 0,
+      clear,
+    },
+  ];
+}
+
+/** The two posts of a cell for its two ids. `up` is from 0 to 1: how far they are up. */
+function idPosts(cell: Cell, up: number, clear: number): Box[] {
+  const y = cell.y + 0.5;
+  return [
+    ...post(cell.x + PILOT_POST[0], y, cell.pilot.id * HEIGHT_PER_ID * up, "pilot", clear),
+    ...post(cell.x + FLIES_POST[0], y, cell.flight.id * HEIGHT_PER_ID * up, "flies", clear),
+  ];
+}
+
+/** The posts of a cell that stand now. A cell that fails the test loses them. */
+function cellPosts(s: Setup, cell: Cell): Box[] {
   if (s.posts <= 0) {
     return [];
   }
   const up = cell.rise * (1 - cell.miss);
-  const midY = cell.y + 0.5;
   if (s.heights.kind === "constant") {
     // One post for the attribute that is compared with the constant.
-    const value = s.heights.side === "pilot" ? cell.pilot.base : cell.flight.day;
-    return post(s, cell.x + 0.5, midY, levelOf(s.heights, value) * up, s.heights.side, pale);
+    const { side } = s.heights;
+    const height = levelOf(s.heights, side === "pilot" ? cell.pilot.base : cell.flight.day) * up;
+    return post(cell.x + 0.5, cell.y + 0.5, height, side, clearOf(s, cell));
   }
-  return [
-    ...post(s, cell.x + PILOT_POST[0], midY, cell.pilot.id * HEIGHT_PER_ID * up, "pilot", pale),
-    ...post(s, cell.x + FLIES_POST[0], midY, cell.flight.id * HEIGHT_PER_ID * up, "flies", pale),
-  ];
+  return idPosts(cell, up, clearOf(s, cell));
 }
 
-/** How far the pale posts of the pilots without a row in flies are back. */
-function ghostRise(s: Setup): number {
+/** How far the posts of the pilots without a row in flies are back. */
+function returnRise(s: Setup): number {
   return s.comparesIds ? unit(s.params.spot) * smooth(s.posts) : 0;
 }
 
-/** The pale posts of a cell of a pilot without a row in flies. They come back to show the height that no row of flies has. */
-function ghostPosts(s: Setup, cell: Cell): Box[] {
-  const up = ghostRise(s);
-  if (up <= 0.003 || !s.missing.includes(cell.i)) {
-    return [];
-  }
-  const midY = cell.y + 0.5;
-  return [
-    ...post(s, cell.x + PILOT_POST[0], midY, cell.pilot.id * HEIGHT_PER_ID * up, "pilot", GHOST),
-    ...post(s, cell.x + FLIES_POST[0], midY, cell.flight.id * HEIGHT_PER_ID * up, "flies", GHOST),
-  ];
+/** The posts of a cell of a pilot without a row in flies. They come back to show the height that no row of flies has. */
+function returnedPosts(s: Setup, cell: Cell): Box[] {
+  const up = returnRise(s);
+  return up <= 0.003 || !s.missing.includes(cell.i) ? [] : idPosts(cell, up, clearOf(s, cell));
 }
 
 /** The outline of a box in the picture. */
@@ -856,7 +858,6 @@ function gridBoxes(s: Setup): Box[] {
   }
   const spot = unit(s.params.spot);
   const somePick = s.pickP >= 0 || s.pickF >= 0;
-  const head = Math.max(s.style.width, s.style.cap);
 
   for (const cell of s.cells) {
     const rect = [cell.x + GAP, cell.y + GAP, cell.x + 1 - GAP, cell.y + 1 - GAP] as const;
@@ -865,7 +866,8 @@ function gridBoxes(s: Setup): Box[] {
 
     // The floor of the cell: a pilot half and a flies half. The posts take their place when they are up.
     const base = 0.28 * cell.exists * (1 - posts);
-    const floor = mix(mix(base, 0.82 * (1 - 0.75 * posts), cell.hit), 0, cell.miss);
+    const kept = 0.82 * (1 - 0.75 * posts) * (1 - 0.7 * missingMark(s));
+    const floor = mix(mix(base, kept, cell.hit), 0, cell.miss);
     if (floor > 0.003) {
       const half = (1 - 2 * GAP) / 2;
       boxes.push({
@@ -873,12 +875,14 @@ function gridBoxes(s: Setup): Box[] {
         size: [half, 1 - 2 * GAP, 0.02],
         tone: "pilot",
         fade: 1 - floor,
+        clear: 0,
       });
       boxes.push({
         center: [cell.x + 1 - GAP - half / 2, midY, -0.01],
         size: [half, 1 - 2 * GAP, 0.02],
         tone: "flies",
         fade: 1 - floor,
+        clear: 0,
       });
     }
 
@@ -891,16 +895,14 @@ function gridBoxes(s: Setup): Box[] {
           mix(LINE, 0.045, cell.hit),
           cell.exists < 1
             ? { tone: "line", fade: 1 - cell.exists }
-            : { tone: "result", fade: 1 - cell.hit, toward: "line" },
+            : { tone: "result", fade: 1 - cell.hit * (1 - 0.7 * missingMark(s)), toward: "line" },
         ),
       );
     }
 
     // The posts. A cell that fails the test loses them.
     if (posts > 0) {
-      const aside = s.lean ? 0.86 : 0.7;
-      const pale = Math.max(somePick && !cell.picked ? aside : 0, cell.passes ? 0.7 * spot : 0);
-      boxes.push(...cellPosts(s, cell, pale));
+      boxes.push(...cellPosts(s, cell));
 
       // A bar joins two posts that are level.
       const level = s.comparesIds ? cell.hit * cell.rise * (1 - spot) : 0;
@@ -908,13 +910,14 @@ function gridBoxes(s: Setup): Box[] {
         const top = cell.pilot.id * HEIGHT_PER_ID * cell.rise * (1 - cell.miss);
         boxes.push({
           center: [midX, midY, top + 0.035],
-          size: [FLIES_POST[0] - PILOT_POST[0] + head + 0.16, Math.min(head, 0.12), 0.07],
+          size: [FLIES_POST[0] - PILOT_POST[0] + POST_WIDTH + 0.16, 0.12, 0.07],
           tone: "test",
-          fade: 1 - level,
+          fade: 0,
+          clear: 1 - level * (1 - clearOf(s, cell)),
         });
       }
     }
-    boxes.push(...ghostPosts(s, cell));
+    boxes.push(...returnedPosts(s, cell));
 
     // The mark of the person on a cell that the person expects in the result.
     if (cell.marked) {
@@ -930,7 +933,7 @@ function gridBoxes(s: Setup): Box[] {
   // The constant of the comparison: lines at its height. A post that ends on a line passes.
   if (posts > 0.003 && heights.kind === "constant") {
     const z = levelOf(heights, heights.constant) * smooth(posts);
-    const line = { tone: "test", fade: 0.15 } as const;
+    const line = { tone: "test", fade: 0.15, clear: 0 } as const;
     boxes.push(...frame([0, 0, s.columns, s.rows], z + 0.005, 0.035, line));
     if (heights.side === "pilot") {
       for (let j = 0; j < s.rows; j += 1) {
@@ -943,7 +946,7 @@ function gridBoxes(s: Setup): Box[] {
     }
   }
 
-  // The pilots without a row in flies: their pale posts come back, and a line shows the height that no row of flies has.
+  // The pilots without a row in flies: their posts come back, and a line shows the height that no row of flies has.
   if (spot > 0.003 && s.comparesIds) {
     for (const i of s.missing) {
       const pilot = s.db.pilots[i];
@@ -951,13 +954,14 @@ function gridBoxes(s: Setup): Box[] {
       if (pilot === undefined || x === undefined) {
         continue;
       }
-      // The line is as high as the pale posts of this pilot.
-      const height = pilot.id * HEIGHT_PER_ID * ghostRise(s);
+      // The line is as high as the posts of this pilot.
+      const height = pilot.id * HEIGHT_PER_ID * returnRise(s);
       boxes.push({
         center: [x + 0.5, mix(0.15, s.rows / 2, spot), height],
         size: [0.05, (s.rows - 0.3) * spot, 0.05],
         tone: "test",
         fade: 0,
+        clear: 0,
       });
     }
   }
@@ -970,9 +974,18 @@ function gridBoxes(s: Setup): Box[] {
     const x1 = s.pickP < 0 ? s.columns : x0 + 1;
     const y0 = s.pickF < 0 ? 0 : (s.flightAt[s.pickF] ?? 0);
     const y1 = s.pickF < 0 ? s.rows : y0 + 1;
-    boxes.push(...frame([x0, y0, x1, y1], 0.02, 0.05, { tone: "text", fade: mix(1, 0.3, gridIn) }));
+    boxes.push(...frame([x0, y0, x1, y1], 0.02, 0.05, { tone: "text", fade: 1 - gridIn }));
   }
-  return boxes;
+  return farFirst(s.pose, boxes);
+}
+
+/** The boxes that are like glass, the far ones first, after the solid boxes. The stage draws them in this order. */
+function farFirst(pose: OrbitPose, boxes: readonly Box[]): Box[] {
+  const depth = ({ center: [x, y] }: Box): number => nearness(pose, [x, y, 0]);
+  return [
+    ...boxes.filter((box) => box.clear === 0),
+    ...boxes.filter((box) => box.clear > 0).sort((a, b) => depth(a) - depth(b)),
+  ];
 }
 
 /** The large example: one area for all cells, and one small mark for each kept cell. */
@@ -986,6 +999,7 @@ function largeBoxes(s: Setup): Box[] {
       size: [width, depth, 0.02],
       tone: "line",
       fade: 1 - 0.5 * fill,
+      clear: 0,
     },
     ...frame([0, 0, width, depth], 0.01, LINE, { tone: "line", fade: 0 }),
   ];
@@ -1002,6 +1016,7 @@ function largeBoxes(s: Setup): Box[] {
       size: [0.035, 0.035, 0.02],
       tone: "result",
       fade: 1 - sift,
+      clear: 0,
     });
   }
   return boxes;
@@ -1027,26 +1042,69 @@ function label(
   };
 }
 
-/** The line of the attribute k in the stack of a pilot. A hidden attribute takes no line. */
+/** The number of the last line in the stack of a pilot. The first line has the number 0. */
+function lastRow(s: Setup): number {
+  return s.roomPilot.reduce((sum, room) => sum + room, -1);
+}
+
+/** The line of the attribute k in the stack of a pilot. A hidden attribute takes no line: it is on the last line. */
 function pilotRow(s: Setup, k: number): number {
-  return s.roomPilot.slice(0, k).reduce((sum, room) => sum + room, 0);
+  return Math.min(
+    lastRow(s),
+    s.roomPilot.slice(0, k).reduce((sum, room) => sum + room, 0),
+  );
 }
 
 /** Where the text of the attribute k of flies ends, from the left edge of the grid. A hidden attribute takes no room. */
 function fliesColumn(s: Setup, k: number): number {
   const after = s.roomFlies.slice(k + 1).reduce((sum, room) => sum + room, 0);
-  return (FLIES_COLUMNS[2] ?? 0) - after * s.fliesStep;
+  return FLIES_END - after * FLIES_STEP;
+}
+
+/** The strength of a text that the picture is not about at this moment. */
+const QUIET = 0.45;
+
+/** The strength of the text of pilot i, and of the row j of flies: full for the tuples that the picture is about. */
+function pilotLight(s: Setup, i: number): number {
+  if (s.pickP >= 0) {
+    return s.pickP === i ? 1 : QUIET;
+  }
+  return s.missing.includes(i) ? 1 : mix(1, QUIET, missingMark(s));
+}
+function flightLight(s: Setup, j: number): number {
+  return s.pickF < 0 || s.pickF === j ? 1 : QUIET;
+}
+
+/** The strength of an attribute: full for the name of a tuple and for the attributes that the condition reads. */
+function attributeLight(s: Setup, name: string): number {
+  const { parts, idMatch, baseOslo, dayFri } = s.recipe;
+  const quiet =
+    parts > 0 &&
+    ((name === "id" && !idMatch) || (name === "base" && !baseOslo) || (name === "day" && !dayFri));
+  return quiet ? QUIET : 1;
+}
+
+/**
+ * The progress of one part of the table pilot on the way to its axis, in the
+ * first half of the move. The parts go down, so the last line of the table
+ * goes first, and then the names of the attributes and the title follow.
+ * Thus no text goes over another one.
+ */
+function pilotMove(s: Setup, part: number | "names" | "title"): number {
+  // The large example shows no tuples.
+  const lines = s.large ? 0 : s.columns;
+  const turn = part === "title" ? lines + 1 : part === "names" ? lines : lines - 1 - part;
+  return smooth(staggered(unit(unit(s.params.axes) * 2), turn, lines + 2, 2.5));
 }
 
 /** The places of the values of pilot i: in the table pilot at first, then in a stack under its column. */
 function pilotPlaces(s: Setup, i: number): Place[] {
-  // The tuples of pilot go to their axis in the first half of the move.
-  const moved = smooth(staggered(unit(unit(s.params.axes) * 2), i, s.columns, 2.5));
+  const moved = pilotMove(s, i);
   const anchor = placeOf(s.pose, [(s.pilotAt[i] ?? i) + 0.5, 0, 0]);
   return PILOT_TABLE.columns.map((column, k) =>
     between(
       [column, PILOT_TABLE.top + i * PILOT_TABLE.step],
-      shifted(anchor, 0, STACK_TOP + pilotRow(s, k) * s.stackStep),
+      shifted(anchor, 0, STACK_TOP + pilotRow(s, k) * STACK_STEP),
       moved,
     ),
   );
@@ -1089,29 +1147,27 @@ function around(
 function axisLabels(s: Setup): Label[] {
   const labels: Label[] = [];
   const axes = unit(s.params.axes);
-  const spot = unit(s.params.spot);
   // The large example has its own area, and only the ids.
   const width = s.large ? LARGE_AREA.width : s.columns;
   const depth = s.large ? LARGE_AREA.depth : s.rows;
   const corner = placeOf(s.pose, [0, 0, 0]);
   const far = placeOf(s.pose, [0, depth, 0]);
   const front = placeOf(s.pose, [width / 2, 0, 0]);
-  const pilotNames = s.large ? (["id"] as const) : (["id", "name", "base", "hours"] as const);
-  const fliesNames = s.large ? (["id"] as const) : (["id", "code", "day"] as const);
+  const pilotNames = s.large ? PILOT_ATTRIBUTES.slice(0, 1) : PILOT_ATTRIBUTES;
+  const fliesNames = s.large ? FLIES_ATTRIBUTES.slice(0, 1) : FLIES_ATTRIBUTES;
   // The tuples of pilot go to their axis first, then the tuples of flies.
-  const pilotAxes = unit(axes * 2);
-  const fliesAxes = unit(axes * 2 - 1);
-  const pilotWhole = smooth(pilotAxes);
-  const fliesWhole = smooth(fliesAxes);
+  const pilotNamesMove = pilotMove(s, "names");
+  const pilotTitleMove = pilotMove(s, "title");
+  const fliesWhole = smooth(unit(axes * 2 - 1));
 
   // The names of the relations and of their attributes.
   labels.push(
     label(
       "pilot",
       between(
-        [PILOT_TABLE.columns[3] + 2.5, PILOT_TABLE.top - 10.5],
-        shifted(corner, s.lean ? -13 : -10.5, STACK_TOP + (pilotRow(s, 4) - 1) * 0.5 * s.stackStep),
-        pilotWhole,
+        [PILOT_TABLE.title, PILOT_TABLE.top - 14],
+        shifted(corner, -14, STACK_TOP + (s.large ? 0 : lastRow(s) * 0.5 * STACK_STEP)),
+        pilotTitleMove,
       ),
       "pilot",
       "pilot",
@@ -1121,8 +1177,8 @@ function axisLabels(s: Setup): Label[] {
     label(
       "flies",
       between(
-        [FLIES_TABLE.columns[2], FLIES_TABLE.top - 10.5],
-        shifted(far, -2.5, s.lean ? -TITLE_ABOVE_LEAN : -TITLE_ABOVE),
+        [FLIES_TABLE.title, FLIES_TABLE.top - 14],
+        shifted(far, FLIES_END, -TITLE_ABOVE),
         fliesWhole,
       ),
       "flies",
@@ -1136,14 +1192,14 @@ function axisLabels(s: Setup): Label[] {
       label(
         `pilot.${name}`,
         between(
-          [PILOT_TABLE.columns[k] ?? 0, PILOT_TABLE.top - 5.2],
-          shifted(corner, s.lean ? -7 : -5.6, STACK_TOP + pilotRow(s, k) * s.stackStep),
-          pilotWhole,
+          [PILOT_TABLE.columns[k] ?? 0, PILOT_TABLE.top - PILOT_TABLE.step],
+          shifted(corner, -7.5, STACK_TOP + pilotRow(s, k) * STACK_STEP),
+          pilotNamesMove,
         ),
         name,
         "pilot",
         "name",
-        { strength: s.shownPilot[k] ?? 1 },
+        { strength: (s.shownPilot[k] ?? 1) * attributeLight(s, name) },
       ),
     );
   });
@@ -1152,14 +1208,14 @@ function axisLabels(s: Setup): Label[] {
       label(
         `flies.${name}`,
         between(
-          [FLIES_TABLE.columns[k] ?? 0, FLIES_TABLE.top - 5.2],
-          shifted(far, fliesColumn(s, k), s.lean ? -4 : -3.4),
+          [FLIES_TABLE.columns[k] ?? 0, FLIES_TABLE.top - FLIES_TABLE.step],
+          shifted(far, s.large ? FLIES_END : fliesColumn(s, k), -NAMES_ABOVE),
           fliesWhole,
         ),
         name,
         "flies",
         "name",
-        { anchor: "end", strength: s.shownFlies[k] ?? 1 },
+        { anchor: "end", strength: (s.shownFlies[k] ?? 1) * attributeLight(s, name) },
       ),
     );
   });
@@ -1175,7 +1231,7 @@ function axisLabels(s: Setup): Label[] {
       ),
       label(
         "large.flights",
-        shifted(placeOf(s.pose, [0, depth / 2, 0]), -2.5, 0),
+        shifted(placeOf(s.pose, [0, depth / 2, 0]), FLIES_END, 0),
         `${grouped(LARGE.flights)} flights`,
         "flies",
         "value",
@@ -1187,11 +1243,11 @@ function axisLabels(s: Setup): Label[] {
 
   s.db.pilots.forEach((pilot, i) => {
     const at = pilotPlaces(s, i);
-    const strength = s.missing.includes(i) && s.comparesIds ? 1 - 0.55 * spot : 1;
-    [pilot.id, pilot.name, pilot.base, pilot.hours].forEach((value, k) => {
+    PILOT_ATTRIBUTES.forEach((name, k) => {
+      const light = Math.min(pilotLight(s, i), attributeLight(s, name));
       labels.push(
-        label(`pilot.${pilot.id}.${k}`, at[k] ?? [0, 0], String(value), "pilot", "value", {
-          strength: strength * (s.shownPilot[k] ?? 1),
+        label(`pilot.${pilot.id}.${k}`, at[k] ?? [0, 0], String(pilot[name]), "pilot", "value", {
+          strength: light * (s.shownPilot[k] ?? 1),
           strong: s.pickP === i,
         }),
       );
@@ -1199,15 +1255,20 @@ function axisLabels(s: Setup): Label[] {
   });
   s.db.flights.forEach((flight, j) => {
     const at = flightPlaces(s, j);
-    [flight.id, flight.code, flight.day].forEach((value, k) => {
+    FLIES_ATTRIBUTES.forEach((name, k) => {
+      const light = Math.min(flightLight(s, j), attributeLight(s, name));
       labels.push(
         label(
           `flies.${flight.code}.${flight.day}.${k}`,
           at[k] ?? [0, 0],
-          String(value),
+          String(flight[name]),
           "flies",
           "value",
-          { anchor: "end", strength: s.shownFlies[k] ?? 1, strong: s.pickF === j },
+          {
+            anchor: "end",
+            strength: light * (s.shownFlies[k] ?? 1),
+            strong: s.pickF === j,
+          },
         ),
       );
     });
@@ -1218,180 +1279,173 @@ function axisLabels(s: Setup): Label[] {
 /** The text at the right side of the picture: the count, the cell that is pointed at, and the key of the posts. */
 function sideLabels(s: Setup, counts: Counts, guess: number | null): Label[] {
   const labels: Label[] = [];
-  const sides = s.lean ? SIDE_LEFT_LEAN : SIDE_LEFT;
-  const left = mix(sides[0], sides[1], s.tilt);
   const { posts, heights } = s;
-  // The result table takes the place of this text, but not while the table is hidden.
-  const tableIn = unit(s.params.result * 8) * (1 - unit(s.params.dim));
+  // The result table takes the place of this text. When the table is hidden, it goes first, and then this text comes back.
+  const free = 1 - unit(s.params.result * 8) * (1 - unit(unit(s.params.dim) * 2 - 1));
+  if (free <= 0) {
+    return labels;
+  }
 
   // The count of tuples.
-  if (counts.shown > 0 && tableIn < 1) {
+  if (counts.shown > 0) {
     const text =
       s.recipe.parts === 0 || unit(s.params.sift) === 0 || s.quiz > 0
         ? `${grouped(counts.shown)} tuples`
         : `${grouped(counts.cells)} → ${grouped(counts.remaining)} tuples`;
-    labels.push(
-      label("count", [left, -41], text, "text", "count", {
-        anchor: "start",
-        strength: 1 - tableIn,
-      }),
-    );
+    labels.push(label("count", [SIDE_MIDDLE, -26], text, "text", "count", { strength: free }));
     // The answer is about the small example.
     if (guess !== null && !s.large) {
       labels.push(
-        label("guess", [left, -35.6], `your answer: ${grouped(guess)}`, "muted", "note", {
-          anchor: "start",
-          strength: 1 - tableIn,
+        label("guess", [SIDE_MIDDLE, -19.6], `your answer: ${grouped(guess)}`, "muted", "note", {
+          strength: free,
         }),
       );
     }
   }
 
   if (s.large) {
+    const note = (key: string, y: number, text: string): Label =>
+      label(key, [SIDE_MIDDLE, y], text, "muted", "note", { strength: free });
     labels.push(
-      label("large.note", [left, -30], "The large example has only ids.", "muted", "note", {
-        anchor: "start",
-      }),
-      label(
-        "large.condition",
-        [left, -25.6],
-        "The condition is pilot.id = flies.id.",
-        "muted",
-        "note",
-        { anchor: "start" },
-      ),
+      note("large.note", -13, "The large example has only ids."),
+      note("large.condition", -7.8, "The condition is pilot.id = flies.id."),
     );
+    return labels;
   }
 
-  // The cell that is pointed at, with its 7 values.
-  const pilot = s.db.pilots[s.pickP];
-  const flight = s.db.flights[s.pickF];
-  const pointed = s.cells.find((cell) => cell.i === s.pickP && cell.j === s.pickF);
-  if (pilot !== undefined && flight !== undefined && pointed?.exists === 1 && tableIn < 1) {
-    const strength = 1 - tableIn;
-    const top = -24;
-    const names = s.algebra.product.attributes;
-    const values = [
-      pilot.id,
-      pilot.name,
-      pilot.base,
-      pilot.hours,
-      flight.id,
-      flight.code,
-      flight.day,
-    ];
-    labels.push(
-      label("card", [left, top - 5.4], `one cell: ${values.length} values`, "muted", "note", {
-        anchor: "start",
-        strength,
-      }),
-    );
-    values.forEach((value, k) => {
-      const tone: Tone = k < 4 ? "pilot" : "flies";
-      const y = top + k * s.stackStep + (k < 4 ? 0 : 1.2);
-      labels.push(
-        label(`card.name.${k}`, [left + 13.5, y], names[k] ?? "", tone, "name", {
-          anchor: "end",
-          strength,
-        }),
-        label(`card.value.${k}`, [left + 15.5, y], String(value), tone, "value", {
-          anchor: "start",
-          strength,
-        }),
-      );
-    });
-    if (posts > 0.5) {
-      const y = top + 7 * s.stackStep + 4.6;
-      const cell = s.cells.find((candidate) => candidate.i === s.pickP && candidate.j === s.pickF);
-      const shown = strength * unit((cell?.rise ?? 0) * 2);
-      // The comparison that the heights show, for this cell.
-      const compared =
-        heights.kind === "constant"
-          ? ({
-              left: heights.side === "pilot" ? pilot.base : flight.day,
-              leftTone: heights.side,
-              right: `“${heights.constant}”`,
-              rightTone: "test",
-            } as const)
-          : ({
-              left: String(pilot.id),
-              leftTone: "pilot",
-              right: String(flight.id),
-              rightTone: "flies",
-            } as const);
-      const equal =
-        heights.kind === "constant" ? compared.left === heights.constant : pilot.id === flight.id;
-      labels.push(
-        label("card.pilot", [left + 11.5, y], compared.left, compared.leftTone, "count", {
-          anchor: "end",
-          strength: shown,
-        }),
-        label("card.sign", [left + 15.5, y], equal ? "=" : "≠", "test", "sign", {
-          strength: shown,
-        }),
-        label("card.flies", [left + 19.5, y], compared.right, compared.rightTone, "count", {
-          anchor: "start",
-          strength: shown,
-        }),
-      );
-    }
+  const cell = s.cells.find(({ i, j }) => i === s.pickP && j === s.pickF);
+  // The heights can show one comparison. In the tilted view, it takes the place of the 7 values.
+  const tilted = heights.kind === "none" ? 0 : s.tilt;
+  if (cell !== undefined && cell.exists === 1) {
+    labels.push(...cardLabels(s, cell, free * unit(1 - tilted * 2)));
+    labels.push(...comparisonLabels(s, cell, free * unit(tilted * 2 - 1)));
   }
 
-  // What the heights mean.
-  const key = posts * s.tilt * (1 - tableIn);
-  if (key > 0.01 && heights.kind === "ids") {
-    labels.push(
-      label("key.pilot", [left, 37], "height = pilot.id", "pilot", "note", {
-        anchor: "start",
-        strength: key,
-      }),
-      label("key.flies", [left, 41.4], "height = flies.id", "flies", "note", {
-        anchor: "start",
-        strength: key,
-      }),
-    );
+  // What the heights mean. The comparison names its two attributes, so it needs no key.
+  const key = cell === undefined ? posts * s.tilt * free : 0;
+  const note = (id: string, line: number, text: string, tone: Tone, strength: number): Label =>
+    label(id, [COMPARED[0], 34.6 + line * 5.2], text, tone, "note", { strength });
+  if (heights.kind === "ids") {
+    labels.push(note("key.ids", 0, "height = id", "text", key));
   }
-  if (key > 0.01 && heights.kind === "constant") {
+  if (heights.kind === "constant") {
     labels.push(
-      label("key.value", [left, 37], `height = ${heights.attribute}`, heights.side, "note", {
-        anchor: "start",
-        strength: key,
-      }),
-      label("key.level", [left, 41.4], `lines = “${heights.constant}”`, "test", "note", {
-        anchor: "start",
-        strength: key,
-      }),
+      note("key.value", 0, `height = ${heights.attribute}`, heights.side, key),
+      note("key.level", 1, `lines = “${heights.constant}”`, "test", key),
     );
   }
   // The person wants posts, but the condition has more than one comparison.
   // The note is there in each view: from above, too, the control then changes nothing.
-  const wanted = s.large ? 0 : unit(s.params.posts) * (1 - tableIn);
-  if (wanted > 0.01 && heights.kind === "none") {
+  if (heights.kind === "none") {
+    const wanted = unit(s.params.posts) * free;
     labels.push(
-      label("key.none", [left, 37], "The height can show", "muted", "note", {
-        anchor: "start",
-        strength: wanted,
-      }),
-      label("key.none.2", [left, 41.4], "one comparison only.", "muted", "note", {
-        anchor: "start",
-        strength: wanted,
-      }),
+      note("key.none", 0, "The height can show", "muted", wanted),
+      note("key.none.2", 1, "one comparison only.", "muted", wanted),
     );
   }
-  return labels;
+  return labels.filter((item) => item.strength > 0.003);
+}
+
+/** The 7 values of a cell. */
+function cardLabels(s: Setup, cell: Cell, strength: number): Label[] {
+  const names = s.algebra.product.attributes;
+  const { pilot, flight } = cell;
+  const values = [
+    pilot.id,
+    pilot.name,
+    pilot.base,
+    pilot.hours,
+    flight.id,
+    flight.code,
+    flight.day,
+  ];
+  const top = -9;
+  // The tilted grid needs more of the width, so the card goes to the right.
+  const x = mix(SIDE_MIDDLE, COMPARED[0], s.tilt);
+  return [
+    label("card", [x, top - 6.4], `one cell: ${values.length} values`, "muted", "note", {
+      strength,
+    }),
+    ...values.flatMap((value, k) => {
+      const tone: Tone = k < 4 ? "pilot" : "flies";
+      // A small gap between the values of pilot and the values of flies.
+      const y = top + k * STACK_STEP + (k < 4 ? 0 : 1.6);
+      return [
+        label(`card.name.${k}`, [x - 1.4, y], names[k] ?? "", tone, "name", {
+          anchor: "end",
+          strength,
+        }),
+        label(`card.value.${k}`, [x + 1.4, y], String(value), tone, "value", {
+          anchor: "start",
+          strength,
+        }),
+      ];
+    }),
+  ];
+}
+
+/** The comparison that the heights of the posts show, for one cell. */
+function comparisonLabels(s: Setup, { pilot, flight }: Cell, strength: number): Label[] {
+  const { heights } = s;
+  if (heights.kind === "none") {
+    return [];
+  }
+  const sides =
+    heights.kind === "constant"
+      ? ({
+          left: heights.side === "pilot" ? pilot.base : flight.day,
+          leftName: heights.attribute,
+          leftTone: heights.side,
+          right: `“${heights.constant}”`,
+          rightName: "",
+          rightTone: "test",
+          equal: (heights.side === "pilot" ? pilot.base : flight.day) === heights.constant,
+        } as const)
+      : ({
+          left: String(pilot.id),
+          leftName: "pilot.id",
+          leftTone: "pilot",
+          right: String(flight.id),
+          rightName: "flies.id",
+          rightTone: "flies",
+          equal: pilot.id === flight.id,
+        } as const);
+  const [x, y] = COMPARED;
+  const beside = 5.4;
+  // A word is longer than an id. At the size of an id, it goes over the edge of the picture.
+  const size = heights.kind === "constant" ? "count" : "big";
+  const below = y + 7.4;
+  return [
+    label("card.left", [x - beside, y], sides.left, sides.leftTone, size, {
+      anchor: "end",
+      strength,
+    }),
+    label("card.sign", [x, y], sides.equal ? "=" : "≠", "test", size, { strength }),
+    label("card.right", [x + beside, y], sides.right, sides.rightTone, size, {
+      anchor: "start",
+      strength,
+    }),
+    label("card.left.name", [x - beside, below], sides.leftName, sides.leftTone, "name", {
+      anchor: "end",
+      strength,
+    }),
+    label("card.right.name", [x + beside, below], sides.rightName, sides.rightTone, "name", {
+      anchor: "start",
+      strength: sides.rightName === "" ? 0 : strength,
+    }),
+  ];
 }
 
 /** The numbers at the tops of posts: for the cell that is pointed at, and for a pilot without a row in flies. */
 function postLabels(s: Setup): Label[] {
+  const { posts, heights } = s;
   // The large example has no posts.
-  if (s.large) {
+  if (s.large || posts <= 0.01) {
     return [];
   }
   const labels: Label[] = [];
-  const { posts, heights } = s;
-  const spot = unit(s.params.spot);
   // The constant of the comparison, at the height of its lines.
-  if (posts > 0.01 && heights.kind === "constant") {
+  if (heights.kind === "constant") {
     const z = levelOf(heights, heights.constant) * smooth(posts);
     labels.push(
       label(
@@ -1399,69 +1453,60 @@ function postLabels(s: Setup): Label[] {
         shifted(placeOf(s.pose, [s.columns, 0, z]), 1.5, 0),
         `“${heights.constant}”`,
         "test",
-        "value",
-        { anchor: "start", strength: posts * s.tilt, strong: true },
+        "mark",
+        { anchor: "start", strength: posts * s.tilt },
       ),
     );
   }
-  if (posts > 0.01 && s.pickP >= 0 && s.pickF >= 0 && heights.kind === "constant") {
-    const cell = s.cells.find((candidate) => candidate.i === s.pickP && candidate.j === s.pickF);
-    if (cell !== undefined) {
-      const up = cell.rise * (1 - cell.miss);
+
+  const cell = s.cells.find(({ i, j }) => i === s.pickP && j === s.pickF);
+  if (cell !== undefined) {
+    const up = cell.rise * (1 - cell.miss);
+    const strength = unit(up * 3) * s.tilt;
+    // The place above a point of the cell.
+    const above = (x: number, height: number): Place =>
+      shifted(placeOf(s.pose, [cell.x + x, cell.y + 0.5, height * up]), 0, -3.2);
+    if (heights.kind === "constant") {
       const value = heights.side === "pilot" ? cell.pilot.base : cell.flight.day;
-      const top = placeOf(s.pose, [cell.x + 0.5, cell.y + 0.5, levelOf(heights, value) * up]);
       labels.push(
-        label("top.value", shifted(top, 0, -2.4), value, heights.side, "value", {
-          strength: unit(up * 3) * s.tilt,
-          strong: true,
+        label("top.value", above(0.5, levelOf(heights, value)), value, heights.side, "mark", {
+          strength,
         }),
       );
     }
-  }
-  if (posts > 0.01 && s.pickP >= 0 && s.pickF >= 0 && heights.kind === "ids") {
-    const cell = s.cells.find((candidate) => candidate.i === s.pickP && candidate.j === s.pickF);
-    if (cell !== undefined) {
-      const up = cell.rise * (1 - cell.miss);
-      const y = cell.y + 0.5;
-      const pilotTop = placeOf(s.pose, [
-        cell.x + PILOT_POST[0],
-        y,
-        cell.pilot.id * HEIGHT_PER_ID * up,
-      ]);
-      const fliesTop = placeOf(s.pose, [
-        cell.x + FLIES_POST[0],
-        y,
-        cell.flight.id * HEIGHT_PER_ID * up,
-      ]);
-      const strength = unit(up * 3) * s.tilt;
+    if (heights.kind === "ids") {
+      const { pilot, flight } = cell;
+      const pilotTop = above(PILOT_POST[0], pilot.id * HEIGHT_PER_ID);
+      const fliesTop = above(FLIES_POST[0], flight.id * HEIGHT_PER_ID);
       labels.push(
-        label("top.pilot", shifted(pilotTop, -0.6, -2.4), String(cell.pilot.id), "pilot", "value", {
+        // The two numbers go away from each other, so that they do not touch when the posts are level.
+        label("top.pilot", shifted(pilotTop, 1.2, 0), String(pilot.id), "pilot", "mark", {
           anchor: "end",
           strength,
-          strong: true,
         }),
-        label("top.flies", shifted(fliesTop, 0.6, -2.4), String(cell.flight.id), "flies", "value", {
+        label("top.flies", shifted(fliesTop, -1.2, 0), String(flight.id), "flies", "mark", {
           anchor: "start",
           strength,
-          strong: true,
         }),
       );
     }
   }
+
+  const spot = unit(s.params.spot);
   if (spot > 0.01 && s.comparesIds) {
     for (const i of s.missing) {
       const pilot = s.db.pilots[i];
       if (pilot !== undefined) {
+        // At the near end of the line.
         const end = placeOf(s.pose, [
           (s.pilotAt[i] ?? i) + 0.5,
-          s.rows - 0.15,
-          pilot.id * HEIGHT_PER_ID * spot * smooth(posts),
+          0.15,
+          pilot.id * HEIGHT_PER_ID * returnRise(s),
         ]);
         labels.push(
-          label(`line.${pilot.id}`, shifted(end, 1.2, -1.6), String(pilot.id), "pilot", "value", {
+          label(`line.${pilot.id}`, shifted(end, 1.6, 0), String(pilot.id), "pilot", "mark", {
             anchor: "start",
             strength: spot * s.tilt,
-            strong: true,
           }),
         );
       }
@@ -1477,7 +1522,7 @@ function resultLabels(s: Setup): Label[] {
     return [];
   }
   const labels: Label[] = [];
-  const dim = 1 - unit(s.params.dim);
+  const dim = 1 - unit(unit(s.params.dim) * 2);
   const { result, sources } = s.algebra;
   const far = placeOf(s.pose, [0, s.rows, 0]);
   const toneOf = (name: string): Tone => (PILOT_SIDE.has(name) ? "pilot" : "flies");
@@ -1486,7 +1531,7 @@ function resultLabels(s: Setup): Label[] {
     labels.push(
       label(
         `result.${name}`,
-        [RESULT_COLUMNS[name] ?? 0, far[1] - 3.4],
+        [RESULT_COLUMNS[name] ?? 0, far[1] - NAMES_ABOVE],
         name,
         toneOf(name),
         "name",
@@ -1524,11 +1569,11 @@ function resultLabels(s: Setup): Label[] {
   labels.push(
     label(
       "result.size",
-      [RESULT_COLUMNS["pilot.id"] ?? 0, near[1] + STACK_TOP],
+      [SIDE_MIDDLE, near[1] + STACK_TOP + 0.6],
       `the result: ${result.tuples.length} tuples, ${result.attributes.length} attributes`,
       "muted",
       "note",
-      { anchor: "start", strength: unit((progress - 0.85) * 8) * dim },
+      { strength: unit((progress - 0.85) * 8) * dim },
     ),
   );
   return labels;
@@ -1565,7 +1610,7 @@ function clickAreas(s: Setup): Area[] {
         placeOf(s.pose, [cell.x + 1, cell.y + 1, 0]),
         placeOf(s.pose, [cell.x, cell.y + 1, 0]),
       ],
-      raised: [...cellPosts(s, cell, 0), ...ghostPosts(s, cell)].map((box) =>
+      raised: [...cellPosts(s, cell), ...returnedPosts(s, cell)].map((box) =>
         outlineOf(s.pose, box),
       ),
       label: s.quiz > 0 ? `Mark the cell: ${name}` : `Cell: ${name}`,
@@ -1578,7 +1623,7 @@ function clickAreas(s: Setup): Area[] {
     areas.push({
       key: `pilot.${pilot.id}`,
       // The text of a pilot has its middle at its place.
-      corners: around(pilotPlaces(s, i), { left: 4.4, right: 4.4, up: 2.4, down: 2.4 }),
+      corners: around(pilotPlaces(s, i), { left: 5, right: 5, up: 2.6, down: 2.6 }),
       raised: [],
       label: `Pilot: ${pilot.name}`,
       pressed: s.pickP === i,
@@ -1590,7 +1635,7 @@ function clickAreas(s: Setup): Area[] {
     areas.push({
       key: `flies.${flight.code}.${flight.day}`,
       // The text of a row of flies ends at its place.
-      corners: around(flightPlaces(s, j), { left: 4.5, right: 1.5, up: 2.2, down: 2.2 }),
+      corners: around(flightPlaces(s, j), { left: 9, right: 1.5, up: 2.6, down: 2.6 }),
       raised: [],
       label: `Flight: ${flight.code} on ${flight.day}`,
       pressed: s.pickF === j,
@@ -1675,7 +1720,6 @@ export function model(params: Params): Model {
   const counts = countsOf(s);
   const guess = guessOf(s);
   return {
-    look: whole(params.look, 0, POST_STYLES.length - 1),
     camera: s.pose,
     turn: {
       yaw: clamp(finite(params.yaw, 0), YAW_RANGE[0], YAW_RANGE[1]),

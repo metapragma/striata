@@ -127,10 +127,13 @@ Optional parts, as in `src/scenes/product-join/`:
   and `Turn` from `src/stage/overlay.tsx`. The model gives their places in
   hundredths of the picture height, from the middle of the picture. A click
   sets values through `useControl` from `src/ui/control.ts`.
-- `stage: { frame, camera }` in `scene.ts`. With `camera: "scene"` the camera
-  has no perspective and is a part of the model: the view places it with the
-  `Camera` part, and the model can calculate where a point is in the picture
-  (`src/math/camera.ts`).
+- `stage: { frame, camera, formula }` in `scene.ts`. With `camera: "scene"` the
+  camera has no perspective and is a part of the model: the view places it with
+  the `Camera` part, and the model can calculate where a point is in the picture
+  (`src/math/camera.ts`). With `formula: "picture"` the formula is at the top
+  right of the picture. Keep that place free.
+- `clear` for a box of `Boxes`: from 0 (solid) to 1 (not visible). Use it to
+  show what a step is about: the other boxes become like glass.
 - A folder `math/` for more pure files, if `math.ts` gets too long.
 
 The scene id is permanent. Links and saved progress use it. It does not depend

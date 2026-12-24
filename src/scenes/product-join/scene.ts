@@ -66,23 +66,7 @@ function expression(m: Model): string {
   if (kept === null) {
     return body;
   }
-  return `\\begin{aligned}&\\Pi_{${kept}}\\\\&\\quad(${body})\\end{aligned}`;
-}
-
-/**
- * The expression with the name θ, and the condition on its own line. The
- * second line is always there, so the formula keeps its height when the
- * condition changes.
- */
-function named(m: Model): string {
-  if (m.recipe.parts === 0) {
-    return `\\begin{gathered}${product}\\\\\\phantom{${theta}}\\end{gathered}`;
-  }
-  const body =
-    m.form === 1
-      ? `${pilot} \\,${bowtie}_{${theta}}\\, ${flies}`
-      : `${sigma}_{${theta}}(${product})`;
-  return `\\begin{gathered}${body}\\\\${theta}\\colon\\; ${condition(m)}\\end{gathered}`;
+  return `\\Pi_{${kept}}(${body})`;
 }
 
 const productSize = (m: Model): string =>
@@ -147,7 +131,6 @@ const JOIN =
   "A selection of a product can be written as one operator, the join. The formula defines it for two relations r and s and a condition θ.";
 const JOIN_HERE =
   "Here r is pilot, s is flies, and θ is pilot.id = flies.id. The two forms give the same relation.";
-const JOIN_RESULT = "Each cell that passes gives one tuple of the result table.";
 
 /** The words for a projection of the result. Null: the result table keeps all attributes. */
 function projected(m: Model): string | null {
@@ -166,6 +149,9 @@ function projected(m: Model): string | null {
   }
   return `${rule} Here ${m.counts.kept} tuples become ${m.counts.resultTuples}: ${size}.${same}`;
 }
+
+const joinResult = (m: Model): string =>
+  projected(m) ?? "Each cell that passes gives one tuple of the result table.";
 
 const relationAgain = (m: Model): string =>
   projected(m) ??
@@ -206,13 +192,11 @@ const ANY_CONDITION =
 
 type Key = keyof Params & string;
 
-/** Until one look is chosen, every step offers the choice of the look. */
-const ALWAYS: readonly Key[] = ["look"];
-const POINT: readonly Key[] = [...ALWAYS, "pickP", "pickF"];
+const POINT: readonly Key[] = ["pickP", "pickF"];
 const TURN: readonly Key[] = ["yaw", "pitch"];
 const ROWS: readonly Key[] = ["extraPilot", "extraFlight", "removeFlight"];
-const ANSWER_4: readonly Key[] = [...ALWAYS, "guess4", "marks4", ...TURN];
-const ANSWER_7: readonly Key[] = [...ALWAYS, "guess7", "marks7"];
+const ANSWER_4: readonly Key[] = ["guess4", "marks4", ...TURN];
+const ANSWER_7: readonly Key[] = ["guess7", "marks7"];
 const FREE: readonly Key[] = [
   ...POINT,
   "idMatch",
@@ -237,7 +221,7 @@ export const scene = defineScene<Params, Model>({
     chapter: "2, section 2.6",
     pages: [50, 53],
   },
-  stage: { frame: "none", camera: "scene" },
+  stage: { frame: "none", camera: "scene", formula: "picture" },
   params: {
     idMatch: { initial: 0, snap: true, control: { kind: "toggle", label: "pilot.id = flies.id" } },
     baseOslo: { initial: 0, snap: true, control: { kind: "toggle", label: "base = “Oslo”" } },
@@ -319,6 +303,7 @@ export const scene = defineScene<Params, Model>({
       control: { kind: "slider", label: "Height of the posts", min: 0, max: 1, step: 0.01 },
     },
     axes: { initial: 0 },
+    more: { initial: 0 },
     fill: { initial: 0 },
     spot: { initial: 0 },
     result: { initial: 0 },
@@ -352,18 +337,12 @@ export const scene = defineScene<Params, Model>({
       snap: true,
       control: { kind: "direct", min: 0, max: MARK_LIMIT, sticky: true },
     },
-    look: {
-      initial: 0,
-      snap: true,
-      control: { kind: "choice", label: "Look", options: ["A", "B", "C", "D"], sticky: true },
-    },
   },
   steps: [
     {
       id: "two-tables",
       title: "Two tables, one question",
       controls: POINT,
-      formula: () => `${pilot} \\qquad ${flies}`,
       beats: [
         { duration: 6, caption: QUESTION },
         { duration: 8, to: { axes: 1 }, caption: QUESTION },
@@ -392,9 +371,10 @@ export const scene = defineScene<Params, Model>({
           to: { pickP: -1, pickF: -1, pitch: TILTED_VIEW.pitch, yaw: TILTED_VIEW.yaw },
           caption: TWO_VALUES,
         },
-        { duration: 9, to: { posts: 1 }, ease: linear, caption: TWO_VALUES },
+        // One cell is the example of the whole step.
+        { duration: 9, to: { posts: 1, pickP: 4, pickF: 0 }, ease: linear, caption: TWO_VALUES },
         { duration: 5, caption: TWO_VALUES },
-        { duration: 18, to: { pickP: 1, pickF: 4 }, caption: wrongPair },
+        { duration: 18, caption: wrongPair },
       ],
     },
     {
@@ -449,7 +429,7 @@ export const scene = defineScene<Params, Model>({
           controls: POINT,
         },
         { duration: 5, to: { form: 1 }, caption: JOIN_HERE, formula: bothForms, controls: POINT },
-        { duration: 9, to: { result: 1 }, ease: linear, caption: JOIN_RESULT },
+        { duration: 9, to: { result: 1 }, ease: linear, caption: joinResult },
         { duration: 8, caption: relationAgain },
         { duration: 8, caption: outerJoin },
       ],
@@ -458,14 +438,14 @@ export const scene = defineScene<Params, Model>({
       id: "any-condition",
       title: "The condition can be any condition",
       controls: [...ANSWER_7, "pickP", "pickF"],
-      formula: named,
+      formula: expression,
       beats: [
         {
           duration: 4,
-          to: { dim: 1, sift: 0, quiz: 2 },
+          to: { dim: 1, sift: 0, more: 1, quiz: 2 },
           caption: allAgain,
           // The marks come with the question in the next beat.
-          controls: ALWAYS,
+          controls: [],
         },
         {
           duration: 10,

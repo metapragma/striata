@@ -1424,6 +1424,150 @@ test("a click on the top of the highest post selects the cell of that post", asy
   expect(errors).toEqual([]);
 });
 
+// ---- The focus ------------------------------------------------------------------
+
+/** The part of the canvas that has a bright color: not grey, not black, and not a post that is like dark glass. */
+async function brightPart(page: Page): Promise<number> {
+  const picture = (await canvasAlone(page)).toString("base64");
+  return page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    const surface = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const context = surface.getContext("2d");
+    if (context === null) {
+      return Number.NaN;
+    }
+    context.drawImage(bitmap, 0, 0);
+    const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+    let bright = 0;
+    for (let index = 0; index < data.length; index += 4) {
+      const color = [data[index] ?? 0, data[index + 1] ?? 0, data[index + 2] ?? 0];
+      if (Math.max(...color) > 140 && Math.max(...color) - Math.min(...color) > 60) {
+        bright += 1;
+      }
+    }
+    return bright / (data.length / 4);
+  }, picture);
+}
+
+test("only the posts of the cell that is pointed at are bright, until the person lets it go", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await openLastMoment(page, "two-values");
+  const pressed = page
+    .getByTestId("stage")
+    .locator('button.hit[aria-pressed="true"][aria-label^="Cell: "]');
+  await expect(pressed).toHaveCount(1);
+  const oneCell = await brightPart(page);
+  expect(oneCell).toBeGreaterThan(0);
+  // A click on the cell lets it go.
+  await press(page, pressed);
+  await expect(pressed).toHaveCount(0);
+  await settle(page);
+  // One of 30 cells was bright, and now all are. Some posts hide a part of others.
+  expect(await brightPart(page)).toBeGreaterThan(oneCell * 8);
+  expect(errors).toEqual([]);
+});
+
+// ---- The text in the picture ------------------------------------------------------
+
+test("the formula is in the picture, not below the caption", async ({ page }) => {
+  await openStep(page, "product");
+  await expect(page.getByTestId("formula")).toHaveCount(1);
+  await expect(page.getByTestId("stage").getByTestId("formula")).toBeVisible();
+});
+
+/** The texts of the picture that lie on another text, or that the edge of the picture cuts. */
+async function textFaults(page: Page): Promise<string[]> {
+  return page.getByTestId("stage").evaluate((stage) => {
+    const picture = stage.getBoundingClientRect();
+    // One hundredth of the height of the picture.
+    const unit = picture.height / 100;
+    const texts = [...stage.querySelectorAll(".tag")]
+      .filter((tag) => Number(getComputedStyle(tag).opacity) > 0.15)
+      .map((tag) => ({ text: tag.textContent, box: tag.getBoundingClientRect() }));
+    const formula = [...stage.querySelectorAll(".katex-html .katex-base")].map((base) => ({
+      text: "the formula",
+      box: base.getBoundingClientRect(),
+    }));
+    const all = [...texts, ...formula];
+    const problems: string[] = [];
+    // If the formula has another markup, the search below would not see it.
+    if (formula.length === 0 && stage.querySelector(".katex") !== null) {
+      problems.push("the parts of the formula are not found");
+    }
+    for (const { text, box } of all) {
+      if (
+        box.left < picture.left ||
+        box.right > picture.right ||
+        box.top < picture.top ||
+        box.bottom > picture.bottom
+      ) {
+        problems.push(`"${text}" is cut`);
+      }
+    }
+    for (const [index, a] of all.entries()) {
+      for (const b of all.slice(index + 1)) {
+        const width = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+        const height = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+        // The box of a text is a little higher than its letters.
+        if (a.text !== b.text && width > 0.2 * unit && height > 0.9 * unit) {
+          problems.push(`"${a.text}" lies on "${b.text}"`);
+        }
+      }
+    }
+    return problems;
+  });
+}
+
+test("no text of the picture lies on another text or is cut, at 5 moments of each step", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await openScene(page, SCENE, 0);
+  const wrong: string[] = [];
+  for (const step of await readSteps(page)) {
+    for (const part of [0.02, 0.25, 0.5, 0.75, 0.98]) {
+      const t = step.start + (step.end - step.start) * part;
+      await seek(page, t);
+      const found = await textFaults(page);
+      wrong.push(...found.map((problem) => `${t.toFixed(1)} s: ${problem}`));
+    }
+  }
+  expect(wrong).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("in the free part, no text lies on another text or is cut", async ({ page }) => {
+  const errors = collectErrors(page);
+  await openScene(page, SCENE, 0);
+  const t = ((await readSteps(page)).at(-1)?.end ?? 0) - 0.5;
+  const tilted = { posts: "1", pitch: "42", yaw: "-22" };
+  const larger = { extraPilot: "1", extraFlight: "1" };
+  const states: Record<string, string>[] = [
+    // From above: the longest formula, the large example, and one more row in each relation.
+    { baseOslo: "1", dayFri: "1", negate: "1" },
+    { large: "1" },
+    { ...larger, pickP: "5", pickF: "6" },
+    // Tilted: a pointed cell with two ids, with a word and a constant, and with two comparisons.
+    { ...tilted, baseOslo: "0", pickP: "3", pickF: "3" },
+    { ...tilted, idMatch: "0", baseOslo: "1", pickP: "3", pickF: "0" },
+    { ...tilted, idMatch: "0", baseOslo: "0", dayFri: "1", pickP: "3", pickF: "4" },
+    { ...tilted, ...larger, yaw: "-35", baseOslo: "1", pickP: "5", pickF: "6" },
+  ];
+  const wrong: string[] = [];
+  for (const state of states) {
+    const set = Object.entries(state).map(([name, value]) => [`set.${name}`, value]);
+    const query = new URLSearchParams([["scene", SCENE], ["t", String(t)], ...set]);
+    await page.goto(`/?${query}`);
+    await settle(page);
+    wrong.push(...(await textFaults(page)).map((fault) => `${JSON.stringify(state)}: ${fault}`));
+  }
+  expect(wrong).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // ---- The layout ---------------------------------------------------------------
 
 test("the controls keep their place when the words change their length", async ({ page }) => {

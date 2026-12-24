@@ -1,5 +1,13 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
-import { BoxGeometry, BufferAttribute, Color, type InstancedMesh, Matrix4 } from "three";
+import {
+  BoxGeometry,
+  BufferAttribute,
+  Color,
+  InstancedBufferAttribute,
+  type InstancedMesh,
+  Matrix4,
+  type WebGLProgramParametersWithUniforms,
+} from "three";
 import { useTokens } from "../design/tokens";
 import type { Vec3 } from "../math/vec3";
 
@@ -14,9 +22,18 @@ export interface BoxItem {
   readonly fade?: number;
   /** A color as "#rrggbb". Default: the color of the background. */
   readonly fadeTo?: string;
+  /**
+   * From 0 to 1. 0 or absent: the box is solid. Above 0: the box is like
+   * glass, and the objects behind it show through. 1: it cannot be seen.
+   */
+  readonly clear?: number;
 }
 
 interface BoxesProps {
+  /**
+   * The boxes that are like glass are drawn in the order of this list, after
+   * all solid boxes. Give the ones that are far from the camera first.
+   */
   readonly items: readonly BoxItem[];
 }
 
@@ -26,12 +43,36 @@ const FACE_SHADE = [0.78, 0.78, 0.6, 0.6, 1, 0.5] as const;
 const BLOCK = 256;
 
 /**
- * Many boxes with their edges along the axes, drawn in one call. Lines, tiles
- * and posts of a scene are all boxes. The colors are flat: a token color
- * reaches the screen unchanged, except on the sides of a box if the token
- * `--face-shade` is greater than 0.
+ * Many boxes with their edges along the axes, drawn in two calls: the solid
+ * boxes, then the boxes that are like glass. Lines, tiles and posts of a scene
+ * are all boxes. The colors are flat: a token color reaches the screen
+ * unchanged, except on the sides of a box if the token `--face-shade` is
+ * greater than 0.
  */
 export function Boxes({ items }: BoxesProps) {
+  const [solid, glass] = useMemo(
+    () => [items.filter((item) => !isGlass(item)), items.filter(isGlass)],
+    [items],
+  );
+  return (
+    <>
+      <Layer items={solid} glass={false} />
+      <Layer items={glass} glass />
+    </>
+  );
+}
+
+function isGlass(item: BoxItem): boolean {
+  return (item.clear ?? 0) > 0;
+}
+
+interface LayerProps {
+  readonly items: readonly BoxItem[];
+  readonly glass: boolean;
+}
+
+/** The boxes of one kind, as one mesh. */
+function Layer({ items, glass }: LayerProps) {
   const { color, faceShade } = useTokens();
   const mesh = useRef<InstancedMesh>(null);
   const capacity = Math.max(BLOCK, Math.ceil(items.length / BLOCK) * BLOCK);
@@ -45,8 +86,9 @@ export function Boxes({ items }: BoxesProps) {
       shades.fill(shade, face * 12, face * 12 + 12);
     });
     box.setAttribute("color", new BufferAttribute(shades, 3));
+    box.setAttribute(COVER, new InstancedBufferAttribute(new Float32Array(capacity).fill(1), 1));
     return box;
-  }, [faceShade]);
+  }, [faceShade, capacity]);
   useLayoutEffect(() => () => geometry.dispose(), [geometry]);
 
   useLayoutEffect(() => {
@@ -58,6 +100,7 @@ export function Boxes({ items }: BoxesProps) {
     const matrix = new Matrix4();
     const tone = new Color();
     const other = new Color();
+    const cover = geometry.getAttribute(COVER);
     items.forEach((item, index) => {
       const [x, y, z] = item.center;
       const [sx, sy, sz] = item.size;
@@ -65,13 +108,15 @@ export function Boxes({ items }: BoxesProps) {
       target.setMatrixAt(index, matrix);
       other.set(item.fadeTo ?? color.bg);
       target.setColorAt(index, tone.set(item.color).lerp(other, item.fade ?? 0));
+      cover.setX(index, 1 - (item.clear ?? 0));
     });
     target.count = items.length;
     target.instanceMatrix.needsUpdate = true;
+    cover.needsUpdate = true;
     if (target.instanceColor !== null) {
       target.instanceColor.needsUpdate = true;
     }
-  }, [items, color.bg, capacity]);
+  }, [items, color.bg, capacity, geometry]);
 
   return (
     <instancedMesh
@@ -83,7 +128,34 @@ export function Boxes({ items }: BoxesProps) {
     >
       {/* A primitive: this component makes the geometry and removes it. */}
       <primitive object={geometry} attach="geometry" />
-      <meshBasicMaterial vertexColors toneMapped={false} />
+      {glass ? (
+        // Glass hides nothing, so it writes no depth. The solid boxes in front of it still hide it.
+        <meshBasicMaterial
+          vertexColors
+          toneMapped={false}
+          transparent
+          depthWrite={false}
+          onBeforeCompile={coverEachBox}
+        />
+      ) : (
+        <meshBasicMaterial vertexColors toneMapped={false} />
+      )}
     </instancedMesh>
   );
+}
+
+/** The vertex attribute with one number for each box: how much of what is behind the box it covers. */
+const COVER = "cover";
+
+/** three.js has one opacity for a material. This adds one for each box. */
+function coverEachBox(shader: WebGLProgramParametersWithUniforms): void {
+  shader.vertexShader = shader.vertexShader
+    .replace(
+      "#include <common>",
+      `#include <common>\nattribute float ${COVER};\nvarying float vCover;`,
+    )
+    .replace("#include <begin_vertex>", `#include <begin_vertex>\nvCover = ${COVER};`);
+  shader.fragmentShader = shader.fragmentShader
+    .replace("#include <common>", "#include <common>\nvarying float vCover;")
+    .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.a *= vCover;");
 }

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { LOOKS, setLook } from "../design/tokens";
 import { createPlayerStore, type Player, type PlayerStore, usePlayer } from "../player/store";
 import { useClock } from "../player/useClock";
 import type { Scene } from "../scenes/types";
@@ -10,6 +9,7 @@ import { Controls } from "../ui/Controls";
 import { Narration } from "../ui/Narration";
 import { Transport } from "../ui/Transport";
 import type { Link } from "./link";
+import { PictureFormula } from "./PictureFormula";
 import { SceneOverlay } from "./SceneOverlay";
 import { SceneView } from "./SceneView";
 
@@ -36,7 +36,6 @@ export function ScenePlayer({ scene, link }: ScenePlayerProps) {
   useClock(store);
   useSavedProgress(scene, store, link);
   useOfferedControlsOnly(scene, store);
-  useLook(scene, store);
 
   // This component does not read the time. Each part below reads what it needs,
   // so that only those parts update while the scene plays.
@@ -58,7 +57,12 @@ export function ScenePlayer({ scene, link }: ScenePlayerProps) {
           animating={playing}
           frame={scene.stage.frame}
           camera={scene.stage.camera}
-          overlay={<SceneOverlay scene={scene} store={store} />}
+          overlay={
+            <>
+              <SceneOverlay scene={scene} store={store} />
+              {scene.stage.formula === "picture" && <PictureFormula scene={scene} store={store} />}
+            </>
+          }
         >
           <SceneView scene={scene} store={store} />
         </Stage>
@@ -70,19 +74,6 @@ export function ScenePlayer({ scene, link }: ScenePlayerProps) {
       </div>
     </main>
   );
-}
-
-/**
- * Until one look is chosen: a scene with the parameter `look` selects the set
- * of tokens for the whole page.
- */
-function useLook(scene: Scene, store: PlayerStore): void {
-  useEffect(() => {
-    const apply = (state: Player) =>
-      setLook(LOOKS[scene.frame(state.t, state.overrides).params.look ?? 0] ?? "a");
-    apply(store.getState());
-    return store.subscribe(apply);
-  }, [scene, store]);
 }
 
 /**
