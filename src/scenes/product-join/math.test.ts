@@ -1,0 +1,1649 @@
+import { fc, test } from "@fast-check/vitest";
+import { describe, expect, it } from "vitest";
+import type { Vec3 } from "../../math/vec3";
+import { expectClose, expectCloseVector, isClose } from "../../test/approx";
+import { anyNumber, between, real } from "../../test/arbitraries";
+import {
+  type Area,
+  type Box,
+  cameraPose,
+  grouped,
+  HEIGHT_PER_ID,
+  type Model,
+  model,
+  ORDER_MAX,
+  type Params,
+  PITCH_RANGE,
+  type Place,
+  placeOf,
+  TILTED_VIEW,
+  TOP_VIEW,
+  tiltOf,
+  YAW_RANGE,
+} from "./math";
+import { hasMark, MARK_COLUMNS, MARK_LIMIT, MARK_ROWS, toggleMark } from "./math/order";
+
+// ---- The data of the specification, written here a second time ---------------
+
+interface PilotRow {
+  readonly id: number;
+  readonly name: string;
+  readonly base: string;
+  readonly hours: number;
+}
+
+interface FliesRow {
+  readonly id: number;
+  readonly code: string;
+  readonly day: string;
+}
+
+interface Tables {
+  readonly pilots: readonly PilotRow[];
+  readonly flies: readonly FliesRow[];
+}
+
+const SPEC_PILOTS: readonly PilotRow[] = [
+  { id: 10, name: "Ada", base: "Oslo", hours: 5200 },
+  { id: 20, name: "Bo", base: "Lima", hours: 3100 },
+  { id: 30, name: "Chen", base: "Lima", hours: 2800 },
+  { id: 40, name: "Dara", base: "Oslo", hours: 4400 },
+  { id: 50, name: "Eli", base: "Kyiv", hours: 6100 },
+];
+const SPEC_FLIES: readonly FliesRow[] = [
+  { id: 10, code: "OS1", day: "Mon" },
+  { id: 10, code: "OS2", day: "Fri" },
+  { id: 20, code: "LM7", day: "Mon" },
+  { id: 40, code: "OS1", day: "Fri" },
+  { id: 50, code: "KV3", day: "Tue" },
+  { id: 50, code: "KV4", day: "Fri" },
+];
+const FAY: PilotRow = { id: 60, name: "Fay", base: "Kyiv", hours: 1900 };
+const ROW_FOR_CHEN: FliesRow = { id: 30, code: "LM9", day: "Tue" };
+
+/**
+ * The pick values name a tuple by its slot: its place in the list of all
+ * tuples that the data can have. The five pilots, then Fay. The six rows of
+ * flies, then the row for Chen. So a pick value names the same tuple for
+ * each change of the data.
+ */
+const SLOT_PILOTS: readonly PilotRow[] = [...SPEC_PILOTS, FAY];
+const SLOT_FLIES: readonly FliesRow[] = [...SPEC_FLIES, ROW_FOR_CHEN];
+
+/** The slot of the pilot at an index of the table, or -1 for no pilot. */
+function pilotSlot(pilots: readonly PilotRow[], index: number): number {
+  const pilot = pilots[index];
+  return pilot === undefined ? -1 : SLOT_PILOTS.indexOf(pilot);
+}
+
+/** The slot of the row of flies at an index of the table, or -1 for no row. */
+function fliesSlot(flies: readonly FliesRow[], index: number): number {
+  const row = flies[index];
+  return row === undefined ? -1 : SLOT_FLIES.indexOf(row);
+}
+
+type EditParams = Pick<Params, "extraPilot" | "extraFlight" | "removeFlight">;
+type RecipeParams = Pick<Params, "idMatch" | "baseOslo" | "dayFri" | "any" | "negate">;
+
+/** The two tables for the three changes. Sorted by id. Rows with the same id keep the order of the list. */
+function tablesOf(edits: EditParams): Tables {
+  const pilots = edits.extraPilot === 1 ? [...SPEC_PILOTS, FAY] : [...SPEC_PILOTS];
+  const rows = SPEC_FLIES.filter((row) => !(edits.removeFlight === 1 && row.code === "LM7"));
+  const flies = edits.extraFlight === 1 ? [...rows, ROW_FOR_CHEN] : rows;
+  return {
+    pilots: pilots.sort((a, b) => a.id - b.id),
+    flies: flies.sort((a, b) => a.id - b.id),
+  };
+}
+
+/** How many parts the condition has. */
+function partsOf(recipe: RecipeParams): number {
+  return (
+    (recipe.idMatch === 1 ? 1 : 0) + (recipe.baseOslo === 1 ? 1 : 0) + (recipe.dayFri === 1 ? 1 : 0)
+  );
+}
+
+/** The answer of the condition for one pair, calculated from the two rows. */
+function passes(recipe: RecipeParams, pilot: PilotRow, row: FliesRow): boolean {
+  const answers: boolean[] = [];
+  if (recipe.idMatch === 1) {
+    answers.push(pilot.id === row.id);
+  }
+  if (recipe.baseOslo === 1) {
+    answers.push(pilot.base === "Oslo");
+  }
+  if (recipe.dayFri === 1) {
+    answers.push(row.day === "Fri");
+  }
+  if (answers.length === 0) {
+    // No part: there is no selection, and every cell counts as kept.
+    return true;
+  }
+  let all = true;
+  let one = false;
+  for (const answer of answers) {
+    all = all && answer;
+    one = one || answer;
+  }
+  const body = recipe.any === 1 ? one : all;
+  return recipe.negate === 1 ? !body : body;
+}
+
+interface PlainCounts {
+  readonly pilots: number;
+  readonly flights: number;
+  readonly cells: number;
+  readonly kept: number;
+  readonly fullColumns: number;
+  readonly fullRows: number;
+  readonly keptColumns: number;
+  readonly keptRows: number;
+  readonly idMatches: number;
+}
+
+/** The counts of the specification, with plain loops over the two tables. */
+function plainCounts(tables: Tables, recipe: RecipeParams): PlainCounts {
+  const { pilots, flies } = tables;
+  let kept = 0;
+  let idMatches = 0;
+  let fullColumns = 0;
+  let keptColumns = 0;
+  let fullRows = 0;
+  let keptRows = 0;
+  for (const pilot of pilots) {
+    let inColumn = 0;
+    for (const row of flies) {
+      if (passes(recipe, pilot, row)) {
+        kept += 1;
+        inColumn += 1;
+      }
+      if (pilot.id === row.id) {
+        idMatches += 1;
+      }
+    }
+    fullColumns += inColumn === flies.length ? 1 : 0;
+    keptColumns += inColumn > 0 ? 1 : 0;
+  }
+  for (const row of flies) {
+    let inRow = 0;
+    for (const pilot of pilots) {
+      if (passes(recipe, pilot, row)) {
+        inRow += 1;
+      }
+    }
+    fullRows += inRow === pilots.length ? 1 : 0;
+    keptRows += inRow > 0 ? 1 : 0;
+  }
+  return {
+    pilots: pilots.length,
+    flights: flies.length,
+    cells: pilots.length * flies.length,
+    kept,
+    fullColumns,
+    fullRows,
+    keptColumns,
+    keptRows,
+    idMatches,
+  };
+}
+
+const PROJECTION_NAMES = ["all", "without-flies-id", "pilot-only"] as const;
+
+/** The size of the result table: the different tuples of the kept cells, and the attributes. */
+function plainResult(
+  tables: Tables,
+  recipe: RecipeParams,
+  projection: number,
+): { readonly tuples: number; readonly attributes: number } {
+  const different = new Set<string>();
+  let attributes = 0;
+  for (const pilot of tables.pilots) {
+    for (const row of tables.flies) {
+      const ofPilot = [pilot.id, pilot.name, pilot.base, pilot.hours];
+      const ofFlies = projection === 0 ? [row.id, row.code, row.day] : [row.code, row.day];
+      const tuple = projection === 2 ? ofPilot : [...ofPilot, ...ofFlies];
+      attributes = tuple.length;
+      if (passes(recipe, pilot, row)) {
+        different.add(JSON.stringify(tuple));
+      }
+    }
+  }
+  return { tuples: different.size, attributes };
+}
+
+// ---- Parameters ----------------------------------------------------------------
+
+/** The initial values of the scene. */
+function defaults(): Params {
+  return {
+    axes: 0,
+    fill: 0,
+    yaw: TOP_VIEW.yaw,
+    pitch: TOP_VIEW.pitch,
+    posts: 0,
+    sift: 0,
+    spot: 0,
+    result: 0,
+    dim: 0,
+    pickP: -1,
+    pickF: -1,
+    idMatch: 0,
+    baseOslo: 0,
+    dayFri: 0,
+    any: 0,
+    negate: 0,
+    form: 0,
+    quiz: 0,
+    review: 0,
+    extraPilot: 0,
+    extraFlight: 0,
+    removeFlight: 0,
+    order: 0,
+    large: 0,
+    guess4: -1,
+    marks4: 0,
+    guess7: -1,
+    marks7: 0,
+    projection: 0,
+    look: 0,
+  };
+}
+
+/** The initial values with some changes. */
+function params(changes: Partial<Params> = {}): Params {
+  return { ...defaults(), ...changes };
+}
+
+const BITS = [0, 1] as const;
+
+/** The 8 combinations of the three changes of the data. */
+function allEdits(): EditParams[] {
+  const list: EditParams[] = [];
+  for (const extraPilot of BITS) {
+    for (const extraFlight of BITS) {
+      for (const removeFlight of BITS) {
+        list.push({ extraPilot, extraFlight, removeFlight });
+      }
+    }
+  }
+  return list;
+}
+
+/** The 32 combinations of the three parts, and/or, and not. */
+function allRecipes(): RecipeParams[] {
+  const list: RecipeParams[] = [];
+  for (const idMatch of BITS) {
+    for (const baseOslo of BITS) {
+      for (const dayFri of BITS) {
+        for (const any of BITS) {
+          for (const negate of BITS) {
+            list.push({ idMatch, baseOslo, dayFri, any, negate });
+          }
+        }
+      }
+    }
+  }
+  return list;
+}
+
+type Arbitraries = { readonly [K in keyof Params]: fc.Arbitrary<number> };
+
+const flag = fc.constantFrom(0, 1);
+/** A part from 0 to 1. The two ends occur often. */
+const part = fc.oneof(between(0, 1), fc.constantFrom(0, 1));
+const marks = fc.oneof(
+  fc.maxSafeNat().map((n) => n % (MARK_LIMIT + 1)),
+  fc.constantFrom(0, MARK_LIMIT),
+);
+const someMarks = marks.filter((set) => set > 0);
+
+/** Each parameter in the range that the scene uses. */
+const SANE: Arbitraries = {
+  axes: part,
+  fill: part,
+  yaw: between(YAW_RANGE[0], YAW_RANGE[1]),
+  pitch: between(PITCH_RANGE[0], PITCH_RANGE[1]),
+  posts: part,
+  sift: part,
+  spot: part,
+  result: part,
+  dim: part,
+  pickP: fc.integer({ min: -1, max: 5 }),
+  pickF: fc.integer({ min: -1, max: 6 }),
+  idMatch: flag,
+  baseOslo: flag,
+  dayFri: flag,
+  any: flag,
+  negate: flag,
+  form: flag,
+  quiz: fc.constantFrom(0, 1, 2),
+  review: fc.constantFrom(0, 1, 2),
+  extraPilot: flag,
+  extraFlight: flag,
+  removeFlight: flag,
+  order: fc.oneof(between(0, ORDER_MAX), fc.integer({ min: 0, max: ORDER_MAX })),
+  large: flag,
+  guess4: fc.integer({ min: -1, max: 30 }),
+  marks4: marks,
+  guess7: fc.integer({ min: -1, max: 30 }),
+  marks7: marks,
+  projection: fc.constantFrom(0, 1, 2),
+  // The count of looks can change. A look above the last one counts as the last one.
+  look: fc.integer({ min: 0, max: 5 }),
+};
+
+/** Any number at all, and numbers that are near the usual ranges. */
+const strange = fc.oneof(
+  anyNumber(),
+  real(1e9),
+  real(3),
+  fc.integer({ min: -3, max: 9 }),
+  fc.constantFrom(
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+    Number.MAX_VALUE,
+    -Number.MAX_VALUE,
+    Number.MAX_SAFE_INTEGER,
+    Number.MIN_VALUE,
+    0.5,
+  ),
+);
+
+function forEachKey(arbitraryOf: (usual: fc.Arbitrary<number>) => fc.Arbitrary<number>) {
+  const entries = Object.entries(SANE).map(([key, usual]) => [key, arbitraryOf(usual)]);
+  return Object.fromEntries(entries) as Arbitraries;
+}
+
+/** Parameters in the ranges of the scene. */
+const sane: fc.Arbitrary<Params> = fc.record(SANE);
+/** The small example: the large example is off. */
+const small: fc.Arbitrary<Params> = sane.map((p) => ({ ...p, large: 0 }));
+/** The small example with all cells of the product. */
+const filled: fc.Arbitrary<Params> = small.map((p) => ({ ...p, fill: 1 }));
+/** Parameters of which some or all are any number: NaN, infinite, negative, very large. */
+const wild: fc.Arbitrary<Params> = fc.oneof(
+  fc.record(forEachKey((usual) => fc.oneof(usual, usual, strange))),
+  fc.record(forEachKey(() => strange)),
+);
+
+/** An index from -1 to count - 1, from any natural number. */
+function pickOf(seed: number, count: number): number {
+  return (seed % (count + 1)) - 1;
+}
+
+// ---- Helpers for the picture -------------------------------------------------------
+
+/** A box that is higher than this is a post. A floor plate and the plate on a post are lower. */
+const POST_MIN = 0.1;
+
+function isPost(box: Box): boolean {
+  return (box.tone === "pilot" || box.tone === "flies") && box.size[2] > POST_MIN;
+}
+
+/** True if the box is inside the square of the cell [i, j]. With order = 0 the square starts at [i, j]. */
+function inSquare(box: Box, i: number, j: number): boolean {
+  const slack = 1e-9;
+  const [x, y] = box.center;
+  const [width, depth] = box.size;
+  return (
+    x - width / 2 >= i - slack &&
+    x + width / 2 <= i + 1 + slack &&
+    y - depth / 2 >= j - slack &&
+    y + depth / 2 <= j + 1 + slack
+  );
+}
+
+function postsOf(m: Model, i: number, j: number): Box[] {
+  return m.boxes.filter((box) => isPost(box) && inSquare(box, i, j));
+}
+
+function allPosts(m: Model): Box[] {
+  return m.boxes.filter(isPost);
+}
+
+/** True if the place is inside the area with these corners. */
+function inside(corners: readonly Place[], [x, y]: Place): boolean {
+  let hit = false;
+  for (let a = 0; a < corners.length; a += 1) {
+    const [xa, ya] = corners[a] ?? [Number.NaN, Number.NaN];
+    const [xb, yb] = corners[(a + 1) % corners.length] ?? [Number.NaN, Number.NaN];
+    if (ya > y !== yb > y && x < ((xb - xa) * (y - ya)) / (yb - ya) + xa) {
+      hit = !hit;
+    }
+  }
+  return hit;
+}
+
+function keysOf(area: Area): string {
+  return Object.keys(area.set).sort().join("+");
+}
+
+/** The areas of the cells while no question is open: a click sets the two pick values. */
+function pickAreas(m: Model): Area[] {
+  return m.areas.filter((area) => keysOf(area) === "pickF+pickP");
+}
+
+function finiteAll(numbers: readonly number[]): boolean {
+  return numbers.every((value) => Number.isFinite(value));
+}
+
+function inUnit(value: number): boolean {
+  return value >= 0 && value <= 1;
+}
+
+/** The cells of a set of marks, as texts. */
+function membersOf(set: number): string[] {
+  const cells: string[] = [];
+  for (let i = 0; i < MARK_COLUMNS; i += 1) {
+    for (let j = 0; j < MARK_ROWS; j += 1) {
+      if (hasMark(set, i, j)) {
+        cells.push(`${i},${j}`);
+      }
+    }
+  }
+  return cells;
+}
+
+/** Every part of the model that is not finite or is outside of its range. One check for the whole model is fast. */
+function problemsOf(m: Model): string[] {
+  const problems: string[] = [];
+  for (const box of m.boxes) {
+    if (!finiteAll(box.center)) {
+      problems.push(`box center ${box.center.join(" ")}`);
+    }
+    if (!finiteAll(box.size) || box.size.some((side) => side < 0)) {
+      problems.push(`box size ${box.size.join(" ")}`);
+    }
+    if (!inUnit(box.fade)) {
+      problems.push(`box fade ${box.fade}`);
+    }
+  }
+  for (const label of m.labels) {
+    if (!finiteAll(label.at)) {
+      problems.push(`label ${label.key} at ${label.at.join(" ")}`);
+    }
+    if (!inUnit(label.strength)) {
+      problems.push(`label ${label.key} strength ${label.strength}`);
+    }
+  }
+  for (const area of m.areas) {
+    for (const corner of area.corners) {
+      if (!finiteAll(corner)) {
+        problems.push(`area ${area.key} corner ${corner.join(" ")}`);
+      }
+    }
+  }
+  return problems;
+}
+
+function expectSound(m: Model): void {
+  expect(problemsOf(m)).toEqual([]);
+}
+
+function expectUniqueKeys(m: Model): void {
+  const labelKeys = m.labels.map((label) => label.key);
+  expect(new Set(labelKeys).size).toBe(labelKeys.length);
+  const areaKeys = m.areas.map((area) => area.key);
+  expect(new Set(areaKeys).size).toBe(areaKeys.length);
+}
+
+// ---- The tests -------------------------------------------------------------------
+
+describe("model for any numbers", () => {
+  test.prop([wild])("does not throw, and all boxes, labels and areas are sound", (p) => {
+    expectSound(model(p));
+  });
+
+  test.prop([sane])("all boxes, labels and areas are sound in the ranges of the scene", (p) => {
+    expectSound(model(p));
+  });
+
+  test.prop([wild])("the same parameters give an equal model", (p) => {
+    expect(model(p)).toEqual(model({ ...p }));
+  });
+
+  test.prop([wild])("the keys of the labels and of the areas are unique", (p) => {
+    expectUniqueKeys(model(p));
+  });
+
+  test.prop([sane])("the keys are unique in the ranges of the scene", (p) => {
+    expectUniqueKeys(model(p));
+  });
+
+  it("is sound and has unique keys at the initial values and with everything on", () => {
+    const start = model(defaults());
+    expectSound(start);
+    expectUniqueKeys(start);
+    // The join on the id after the test, with posts, the result table and a picked cell.
+    const shown = { axes: 1, fill: 1, posts: 1, sift: 1, spot: 1, result: 1 };
+    const tilted = { yaw: TILTED_VIEW.yaw, pitch: TILTED_VIEW.pitch };
+    for (const edits of allEdits()) {
+      const full = model(params({ ...edits, ...shown, ...tilted, idMatch: 1, pickP: 0, pickF: 0 }));
+      expectSound(full);
+      expectUniqueKeys(full);
+      expect(full.boxes.length).toBeGreaterThan(0);
+      expect(full.labels.length).toBeGreaterThan(0);
+      expect(full.areas.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("counts", () => {
+  it("agree with plain counts for the 8 databases and the 32 recipes", () => {
+    for (const edits of allEdits()) {
+      for (const recipe of allRecipes()) {
+        const name = JSON.stringify({ edits, recipe });
+        const expected = plainCounts(tablesOf(edits), recipe);
+        const { counts } = model(params({ ...edits, ...recipe }));
+        expect(counts.pilots, name).toBe(expected.pilots);
+        expect(counts.flights, name).toBe(expected.flights);
+        expect(counts.cells, name).toBe(expected.pilots * expected.flights);
+        expect(counts.kept, name).toBe(expected.kept);
+        expect(counts.fullColumns, name).toBe(expected.fullColumns);
+        expect(counts.fullRows, name).toBe(expected.fullRows);
+        expect(counts.keptColumns, name).toBe(expected.keptColumns);
+        expect(counts.keptRows, name).toBe(expected.keptRows);
+        expect(counts.idMatches, name).toBe(expected.idMatches);
+      }
+    }
+  });
+
+  test.prop([small])("do not depend on the parameters of the picture", (p) => {
+    const expected = plainCounts(tablesOf(p), p);
+    const { counts } = model(p);
+    expect({
+      pilots: counts.pilots,
+      flights: counts.flights,
+      cells: counts.cells,
+      kept: counts.kept,
+      fullColumns: counts.fullColumns,
+      fullRows: counts.fullRows,
+      keptColumns: counts.keptColumns,
+      keptRows: counts.keptRows,
+      idMatches: counts.idMatches,
+    }).toEqual(expected);
+  });
+
+  it("give the size of the result table for the three projections", () => {
+    for (const edits of allEdits()) {
+      for (const recipe of allRecipes()) {
+        for (const projection of [0, 1, 2]) {
+          const name = JSON.stringify({ edits, recipe, projection });
+          const expected = plainResult(tablesOf(edits), recipe, projection);
+          const { counts } = model(params({ ...edits, ...recipe, projection }));
+          expect(counts.resultTuples, name).toBe(expected.tuples);
+          expect(counts.resultAttributes, name).toBe(expected.attributes);
+        }
+      }
+    }
+  });
+
+  test.prop([small])("the size of the result table does not depend on the picture", (p) => {
+    const expected = plainResult(tablesOf(p), p, p.projection);
+    const { counts } = model(p);
+    expect(counts.resultTuples).toBe(expected.tuples);
+    expect(counts.resultAttributes).toBe(expected.attributes);
+  });
+
+  it("remaining is kept after the whole test, and all cells before the test", () => {
+    for (const edits of allEdits()) {
+      for (const recipe of allRecipes()) {
+        const name = JSON.stringify({ edits, recipe });
+        const expected = plainCounts(tablesOf(edits), recipe);
+        const after = model(params({ ...edits, ...recipe, fill: 1, sift: 1 })).counts;
+        expect(after.remaining, name).toBe(expected.kept);
+        const before = model(params({ ...edits, ...recipe, fill: 1, sift: 0 })).counts;
+        expect(before.remaining, name).toBe(expected.cells);
+      }
+    }
+  });
+
+  test.prop([small])("remaining is kept with sift = 1 and all cells with sift = 0", (p) => {
+    const expected = plainCounts(tablesOf(p), p);
+    expect(model({ ...p, sift: 1 }).counts.remaining).toBe(expected.kept);
+    expect(model({ ...p, sift: 0 }).counts.remaining).toBe(expected.cells);
+  });
+
+  test.prop([small])("shown is all cells with fill = 1 and no cell with fill = 0", (p) => {
+    const expected = plainCounts(tablesOf(p), p);
+    expect(model({ ...p, fill: 1 }).counts.shown).toBe(expected.cells);
+    expect(model({ ...p, fill: 0 }).counts.shown).toBe(0);
+  });
+});
+
+describe("the known numbers of the example", () => {
+  const countsFor = (changes: Partial<Params>): Model["counts"] => model(params(changes)).counts;
+
+  it("the product has 30 tuples and 7 attributes", () => {
+    const counts = countsFor({});
+    expect(counts.pilots).toBe(5);
+    expect(counts.flights).toBe(6);
+    expect(counts.cells).toBe(30);
+    expect(counts.kept).toBe(30);
+    expect(counts.resultTuples).toBe(30);
+    expect(counts.resultAttributes).toBe(7);
+  });
+
+  it("pilot.id = flies.id keeps 6, one in each row of flies", () => {
+    const counts = countsFor({ idMatch: 1 });
+    expect(counts.kept).toBe(6);
+    expect(counts.idMatches).toBe(6);
+    // 6 cells in 6 rows, and no row is empty: one in each row.
+    expect(counts.keptRows).toBe(6);
+    expect(counts.fullRows).toBe(0);
+    expect(counts.fullColumns).toBe(0);
+  });
+
+  it('base = "Oslo" keeps 12: 2 full columns', () => {
+    const counts = countsFor({ baseOslo: 1 });
+    expect(counts.kept).toBe(12);
+    expect(counts.fullColumns).toBe(2);
+    expect(counts.keptColumns).toBe(2);
+  });
+
+  it('day = "Fri" keeps 15: 3 full rows', () => {
+    const counts = countsFor({ dayFri: 1 });
+    expect(counts.kept).toBe(15);
+    expect(counts.fullRows).toBe(3);
+    expect(counts.keptRows).toBe(3);
+  });
+
+  it("the conditions with two parts and with not keep 6, 3, 21 and 24", () => {
+    expect(countsFor({ baseOslo: 1, dayFri: 1 }).kept).toBe(6);
+    expect(countsFor({ idMatch: 1, baseOslo: 1 }).kept).toBe(3);
+    expect(countsFor({ baseOslo: 1, dayFri: 1, any: 1 }).kept).toBe(21);
+    expect(countsFor({ idMatch: 1, negate: 1 }).kept).toBe(24);
+  });
+
+  it("the projections of the join on the id have 6 x 7, 6 x 6 and 4 x 4", () => {
+    const all = countsFor({ idMatch: 1, projection: 0 });
+    expect([all.resultTuples, all.resultAttributes]).toEqual([6, 7]);
+    const withoutFliesId = countsFor({ idMatch: 1, projection: 1 });
+    expect([withoutFliesId.resultTuples, withoutFliesId.resultAttributes]).toEqual([6, 6]);
+    const pilotOnly = countsFor({ idMatch: 1, projection: 2 });
+    expect([pilotOnly.resultTuples, pilotOnly.resultAttributes]).toEqual([4, 4]);
+  });
+
+  it("the pilots without a row in flies are Chen, or the known names after a change", () => {
+    expect(model(params()).missing).toEqual(["Chen"]);
+    expect(model(params({ extraFlight: 1 })).missing).toEqual([]);
+    expect(model(params({ removeFlight: 1 })).missing).toEqual(["Bo", "Chen"]);
+    expect(model(params({ extraPilot: 1 })).missing).toEqual(["Chen", "Fay"]);
+  });
+
+  it("the large example has 1000 pilots, 1200 flights, 1,200,000 cells and keeps 1,200", () => {
+    const counts = countsFor({ large: 1, idMatch: 1 });
+    expect(counts.pilots).toBe(1000);
+    expect(counts.flights).toBe(1200);
+    expect(counts.cells).toBe(1_200_000);
+    expect(counts.kept).toBe(1200);
+  });
+});
+
+describe("recipe, form and projection", () => {
+  test.prop([sane])("recipe has the parts that are on, and their count", (p) => {
+    const { recipe } = model({ ...p, large: 0 });
+    expect(recipe.idMatch).toBe(p.idMatch === 1);
+    expect(recipe.baseOslo).toBe(p.baseOslo === 1);
+    expect(recipe.dayFri).toBe(p.dayFri === 1);
+    expect(recipe.any).toBe(p.any === 1);
+    expect(recipe.negate).toBe(p.negate === 1);
+    expect(recipe.parts).toBe(partsOf(p));
+  });
+
+  test.prop([sane, fc.oneof(real(3), between(0, 1), fc.constantFrom(0.5, 0.49, 0, 1))])(
+    "form is 1 if the parameter is 0.5 or more, else 0",
+    (p, form) => {
+      expect(model({ ...p, form }).form).toBe(form >= 0.5 ? 1 : 0);
+    },
+  );
+
+  it("form is 0 for a parameter that is not a number or is infinite below", () => {
+    expect(model(params({ form: Number.NaN })).form).toBe(0);
+    expect(model(params({ form: Number.NEGATIVE_INFINITY })).form).toBe(0);
+  });
+
+  it("form is 1 for a parameter that is infinite above", () => {
+    expect(model(params({ form: Number.POSITIVE_INFINITY })).form).toBe(1);
+  });
+
+  test.prop([sane, fc.constantFrom(0, 1, 2)])("projection has a name for 0, 1 and 2", (p, n) => {
+    expect(model({ ...p, projection: n }).projection).toBe(PROJECTION_NAMES[n]);
+  });
+});
+
+describe("idsAgree", () => {
+  test.prop([small])(
+    "is true exactly if each pair that passes has the same id on both sides",
+    (p) => {
+      const { pilots, flies } = tablesOf(p);
+      let agree = true;
+      for (const pilot of pilots) {
+        for (const row of flies) {
+          if (passes(p, pilot, row) && pilot.id !== row.id) {
+            agree = false;
+          }
+        }
+      }
+      expect(model(p).idsAgree).toBe(agree);
+    },
+  );
+
+  it("is true for the join on the id and false for the product", () => {
+    expect(model(params({ idMatch: 1 })).idsAgree).toBe(true);
+    expect(model(params()).idsAgree).toBe(false);
+    expect(model(params({ baseOslo: 1 })).idsAgree).toBe(false);
+  });
+
+  test.prop([sane])("is true for the large example", (p) => {
+    expect(model({ ...p, large: 1 }).idsAgree).toBe(true);
+  });
+});
+
+describe("the large example", () => {
+  test.prop([sane])("has 1,200,000 cells and keeps 1,200, whatever the condition is", (p) => {
+    const m = model({ ...p, large: 1 });
+    expect(m.large).toBe(true);
+    expect(m.counts.pilots).toBe(1000);
+    expect(m.counts.flights).toBe(1200);
+    expect(m.counts.cells).toBe(1_200_000);
+    expect(m.counts.kept).toBe(1200);
+  });
+
+  test.prop([sane])("has no areas", (p) => {
+    expect(model({ ...p, large: 1 }).areas).toEqual([]);
+  });
+
+  test.prop([sane])("is off for the parameter 0", (p) => {
+    expect(model({ ...p, large: 0 }).large).toBe(false);
+  });
+});
+
+describe("missing", () => {
+  test.prop([small])("has the names of the pilots without a row in flies, in order", (p) => {
+    const { pilots, flies } = tablesOf(p);
+    const expected: string[] = [];
+    for (const pilot of pilots) {
+      let rows = 0;
+      for (const row of flies) {
+        rows += row.id === pilot.id ? 1 : 0;
+      }
+      if (rows === 0) {
+        expected.push(pilot.name);
+      }
+    }
+    expect(model(p).missing).toEqual(expected);
+  });
+
+  it("has the known names for each of the 8 databases", () => {
+    const known: Readonly<Record<string, readonly string[]>> = {
+      "000": ["Chen"],
+      "001": ["Bo", "Chen"],
+      "010": [],
+      "011": ["Bo"],
+      "100": ["Chen", "Fay"],
+      "101": ["Bo", "Chen", "Fay"],
+      "110": ["Fay"],
+      "111": ["Bo", "Fay"],
+    };
+    for (const edits of allEdits()) {
+      const name = `${edits.extraPilot}${edits.extraFlight}${edits.removeFlight}`;
+      expect(model(params(edits)).missing, name).toEqual(known[name]);
+    }
+  });
+});
+
+describe("picked", () => {
+  it("has the pilot and the flight of the two slots, for the 8 databases", () => {
+    for (const edits of allEdits()) {
+      const { pilots, flies } = tablesOf(edits);
+      // Each slot, also the slot of a tuple that is not in this database: then nothing is picked.
+      for (let pickP = -1; pickP < SLOT_PILOTS.length; pickP += 1) {
+        for (let pickF = -1; pickF < SLOT_FLIES.length; pickF += 1) {
+          const name = JSON.stringify({ edits, pickP, pickF });
+          const pilot = SLOT_PILOTS[pickP];
+          const row = SLOT_FLIES[pickF];
+          const { picked } = model(params({ ...edits, pickP, pickF }));
+          expect(picked.pilot, name).toEqual(
+            pilot !== undefined && pilots.includes(pilot) ? pilot : null,
+          );
+          expect(picked.flight, name).toEqual(
+            row !== undefined && flies.includes(row) ? row : null,
+          );
+        }
+      }
+    }
+  });
+
+  test.prop([
+    small,
+    fc.nat(),
+    fc.nat(),
+    fc.record({ extraPilot: flag, extraFlight: flag, removeFlight: flag }),
+  ])(
+    "a change of the data does not move the pick to another tuple",
+    (base, seedP, seedF, edits) => {
+      const before = tablesOf(base);
+      const pickP = pilotSlot(before.pilots, pickOf(seedP, before.pilots.length));
+      const pickF = fliesSlot(before.flies, pickOf(seedF, before.flies.length));
+      const first = model({ ...base, pickP, pickF }).picked;
+      const second = model({ ...base, ...edits, pickP, pickF }).picked;
+      // After the change, the picked tuple is the same one, or it is no longer in the data.
+      const after = tablesOf(edits);
+      const pilotStays = first.pilot !== null && after.pilots.some((p) => p.id === first.pilot?.id);
+      const rowStays =
+        first.flight !== null &&
+        after.flies.some((r) => r.code === first.flight?.code && r.day === first.flight?.day);
+      expect(second.pilot).toEqual(pilotStays ? first.pilot : null);
+      expect(second.flight).toEqual(rowStays ? first.flight : null);
+    },
+  );
+
+  test.prop([small, fc.nat(), fc.nat()])(
+    "does not depend on the other parameters",
+    (base, seedP, seedF) => {
+      const { pilots, flies } = tablesOf(base);
+      const pickP = pickOf(seedP, pilots.length);
+      const pickF = pickOf(seedF, flies.length);
+      const { picked } = model({
+        ...base,
+        pickP: pilotSlot(pilots, pickP),
+        pickF: fliesSlot(flies, pickF),
+      });
+      expect(picked.pilot).toEqual(pilots[pickP] ?? null);
+      expect(picked.flight).toEqual(flies[pickF] ?? null);
+    },
+  );
+
+  it("names a flight by its code, and adds the day if another row has the same code", () => {
+    for (const edits of allEdits()) {
+      const { flies } = tablesOf(edits);
+      flies.forEach((row, index) => {
+        const pickF = fliesSlot(flies, index);
+        let sameCode = 0;
+        for (const other of flies) {
+          sameCode += other.code === row.code ? 1 : 0;
+        }
+        const expected = sameCode > 1 ? `${row.code} on ${row.day}` : row.code;
+        const { picked } = model(params({ ...edits, pickF }));
+        expect(picked.flightName, JSON.stringify({ edits, pickF })).toBe(expected);
+      });
+    }
+  });
+
+  it("names the rows of the example: OS1 on Mon, OS1 on Fri, KV3", () => {
+    const names = [0, 1, 2, 3, 4, 5].map(
+      (pickF) => model(params({ pickP: 0, pickF })).picked.flightName,
+    );
+    expect(names).toEqual(["OS1 on Mon", "OS2", "LM7", "OS1 on Fri", "KV3", "KV4"]);
+  });
+});
+
+describe("guess", () => {
+  const typed = fc.integer({ min: 0, max: 30 });
+
+  /**
+   * The question in the picture: the open question (quiz), or the question
+   * in review while no question is open. With a question open, the value of
+   * review has no effect.
+   */
+  const shown = fc.record({
+    question: fc.constantFrom(4, 7),
+    open: fc.boolean(),
+    otherReview: fc.constantFrom(0, 1, 2),
+  });
+  function stateOf(question: number, open: boolean, otherReview: number) {
+    const n = question === 4 ? 1 : 2;
+    return open ? { quiz: n, review: otherReview } : { quiz: 0, review: n };
+  }
+
+  test.prop([sane, typed, shown, fc.integer({ min: -1, max: 30 })])(
+    "is the typed answer to the question in the picture, whatever the other answer is",
+    (base, answer, { question, open, otherReview }, other) => {
+      const answers =
+        question === 4 ? { guess4: answer, guess7: other } : { guess4: other, guess7: answer };
+      const p = { ...base, ...answers, ...stateOf(question, open, otherReview) };
+      expect(model(p).guess).toBe(answer);
+    },
+  );
+
+  test.prop([sane])("is null while no question is open and no question is in review", (base) => {
+    expect(model({ ...base, quiz: 0, review: 0 }).guess).toBeNull();
+  });
+
+  // The marks of a question count while that question is in the picture.
+  const marked = fc.record({
+    set: marks,
+    question: fc.constantFrom(4, 7),
+    open: fc.boolean(),
+    otherReview: fc.constantFrom(0, 1, 2),
+    otherSet: marks,
+  });
+
+  test.prop([small, marked])(
+    "is the count of the marked cells that exist, if no answer is typed",
+    (base, { set, question, open, otherReview, otherSet }) => {
+      const { pilots, flies } = tablesOf(base);
+      let count = 0;
+      for (let i = 0; i < pilots.length; i += 1) {
+        for (let j = 0; j < flies.length; j += 1) {
+          count += hasMark(set, i, j) ? 1 : 0;
+        }
+      }
+      const p: Params = {
+        ...base,
+        guess4: -1,
+        guess7: -1,
+        // The marks of the other question do not count.
+        marks4: question === 4 ? set : otherSet,
+        marks7: question === 7 ? set : otherSet,
+        ...stateOf(question, open, otherReview),
+      };
+      expect(model(p).guess).toBe(count > 0 ? count : null);
+    },
+  );
+
+  it("is null without an answer and without marks", () => {
+    expect(model(defaults()).guess).toBeNull();
+  });
+
+  it("does not count a mark on a cell that does not exist", () => {
+    // Column 5 exists only with the pilot Fay. Row 6 exists only with the row for Chen.
+    const sixthColumn = toggleMark(0, 5, 0);
+    expect(model(params({ quiz: 1, marks4: sixthColumn })).guess).toBeNull();
+    expect(model(params({ quiz: 1, marks4: sixthColumn, extraPilot: 1 })).guess).toBe(1);
+    const seventhRow = toggleMark(0, 0, 6);
+    expect(model(params({ quiz: 2, marks7: seventhRow })).guess).toBeNull();
+    expect(model(params({ quiz: 2, marks7: seventhRow, extraFlight: 1 })).guess).toBe(1);
+  });
+
+  it("counts every cell of the largest database", () => {
+    // 6 pilots and 7 rows of flies: all 42 cells fit in the set of marks.
+    const edits = { extraPilot: 1, extraFlight: 1, removeFlight: 0 };
+    expect(model(params({ ...edits, quiz: 1, marks4: MARK_LIMIT })).guess).toBe(42);
+  });
+});
+
+describe("areas", () => {
+  /** The areas of the cells while a question is open: a click sets the marks of that question. */
+  function expectMarkAreas(p: Params, key: "marks4" | "marks7"): void {
+    const { pilots, flies } = tablesOf(p);
+    const before = p[key];
+    const areas = model(p).areas.filter((area) => key in area.set);
+    expect(areas).toHaveLength(pilots.length * flies.length);
+    const cells = new Set<string>();
+    for (const area of areas) {
+      expect(keysOf(area)).toBe(key);
+      const after = area.set[key] ?? Number.NaN;
+      // The new set differs from the old set in one cell, and the cell exists.
+      const old = membersOf(before);
+      const now = membersOf(after);
+      const changed = [
+        ...now.filter((cell) => !old.includes(cell)),
+        ...old.filter((cell) => !now.includes(cell)),
+      ];
+      expect(changed).toHaveLength(1);
+      const [i, j] = (changed[0] ?? "").split(",").map(Number);
+      expect(i).toBeLessThan(pilots.length);
+      expect(j).toBeLessThan(flies.length);
+      expect(area.pressed).toBe(old.includes(changed[0] ?? ""));
+      cells.add(changed[0] ?? "");
+    }
+    expect(cells.size).toBe(pilots.length * flies.length);
+  }
+
+  test.prop([filled])("there is one area for each cell, each pilot and each row of flies", (p) => {
+    const { pilots, flies } = tablesOf(p);
+    const { areas } = model(p);
+    expect(areas).toHaveLength(pilots.length * flies.length + pilots.length + flies.length);
+    expect(areas.filter((area) => keysOf(area) === "pickP")).toHaveLength(pilots.length);
+    expect(areas.filter((area) => keysOf(area) === "pickF")).toHaveLength(flies.length);
+  });
+
+  test.prop([small])("each pilot and each row of flies has an area for any fill", (p) => {
+    const { pilots, flies } = tablesOf(p);
+    const { areas } = model(p);
+    expect(areas.filter((area) => keysOf(area) === "pickP")).toHaveLength(pilots.length);
+    expect(areas.filter((area) => keysOf(area) === "pickF")).toHaveLength(flies.length);
+  });
+
+  // The product fills cell by cell: all rows of the first pilot, then the next pilot.
+  // A cell that is not in the picture yet cannot be clicked.
+  test.prop([small, between(0, 1)])(
+    "while the product fills, exactly the cells that are complete have an area",
+    (base, fill) => {
+      const { pilots, flies } = tablesOf(base);
+      const all = pilots.length * flies.length;
+      const m = model({ ...base, fill, order: 0 });
+      const cellAreas = m.areas.filter((area) => !["pickP", "pickF"].includes(keysOf(area)));
+      const wrong: string[] = [];
+      for (let i = 0; i < pilots.length; i += 1) {
+        for (let j = 0; j < flies.length; j += 1) {
+          // The cell number n is complete when the product has filled n + 1 cells.
+          const complete = fill * all >= i * flies.length + j + 1;
+          const middle = placeOf(m.camera, [i + 0.5, j + 0.5, 0]);
+          const here = cellAreas.filter((area) => inside(area.corners, middle)).length;
+          if (here !== (complete ? 1 : 0)) {
+            wrong.push(`${here} areas lie on the cell ${i},${j} at fill ${fill}`);
+          }
+        }
+      }
+      expect(wrong).toEqual([]);
+      expect(cellAreas).toHaveLength(Math.min(all, Math.floor(fill * all + 1e-9)));
+    },
+  );
+
+  test.prop([filled, fc.nat(), fc.nat()])(
+    "with quiz = 0 a cell area picks its cell, or lets the cell go that is picked already",
+    (base, seedP, seedF) => {
+      const { pilots, flies } = tablesOf(base);
+      const pickP = pickOf(seedP, pilots.length);
+      const pickF = pickOf(seedF, flies.length);
+      const m = model({
+        ...base,
+        quiz: 0,
+        pickP: pilotSlot(pilots, pickP),
+        pickF: fliesSlot(flies, pickF),
+      });
+      const expected: string[] = [];
+      for (let i = 0; i < pilots.length; i += 1) {
+        for (let j = 0; j < flies.length; j += 1) {
+          const picked = i === pickP && j === pickF;
+          expected.push(
+            picked ? "-1,-1,pressed" : `${pilotSlot(pilots, i)},${fliesSlot(flies, j)},free`,
+          );
+        }
+      }
+      const actual = pickAreas(m).map(
+        (area) => `${area.set.pickP},${area.set.pickF},${area.pressed ? "pressed" : "free"}`,
+      );
+      expect(actual.sort()).toEqual(expected.sort());
+    },
+  );
+
+  test.prop([filled])("the area of a cell lies on that cell in the picture", (base) => {
+    const { pilots, flies } = tablesOf(base);
+    // With order = 0 the cell [i, j] is the square from [i, j] to [i + 1, j + 1] on the ground.
+    const m = model({ ...base, quiz: 0, pickP: -1, pickF: -1, order: 0 });
+    const areas = pickAreas(m);
+    expect(areas).toHaveLength(pilots.length * flies.length);
+    // An area has the middle of its own cell inside, and the middle of no other cell.
+    const wrong: string[] = [];
+    for (let i = 0; i < pilots.length; i += 1) {
+      for (let j = 0; j < flies.length; j += 1) {
+        const middle = placeOf(m.camera, [i + 0.5, j + 0.5, 0]);
+        for (const area of areas) {
+          const own =
+            area.set.pickP === pilotSlot(pilots, i) && area.set.pickF === fliesSlot(flies, j);
+          if (inside(area.corners, middle) !== own) {
+            wrong.push(`${area.key} and the cell ${i},${j}`);
+          }
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  test.prop([filled, marks, fc.constantFrom(1, 2)])(
+    "with quiz = 1 a cell area toggles its cell in marks4, and with quiz = 2 in marks7",
+    (base, set, quiz) => {
+      if (quiz === 1) {
+        expectMarkAreas({ ...base, quiz, marks4: set, marks7: 0 }, "marks4");
+      } else {
+        expectMarkAreas({ ...base, quiz, marks4: 0, marks7: set }, "marks7");
+      }
+    },
+  );
+
+  test.prop([filled, marks, someMarks, fc.constantFrom(1, 2)])(
+    "the marks of the other question do not change what a cell area does",
+    (base, set, other, quiz) => {
+      if (quiz === 1) {
+        expectMarkAreas({ ...base, quiz, marks4: set, marks7: other }, "marks4");
+      } else {
+        expectMarkAreas({ ...base, quiz, marks4: other, marks7: set }, "marks7");
+      }
+    },
+  );
+
+  test.prop([filled, fc.integer({ min: 0, max: ORDER_MAX })])(
+    "for each whole order of the rows, the area of a cell lies under the posts of that cell",
+    (base, order) => {
+      // Between two whole orders the cells move through each other, so this is for whole orders.
+      // Without a condition and with posts = 1, each cell has a post for each of its two ids.
+      const p: Params = {
+        ...base,
+        order,
+        quiz: 0,
+        pickP: -1,
+        pickF: -1,
+        idMatch: 0,
+        baseOslo: 0,
+        dayFri: 0,
+        posts: 1,
+        sift: 0,
+      };
+      const { pilots, flies } = tablesOf(p);
+      const m = model(p);
+      const areas = pickAreas(m);
+      expect(areas).toHaveLength(pilots.length * flies.length);
+      const wrong: string[] = [];
+      for (const area of areas) {
+        const pilot = SLOT_PILOTS[area.set.pickP ?? -1];
+        const row = SLOT_FLIES[area.set.pickF ?? -1];
+        if (pilot === undefined || row === undefined) {
+          wrong.push(`the area ${area.key} picks no cell`);
+          continue;
+        }
+        // The posts that stand on the ground inside the area.
+        const onArea = allPosts(m).filter((box) =>
+          inside(area.corners, placeOf(m.camera, [box.center[0], box.center[1], 0])),
+        );
+        const tones = onArea.map((box) => box.tone).sort();
+        if (tones.join(" ") !== "flies pilot") {
+          wrong.push(`the area of ${pilot.name} and ${row.code} has the posts: ${tones.join(" ")}`);
+        }
+        for (const box of onArea) {
+          const id = box.tone === "pilot" ? pilot.id : row.id;
+          if (!isClose(box.size[2], id * HEIGHT_PER_ID)) {
+            wrong.push(`the ${box.tone} post on the area of ${pilot.name} and ${row.code}`);
+          }
+        }
+      }
+      expect(wrong).toEqual([]);
+    },
+  );
+
+  test.prop([filled, marks, fc.constantFrom(1, 2)])(
+    "with a question open, the area that lies on a cell toggles that cell",
+    (base, set, quiz) => {
+      const key = quiz === 1 ? "marks4" : "marks7";
+      // With order = 0 the cell [i, j] is the square from [i, j] to [i + 1, j + 1] on the ground.
+      // The other question has no marks here. Another test gives it marks.
+      const p: Params = {
+        ...base,
+        quiz,
+        order: 0,
+        marks4: quiz === 1 ? set : 0,
+        marks7: quiz === 2 ? set : 0,
+      };
+      const { pilots, flies } = tablesOf(p);
+      const m = model(p);
+      const areas = m.areas.filter((area) => key in area.set);
+      const wrong: string[] = [];
+      for (let i = 0; i < pilots.length; i += 1) {
+        for (let j = 0; j < flies.length; j += 1) {
+          const name = `${i},${j}`;
+          const middle = placeOf(m.camera, [i + 0.5, j + 0.5, 0]);
+          const here = areas.filter((area) => inside(area.corners, middle));
+          const [area] = here;
+          if (here.length !== 1 || area === undefined) {
+            wrong.push(`${here.length} areas lie on the cell ${name}`);
+            continue;
+          }
+          // The new set is the old set with this cell changed, and with no other cell changed.
+          const marked = hasMark(set, i, j);
+          const expected = membersOf(set).filter((cell) => cell !== name);
+          if (!marked) {
+            expected.push(name);
+          }
+          const now = membersOf(area.set[key] ?? Number.NaN);
+          if (now.sort().join(" ") !== expected.sort().join(" ")) {
+            wrong.push(`the area on the cell ${name} gives the cells ${now.join(" ")}`);
+          }
+          if (area.pressed !== marked) {
+            wrong.push(`the area on the cell ${name} has pressed = ${area.pressed}`);
+          }
+        }
+      }
+      expect(wrong).toEqual([]);
+    },
+  );
+
+  // The next three tests are not from the text of the specification. They state
+  // what "the area of a tuple" means: its label names the tuple, and it lies on
+  // the text of the tuple. They do not use exact places or exact words.
+  test.prop([filled])(
+    "the area that lies on a cell names the pilot and the row of that cell",
+    (base) => {
+      const { pilots, flies } = tablesOf(base);
+      // With order = 0 the cell [i, j] is the square from [i, j] to [i + 1, j + 1] on the ground.
+      const m = model({ ...base, order: 0 });
+      const areas = m.areas.filter((area) => !["pickP", "pickF"].includes(keysOf(area)));
+      const wrong: string[] = [];
+      pilots.forEach((pilot, i) => {
+        flies.forEach((row, j) => {
+          const middle = placeOf(m.camera, [i + 0.5, j + 0.5, 0]);
+          const here = areas.filter((area) => inside(area.corners, middle));
+          const [area] = here;
+          if (here.length !== 1 || area === undefined) {
+            wrong.push(`${here.length} areas lie on the cell ${i},${j}`);
+            return;
+          }
+          for (const word of [pilot.name, row.code, row.day]) {
+            if (!area.label.includes(word)) {
+              wrong.push(`the label "${area.label}" of the cell ${i},${j} has no "${word}"`);
+            }
+          }
+        });
+      });
+      expect(wrong).toEqual([]);
+    },
+  );
+
+  test.prop([small, fc.nat()])(
+    "the area that picks a pilot names that pilot and lies on its name",
+    (base, seedP) => {
+      const { pilots } = tablesOf(base);
+      const pickP = pickOf(seedP, pilots.length);
+      // No row is picked and the result table is not there. So no other text has the name of a pilot.
+      const m = model({ ...base, pickP: pilotSlot(pilots, pickP), pickF: -1, result: 0 });
+      const areas = m.areas.filter((area) => keysOf(area) === "pickP");
+      const wrong: string[] = [];
+      pilots.forEach((pilot, i) => {
+        const own = areas.filter(
+          (area) => area.set.pickP === (i === pickP ? -1 : pilotSlot(pilots, i)),
+        );
+        const [area] = own;
+        if (own.length !== 1 || area === undefined) {
+          wrong.push(`${own.length} areas pick ${pilot.name}`);
+          return;
+        }
+        if (!area.label.includes(pilot.name)) {
+          wrong.push(`the label "${area.label}" has no "${pilot.name}"`);
+        }
+        const names = m.labels.filter((label) => label.text === pilot.name && label.strength > 0);
+        if (!names.some((label) => inside(area.corners, label.at))) {
+          wrong.push(`the area that picks ${pilot.name} does not lie on the name`);
+        }
+      });
+      expect(wrong).toEqual([]);
+    },
+  );
+
+  test.prop([small, fc.nat()])(
+    "the area that picks a row of flies names that row and lies on its code",
+    (base, seedF) => {
+      const { flies } = tablesOf(base);
+      const pickF = pickOf(seedF, flies.length);
+      // No pilot is picked and the result table is not there. So a code is only at its rows of flies.
+      const m = model({ ...base, pickP: -1, pickF: fliesSlot(flies, pickF), result: 0 });
+      const areas = m.areas.filter((area) => keysOf(area) === "pickF");
+      const wrong: string[] = [];
+      flies.forEach((row, j) => {
+        const name = `${row.code} on ${row.day}`;
+        const own = areas.filter(
+          (area) => area.set.pickF === (j === pickF ? -1 : fliesSlot(flies, j)),
+        );
+        const [area] = own;
+        if (own.length !== 1 || area === undefined) {
+          wrong.push(`${own.length} areas pick ${name}`);
+          return;
+        }
+        for (const word of [row.code, row.day]) {
+          if (!area.label.includes(word)) {
+            wrong.push(`the label "${area.label}" of ${name} has no "${word}"`);
+          }
+        }
+        const codes = m.labels.filter((label) => label.text === row.code && label.strength > 0);
+        if (!codes.some((label) => inside(area.corners, label.at))) {
+          wrong.push(`the area that picks ${name} does not lie on the code`);
+        }
+      });
+      expect(wrong).toEqual([]);
+    },
+  );
+
+  test.prop([small, fc.nat(), fc.nat()])(
+    "a pilot area picks its pilot, or lets the pilot go that is picked already",
+    (base, seedP, seedF) => {
+      const { pilots, flies } = tablesOf(base);
+      const pickP = pickOf(seedP, pilots.length);
+      const m = model({
+        ...base,
+        pickP: pilotSlot(pilots, pickP),
+        pickF: fliesSlot(flies, pickOf(seedF, flies.length)),
+      });
+      const expected = pilots.map((_, i) => (i === pickP ? -1 : pilotSlot(pilots, i)));
+      const actual = m.areas
+        .filter((area) => keysOf(area) === "pickP")
+        .map((area) => area.set.pickP);
+      expect(actual.sort()).toEqual(expected.sort());
+    },
+  );
+
+  test.prop([small, fc.nat(), fc.nat()])(
+    "an area of a row of flies picks its row, or lets the row go that is picked already",
+    (base, seedP, seedF) => {
+      const { pilots, flies } = tablesOf(base);
+      const pickF = pickOf(seedF, flies.length);
+      const m = model({
+        ...base,
+        pickP: pilotSlot(pilots, pickOf(seedP, pilots.length)),
+        pickF: fliesSlot(flies, pickF),
+      });
+      const expected = flies.map((_, j) => (j === pickF ? -1 : fliesSlot(flies, j)));
+      const actual = m.areas
+        .filter((area) => keysOf(area) === "pickF")
+        .map((area) => area.set.pickF);
+      expect(actual.sort()).toEqual(expected.sort());
+    },
+  );
+});
+
+describe("grouped", () => {
+  const whole = fc.oneof(fc.integer({ min: 0, max: 99_999 }), fc.nat(), fc.maxSafeNat());
+
+  test.prop([whole])("without the commas it is the plain decimal text of the number", (n) => {
+    expect(grouped(n).replaceAll(",", "")).toBe(String(n));
+  });
+
+  test.prop([whole])("has a comma between each three digits", (n) => {
+    const [first, ...rest] = grouped(n).split(",");
+    expect(first).toMatch(/^\d{1,3}$/);
+    for (const group of rest) {
+      expect(group).toMatch(/^\d{3}$/);
+    }
+  });
+
+  it("gives the known texts", () => {
+    expect(grouped(1200000)).toBe("1,200,000");
+    expect(grouped(1200)).toBe("1,200");
+    expect(grouped(1000)).toBe("1,000");
+    expect(grouped(999)).toBe("999");
+    expect(grouped(30)).toBe("30");
+    expect(grouped(0)).toBe("0");
+  });
+});
+
+describe("cameraPose", () => {
+  const DEGREE = Math.PI / 180;
+  const GRID_MIDDLE: Vec3 = [2.5, 3, 0];
+  const degrees = fc.oneof(real(400), between(-90, 90), fc.constantFrom(0, 20, 42, 90, -75, 75));
+
+  function limited(value: number, [min, max]: readonly [number, number]): number {
+    if (value < min) {
+      return min;
+    }
+    return value > max ? max : value;
+  }
+
+  test.prop([degrees, degrees])("limits the yaw to YAW_RANGE", (yaw, pitch) => {
+    const pose = cameraPose(yaw, pitch);
+    expectClose(pose.yaw, limited(yaw, YAW_RANGE) * DEGREE);
+  });
+
+  test.prop([degrees, degrees])("limits the pitch to PITCH_RANGE", (yaw, pitch) => {
+    const pose = cameraPose(yaw, pitch);
+    expectClose(pose.pitch, limited(pitch, PITCH_RANGE) * DEGREE);
+  });
+
+  test.prop([degrees, degrees, degrees])(
+    "the middle of the grid is at the same place of the picture for every yaw",
+    (yaw, otherYaw, pitch) => {
+      const here = placeOf(cameraPose(yaw, pitch), GRID_MIDDLE);
+      const there = placeOf(cameraPose(otherYaw, pitch), GRID_MIDDLE);
+      expectCloseVector(here, there);
+    },
+  );
+
+  const anyAngle = fc.oneof(
+    anyNumber(),
+    fc.constantFrom(Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY),
+  );
+
+  test.prop([anyAngle, anyAngle])("gives a finite pose for any numbers", (yaw, pitch) => {
+    const pose = cameraPose(yaw, pitch);
+    expect(finiteAll([...pose.target, pose.yaw, pose.pitch, pose.height])).toBe(true);
+    expect(pose.height).toBeGreaterThan(0);
+  });
+
+  it("the middle of the grid is at TOP_VIEW.center at the angles of TOP_VIEW", () => {
+    const pose = cameraPose(TOP_VIEW.yaw, TOP_VIEW.pitch);
+    expectCloseVector(placeOf(pose, GRID_MIDDLE), TOP_VIEW.center);
+  });
+
+  it("the middle of the grid is at TILTED_VIEW.center at the angles of TILTED_VIEW", () => {
+    const pose = cameraPose(TILTED_VIEW.yaw, TILTED_VIEW.pitch);
+    expectCloseVector(placeOf(pose, GRID_MIDDLE), TILTED_VIEW.center);
+  });
+
+  test.prop([degrees])(
+    "the middle of the grid stays at the center of a view for every yaw",
+    (yaw) => {
+      expectCloseVector(placeOf(cameraPose(yaw, TOP_VIEW.pitch), GRID_MIDDLE), TOP_VIEW.center);
+      expectCloseVector(
+        placeOf(cameraPose(yaw, TILTED_VIEW.pitch), GRID_MIDDLE),
+        TILTED_VIEW.center,
+      );
+    },
+  );
+
+  test.prop([sane, degrees, degrees])(
+    "the camera of the model has the limited angles of the parameters",
+    (p, yaw, pitch) => {
+      const m = model({ ...p, yaw, pitch });
+      expectClose(m.camera.yaw, limited(yaw, YAW_RANGE) * DEGREE);
+      expectClose(m.camera.pitch, limited(pitch, PITCH_RANGE) * DEGREE);
+      expectClose(m.turn.yaw, limited(yaw, YAW_RANGE));
+      expectClose(m.turn.pitch, limited(pitch, PITCH_RANGE));
+    },
+  );
+
+  test.prop([sane, degrees])(
+    "the camera of the model keeps the middle of the grid at its place for every yaw",
+    (p, otherYaw) => {
+      const here = placeOf(model(p).camera, GRID_MIDDLE);
+      const there = placeOf(model({ ...p, yaw: otherYaw }).camera, GRID_MIDDLE);
+      expectCloseVector(here, there);
+    },
+  );
+});
+
+describe("tiltOf", () => {
+  const pitch = fc.oneof(real(400), between(PITCH_RANGE[0], PITCH_RANGE[1]));
+
+  it("is 0 at the pitch of TOP_VIEW and 1 at the pitch of TILTED_VIEW", () => {
+    expect(tiltOf(TOP_VIEW.pitch)).toBe(0);
+    expect(tiltOf(TILTED_VIEW.pitch)).toBe(1);
+  });
+
+  test.prop([real(400)])("is 1 below the pitch of TILTED_VIEW", (angle) => {
+    fc.pre(angle <= TILTED_VIEW.pitch);
+    expect(tiltOf(angle)).toBe(1);
+  });
+
+  test.prop([pitch, pitch])("does not fall when the pitch falls", (a, b) => {
+    expect(tiltOf(Math.min(a, b))).toBeGreaterThanOrEqual(tiltOf(Math.max(a, b)));
+  });
+
+  test.prop([anyNumber()])("stays from 0 to 1 for any number", (angle) => {
+    expect(inUnit(tiltOf(angle))).toBe(true);
+  });
+});
+
+describe("heights of the posts", () => {
+  /** The picture parameters of a case. The cells are at their places of order = 0. */
+  function standing(base: Params, changes: Partial<Params>): Params {
+    return { ...base, order: 0, large: 0, ...changes };
+  }
+
+  /**
+   * What is wrong if the bar is not on top of the two posts. Seen from above,
+   * the middle of the bar is between the two posts. And the bar is at the top
+   * of each post: not farther from the top than half of the height of the post.
+   * The test does not use the size of the bar, which is a matter of the look.
+   */
+  function barOnPosts(bar: Box | undefined, posts: readonly Box[]): string[] {
+    if (bar === undefined) {
+      return ["there is no bar"];
+    }
+    const slack = 1e-9;
+    const wrong: string[] = [];
+    for (const axis of [0, 1] as const) {
+      const places = posts.map((post) => post.center[axis]);
+      const at = bar.center[axis];
+      if (at < Math.min(...places) - slack || at > Math.max(...places) + slack) {
+        wrong.push(`the bar is not between the two posts on the axis ${axis}`);
+      }
+    }
+    for (const post of posts) {
+      const top = post.center[2] + post.size[2] / 2;
+      if (Math.abs(bar.center[2] - top) > top / 2) {
+        wrong.push(
+          `the bar at the height ${bar.center[2]} is not at the top of the ${post.tone} post`,
+        );
+      }
+    }
+    return wrong;
+  }
+
+  const idOrNothing = fc.record({ idMatch: flag, any: flag, negate: flag });
+  const oneConstant = fc.record({
+    attribute: fc.constantFrom("base", "day"),
+    any: flag,
+    negate: flag,
+  });
+  const twoOrThree = fc
+    .record({ idMatch: flag, baseOslo: flag, dayFri: flag, any: flag, negate: flag })
+    .filter((recipe) => partsOf(recipe) >= 2);
+
+  test.prop([sane, idOrNothing])(
+    "no part or only pilot.id = flies.id: each cell has a post for each of its two ids",
+    (base, recipe) => {
+      const p = standing(base, { ...recipe, baseOslo: 0, dayFri: 0, posts: 1, sift: 0 });
+      const { pilots, flies } = tablesOf(p);
+      const m = model(p);
+      pilots.forEach((pilot, i) => {
+        flies.forEach((row, j) => {
+          const boxes = m.boxes.filter((box) => inSquare(box, i, j));
+          const ofPilot = boxes.filter(
+            (box) => box.tone === "pilot" && isClose(box.size[2], pilot.id * HEIGHT_PER_ID),
+          );
+          const ofFlies = boxes.filter(
+            (box) => box.tone === "flies" && isClose(box.size[2], row.id * HEIGHT_PER_ID),
+          );
+          expect(ofPilot.length, `pilot post of the cell ${i},${j}`).toBeGreaterThanOrEqual(1);
+          expect(ofFlies.length, `flies post of the cell ${i},${j}`).toBeGreaterThanOrEqual(1);
+        });
+      });
+    },
+  );
+
+  test.prop([sane, oneConstant])(
+    "only base or only day: one post for each cell, and its height tells the value",
+    (base, { attribute, any, negate }) => {
+      const recipe = {
+        idMatch: 0,
+        baseOslo: attribute === "base" ? 1 : 0,
+        dayFri: attribute === "day" ? 1 : 0,
+      };
+      const p = standing(base, { ...recipe, any, negate, posts: 1, sift: 0 });
+      const { pilots, flies } = tablesOf(p);
+      const m = model(p);
+      const seen: { readonly value: string; readonly height: number }[] = [];
+      pilots.forEach((pilot, i) => {
+        flies.forEach((row, j) => {
+          const posts = postsOf(m, i, j);
+          expect(posts, `posts of the cell ${i},${j}`).toHaveLength(1);
+          seen.push({
+            value: attribute === "base" ? pilot.base : row.day,
+            height: posts[0]?.size[2] ?? Number.NaN,
+          });
+        });
+      });
+      // No post stands outside of the cells.
+      expect(allPosts(m)).toHaveLength(pilots.length * flies.length);
+      // Equal values have equal heights, and different values have different heights.
+      const wrong: string[] = [];
+      for (const a of seen) {
+        for (const b of seen) {
+          if (isClose(a.height, b.height) !== (a.value === b.value)) {
+            wrong.push(`${a.value} ${a.height} and ${b.value} ${b.height}`);
+          }
+        }
+      }
+      expect(wrong).toEqual([]);
+    },
+  );
+
+  test.prop([sane, oneConstant])(
+    "only base or only day, after the test: the cells that fail have no post",
+    (base, { attribute, any, negate }) => {
+      const recipe = {
+        idMatch: 0,
+        baseOslo: attribute === "base" ? 1 : 0,
+        dayFri: attribute === "day" ? 1 : 0,
+      };
+      const p = standing(base, { ...recipe, any, negate, posts: 1, sift: 1 });
+      const { pilots, flies } = tablesOf(p);
+      const m = model(p);
+      pilots.forEach((pilot, i) => {
+        flies.forEach((row, j) => {
+          const expected = passes(p, pilot, row) ? 1 : 0;
+          expect(postsOf(m, i, j), `posts of the cell ${i},${j}`).toHaveLength(expected);
+        });
+      });
+    },
+  );
+
+  test.prop([sane, twoOrThree, fc.oneof(part, anyNumber())])(
+    "two or three parts: no post at all, for any value of posts",
+    (base, recipe, posts) => {
+      expect(allPosts(model({ ...base, ...recipe, posts }))).toEqual([]);
+    },
+  );
+
+  test.prop([sane])("with posts = 0 there is no post", (base) => {
+    // The case of the next test is not in this test.
+    const exactIdMatch = base.idMatch === 1 && partsOf(base) === 1 && base.negate === 0;
+    fc.pre(!(exactIdMatch && base.spot > 0));
+    expect(allPosts(model({ ...base, posts: 0 }))).toEqual([]);
+  });
+
+  test.prop([sane, between(0.2, 1)])(
+    "with posts = 0 there is no post while the pilots without a flight are marked",
+    (base, spot) => {
+      const recipe = { idMatch: 1, baseOslo: 0, dayFri: 0, negate: 0 };
+      expect(allPosts(model({ ...base, ...recipe, large: 0, posts: 0, spot }))).toEqual([]);
+    },
+  );
+
+  test.prop([sane, flag])(
+    "exactly pilot.id = flies.id, after the test: two level posts and one bar for each kept cell",
+    (base, any) => {
+      const recipe = { idMatch: 1, baseOslo: 0, dayFri: 0, negate: 0, any };
+      const p = standing(base, { ...recipe, posts: 1, sift: 1, spot: 0 });
+      const { pilots, flies } = tablesOf(p);
+      const m = model(p);
+      const bars = m.boxes.filter((box) => box.tone === "test");
+      let kept = 0;
+      pilots.forEach((pilot, i) => {
+        flies.forEach((row, j) => {
+          const name = `the cell ${i},${j}`;
+          const posts = postsOf(m, i, j);
+          const barsHere = bars.filter(
+            (box) =>
+              box.center[0] > i &&
+              box.center[0] < i + 1 &&
+              box.center[1] > j &&
+              box.center[1] < j + 1,
+          );
+          if (pilot.id === row.id) {
+            kept += 1;
+            expect(posts, name).toHaveLength(2);
+            expect(posts.map((box) => box.tone).sort(), name).toEqual(["flies", "pilot"]);
+            expectClose(posts[0]?.size[2] ?? Number.NaN, posts[1]?.size[2] ?? Number.NaN);
+            expect(barsHere, name).toHaveLength(1);
+            expect(barOnPosts(barsHere[0], posts), name).toEqual([]);
+          } else {
+            expect(posts, name).toHaveLength(0);
+            expect(barsHere, name).toHaveLength(0);
+          }
+        });
+      });
+      expect(bars).toHaveLength(kept);
+    },
+  );
+});
