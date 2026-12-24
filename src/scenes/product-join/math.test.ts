@@ -240,6 +240,8 @@ function defaults(): Params {
     dim: 0,
     pickP: -1,
     pickF: -1,
+    focus: 1,
+    narrow: 1,
     idMatch: 0,
     baseOslo: 0,
     dayFri: 0,
@@ -323,6 +325,8 @@ const SANE: Arbitraries = {
   dim: part,
   pickP: fc.integer({ min: -1, max: 5 }),
   pickF: fc.integer({ min: -1, max: 6 }),
+  focus: part,
+  narrow: part,
   idMatch: flag,
   baseOslo: flag,
   dayFri: flag,
@@ -615,9 +619,35 @@ describe("counts", () => {
 
   test.prop([small])("remaining is kept with sift = 1 and all cells with sift = 0", (p) => {
     const expected = plainCounts(tablesOf(p), p);
-    expect(model({ ...p, sift: 1 }).counts.remaining).toBe(expected.kept);
+    expect(model({ ...p, sift: 1, narrow: 1 }).counts.remaining).toBe(expected.kept);
     expect(model({ ...p, sift: 0 }).counts.remaining).toBe(expected.cells);
   });
+
+  test.prop([small])(
+    "at the start of `narrow`, the cells that the condition keeps without base = “Oslo” are still there",
+    (base) => {
+      const p = { ...base, baseOslo: 1, sift: 1, narrow: 0 };
+      const wider = { ...p, baseOslo: 0 };
+      const { pilots, flies } = tablesOf(p);
+      let there = 0;
+      for (const pilot of pilots) {
+        for (const row of flies) {
+          // Without another part there is no condition from before.
+          const before = partsOf(wider) > 0 && passes(wider, pilot, row);
+          there += before || passes(p, pilot, row) ? 1 : 0;
+        }
+      }
+      expect(model(p).counts.remaining).toBe(there);
+    },
+  );
+
+  test.prop([small, part])(
+    "`narrow` changes nothing without base = “Oslo” in the condition",
+    (base, narrow) => {
+      const p = { ...base, baseOslo: 0 };
+      expect(model({ ...p, narrow })).toEqual(model({ ...p, narrow: 1 }));
+    },
+  );
 
   test.prop([small])("shown is all cells with fill = 1 and no cell with fill = 0", (p) => {
     const expected = plainCounts(tablesOf(p), p);
@@ -870,27 +900,11 @@ describe("picked", () => {
     },
   );
 
-  it("names a flight by its code, and adds the day if another row has the same code", () => {
+  it("has no two rows of flies with the same id and the same code, so that a caption can name a row by them", () => {
     for (const edits of allEdits()) {
-      const { flies } = tablesOf(edits);
-      flies.forEach((row, index) => {
-        const pickF = fliesSlot(flies, index);
-        let sameCode = 0;
-        for (const other of flies) {
-          sameCode += other.code === row.code ? 1 : 0;
-        }
-        const expected = sameCode > 1 ? `${row.code} on ${row.day}` : row.code;
-        const { picked } = model(params({ ...edits, pickF }));
-        expect(picked.flightName, JSON.stringify({ edits, pickF })).toBe(expected);
-      });
+      const names = tablesOf(edits).flies.map((row) => `${row.id} ${row.code}`);
+      expect(new Set(names).size, JSON.stringify(edits)).toBe(names.length);
     }
-  });
-
-  it("names the rows of the example: OS1 on Mon, OS1 on Fri, KV3", () => {
-    const names = [0, 1, 2, 3, 4, 5].map(
-      (pickF) => model(params({ pickP: 0, pickF })).picked.flightName,
-    );
-    expect(names).toEqual(["OS1 on Mon", "OS2", "LM7", "OS1 on Fri", "KV3", "KV4"]);
   });
 });
 
@@ -1673,7 +1687,7 @@ describe("focus: the posts that the picture is about are solid", () => {
   test.prop([upright, idRecipe, fc.nat(), fc.nat()])(
     "with a cell, a column or a row that is pointed at, exactly its posts are solid",
     (base, recipe, seedP, seedF) => {
-      const p = { ...base, ...recipe, sift: 0, spot: 0 };
+      const p = { ...base, ...recipe, sift: 0, spot: 0, focus: 1 };
       const { pilots, flies } = tablesOf(p);
       const column = pickOf(seedP, pilots.length);
       const line = pickOf(seedF, flies.length);
@@ -1687,6 +1701,42 @@ describe("focus: the posts that the picture is about are solid", () => {
         for (const post of posts) {
           expect(isGlass(post), `the ${post.tone} post of the cell ${i},${j}`).toBe(!inFocus);
         }
+      }
+    },
+  );
+
+  test.prop([small, fc.nat(), fc.nat()])(
+    "at the end of the way back from one cell to all cells, the picture is the picture without a cell",
+    (base, seedP, seedF) => {
+      const p = { ...base, focus: 0 };
+      const { pilots, flies } = tablesOf(p);
+      const pick = slotsOf(p, pickOf(seedP, pilots.length), pickOf(seedF, flies.length));
+      // The bold text goes at the end.
+      const textsOf = (m: Model): Omit<Label, "strong">[] =>
+        m.labels.filter((label) => label.strength > 0.003).map(({ strong: _, ...rest }) => rest);
+      const one = model({ ...p, ...pick });
+      const all = model({ ...p, ...NO_PICK });
+      expect(one.boxes).toEqual(all.boxes);
+      expect(textsOf(one)).toEqual(textsOf(all));
+      expect(one.camera).toEqual(all.camera);
+    },
+  );
+
+  test.prop([upright, idRecipe, between(0.05, 0.95), fc.nat(), fc.nat()])(
+    "on that way, the other posts are between glass and solid, and the posts of the cell stay solid",
+    (base, recipe, focus, seedP, seedF) => {
+      const p = { ...base, ...recipe, sift: 0, spot: 0 };
+      const { pilots, flies } = tablesOf(p);
+      const [column, line] = [seedP % pilots.length, seedF % flies.length];
+      const pick = slotsOf(p, column, line);
+      const now = model({ ...p, ...pick, focus });
+      const full = model({ ...p, ...pick, focus: 1 });
+      for (const { i, j } of cellsOf(p)) {
+        const own = i === column && j === line;
+        postsOf(now, i, j).forEach((post, k) => {
+          const most = postsOf(full, i, j)[k]?.clear ?? Number.NaN;
+          expect(post.clear > 0 && post.clear < most, `the cell ${i},${j}`).toBe(!own);
+        });
       }
     },
   );
@@ -1843,7 +1893,7 @@ describe("the text of the tuples", () => {
   test.prop([small, fc.nat(), fc.nat()])(
     "with a tuple that is pointed at, its text is brighter than the text of the others",
     (base, seedP, seedF) => {
-      const p = { ...base, axes: 1 };
+      const p = { ...base, axes: 1, focus: 1 };
       const { pilots, flies } = tablesOf(p);
       const column = pickOf(seedP, pilots.length);
       const line = pickOf(seedF, flies.length);
@@ -1902,7 +1952,7 @@ describe("the text for one cell", () => {
   }
   /** One cell is pointed at, and the result table is not there. */
   const pointed = fc.tuple(filled, fc.nat(), fc.nat()).map(([base, seedP, seedF]) => {
-    const p = { ...base, axes: 1, result: 0 };
+    const p = { ...base, axes: 1, result: 0, focus: 1 };
     const { pilots, flies } = tablesOf(p);
     const column = seedP % pilots.length;
     const line = seedF % flies.length;
@@ -1948,13 +1998,124 @@ describe("the text for one cell", () => {
 
   test.prop([pointed])(
     "the two numbers on level posts do not touch: the posts of a cell are side by side",
-    ({ p }) => {
+    ({ p, pilot, row }) => {
       const recipe = { idMatch: 0, baseOslo: 0, dayFri: 0 };
       const m = model({ ...p, ...recipe, pitch: TILTED_VIEW.pitch, posts: 1, sift: 0 });
-      const at = (key: string): Place =>
-        m.labels.find((label) => label.key === key)?.at ?? [Number.NaN, Number.NaN];
+      const left = m.labels.find((label) => label.key === "top.pilot");
+      const right = m.labels.find((label) => label.key === "top.flies");
+      expect([left?.text, right?.text]).toEqual([String(pilot.id), String(row.id)]);
       // The left number ends at its place, and the right number starts at its place.
-      expect(at("top.flies")[0] - at("top.pilot")[0]).toBeGreaterThan(0);
+      expect([left?.anchor, right?.anchor]).toEqual(["end", "start"]);
+      expect((right?.at[0] ?? 0) - (left?.at[0] ?? 0)).toBeGreaterThan(0);
+    },
+  );
+});
+
+describe("the marks of the person", () => {
+  test.prop([filled, fc.nat(), fc.nat(), between(PITCH_RANGE[0], PITCH_RANGE[1]), part])(
+    "a marked cell has a frame that the two posts of the cell do not cover",
+    (base, seedP, seedF, pitch, posts) => {
+      const recipe = { idMatch: 1, baseOslo: 0, dayFri: 0, negate: 0 };
+      const { pilots, flies } = tablesOf(base);
+      const [column, line] = [seedP % pilots.length, seedF % flies.length];
+      const p = { ...base, ...recipe, pitch, posts, pickP: -1, pickF: -1, quiz: 1, sift: 0 };
+      const plain = model({ ...p, marks4: 0 });
+      const mark = plain.areas.find(
+        (area) =>
+          area.key === `cell.${pilots[column]?.id}.${flies[line]?.code}.${flies[line]?.day}`,
+      )?.set;
+      const marked = model({ ...p, ...mark });
+      const frame = marked.boxes.filter((box) => box.tone === "text");
+      expect(plain.boxes.filter((box) => box.tone === "text")).toEqual([]);
+      expect(frame).toHaveLength(4);
+      if (pitch <= TILTED_VIEW.pitch && posts === 1) {
+        // The side of the frame, from its middle, and the reach of the posts from the middle of the cell.
+        const xs = frame.map((box) => box.center[0]);
+        const reach =
+          Math.max(...frame.map((box) => box.center[0])) - (Math.min(...xs) + Math.max(...xs)) / 2;
+        const own = postsOf(marked, column, line);
+        const middle =
+          (Math.min(...own.map((post) => post.center[0])) +
+            Math.max(...own.map((post) => post.center[0]))) /
+          2;
+        const covered = Math.max(...own.map((post) => post.center[0] + post.size[0] / 2)) - middle;
+        expect(reach).toBeGreaterThan(covered);
+      }
+    },
+  );
+});
+
+describe("the count of tuples", () => {
+  /** All cells exist, and the result table is not there. */
+  const counted = filled.map((p) => ({ ...p, result: 0 }));
+  /** The count with the small line above it. */
+  const textOf = (m: Model): string =>
+    m.labels
+      .filter((label) => label.key === "count.of" || label.key === "count")
+      .map((label) => label.text)
+      .join(" ");
+
+  test.prop([counted])("without a condition, it is the size of the product", (base) => {
+    const p = { ...base, idMatch: 0, baseOslo: 0, dayFri: 0 };
+    expect(textOf(model(p))).toBe(`${plainCounts(tablesOf(p), p).cells} tuples`);
+  });
+
+  test.prop([counted, fc.constantFrom(1, 2)])(
+    "with a condition, and before the test or with an open question, it says that it is the size of the product",
+    (p, question) => {
+      fc.pre(partsOf(p) > 0);
+      const expected = `the product: ${plainCounts(tablesOf(p), p).cells} tuples`;
+      expect(textOf(model({ ...p, sift: 0, quiz: 0 }))).toBe(expected);
+      expect(textOf(model({ ...p, quiz: question }))).toBe(expected);
+    },
+  );
+
+  test.prop([counted])("after the test, it is the size of the product and of the result", (p) => {
+    fc.pre(partsOf(p) > 0);
+    const { cells, kept } = plainCounts(tablesOf(p), p);
+    const m = model({ ...p, sift: 1, narrow: 1, quiz: 0 });
+    expect(textOf(m)).toBe(`${cells} → ${kept} tuples`);
+  });
+
+  /** Measured in the browser: "30 → 6 tuples" is 30.5 wide. */
+  const WIDTH_OF_A_SIGN = 2.4;
+
+  it("no post is behind the count, at each turn of the tilted view and for each change of the data", () => {
+    const wrong: string[] = [];
+    for (const edits of allEdits()) {
+      for (const pitch of [PITCH_RANGE[0], 30, TILTED_VIEW.pitch]) {
+        for (let yaw = YAW_RANGE[0]; yaw <= YAW_RANGE[1]; yaw += 5) {
+          for (const change of [{ sift: 0 }, { sift: 1 }, { sift: 0.5, order: 2 }]) {
+            const view = { ...edits, idMatch: 1, pitch, yaw, ...change };
+            const m = model(params({ axes: 1, fill: 1, posts: 1, ...view }));
+            const count = m.labels.find((label) => label.key === "count");
+            const [x, y] = count?.at ?? [Number.NaN, Number.NaN];
+            const left = x - ((count?.text.length ?? 0) * WIDTH_OF_A_SIGN) / 2;
+            const behind = m.areas
+              .flatMap((area) => area.raised)
+              .filter(
+                (outline) =>
+                  !(
+                    Math.max(...outline.map((corner) => corner[0])) <= left ||
+                    Math.min(...outline.map((corner) => corner[1])) >= y + 2.6 ||
+                    Math.max(...outline.map((corner) => corner[1])) <= y - 2.6
+                  ),
+              );
+            if (!(left > 0) || behind.length > 0) {
+              wrong.push(`${JSON.stringify(view)}: ${behind.length} posts`);
+            }
+          }
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  test.prop([small, between(0.5, 1)])(
+    "a hidden result table has no text: its size can be the answer to an open question",
+    (p, dim) => {
+      const labels = model({ ...p, dim }).labels.filter((label) => label.key.startsWith("result."));
+      expect(labels).toEqual([]);
     },
   );
 });

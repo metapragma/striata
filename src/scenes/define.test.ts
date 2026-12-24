@@ -105,13 +105,13 @@ const KIND_PARAMS = {
   mode: {
     initial: 0,
     snap: true,
-    control: { kind: "choice", label: "Mode", options: ["x", "y"], sticky: true },
+    control: { kind: "choice", label: "Mode", options: ["x", "y"] },
   },
   level: { initial: 3, snap: true },
   soft: {
     initial: 2,
     snap: true,
-    control: { kind: "choice", label: "Soft", options: ["p", "q", "r", "s"], sticky: false },
+    control: { kind: "choice", label: "Soft", options: ["p", "q", "r", "s"] },
   },
   guess: {
     initial: -1,
@@ -671,14 +671,13 @@ describe("controls", () => {
       { key: "speed", initial: 2, kind: "slider", label: "Speed", min: -5, max: 5, step: 0.5 },
       { key: "on", initial: 0, kind: "toggle", label: "On" },
       { key: "pick", initial: 1, kind: "choice", label: "Pick", options: ["a", "b", "c"] },
-      { key: "mode", initial: 0, kind: "choice", label: "Mode", options: ["x", "y"], sticky: true },
+      { key: "mode", initial: 0, kind: "choice", label: "Mode", options: ["x", "y"] },
       {
         key: "soft",
         initial: 2,
         kind: "choice",
         label: "Soft",
         options: ["p", "q", "r", "s"],
-        sticky: false,
       },
       { key: "guess", initial: -1, kind: "answer", label: "How many?", min: 0, max: 30 },
       { key: "drag", initial: 0, kind: "direct", min: -2, max: 6 },
@@ -687,8 +686,8 @@ describe("controls", () => {
     ]);
   });
 
-  it("keeps the answers and the sticky direct and choice values, in the order of the parameters", () => {
-    expect(scene.kept).toEqual(["mark", "mode", "guess", "count"]);
+  it("keeps the answers and the sticky direct values, in the order of the parameters", () => {
+    expect(scene.kept).toEqual(["mark", "guess", "count"]);
   });
 
   it("keeps nothing in a scene without answers and sticky controls", () => {
@@ -1398,7 +1397,6 @@ describe("refused definitions", () => {
   it("refuses a choice with fewer than two options", () => {
     expectRefused(refusedWith({ kind: "choice", label: "x", options: [] }));
     expectRefused(refusedWith({ kind: "choice", label: "x", options: ["only"] }));
-    expectRefused(refusedWith({ kind: "choice", label: "x", options: ["only"], sticky: true }));
   });
 
   it("refuses an answer control without min < max", () => {

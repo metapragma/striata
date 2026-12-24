@@ -8,7 +8,10 @@ interface NarrationProps {
   readonly store: PlayerStore;
 }
 
-/** The name of the current step, its words, and its formula if the picture does not show it. */
+/**
+ * The name of the current step, its words, and its formula. A formula that is
+ * in the picture shows here only on a narrow window. The style decides that.
+ */
 export function Narration({ scene, store }: NarrationProps) {
   const t = usePlayer(store, (player) => player.t);
   const overrides = usePlayer(store, (player) => player.overrides);
@@ -29,7 +32,9 @@ export function Narration({ scene, store }: NarrationProps) {
       <p className="caption" data-testid="caption">
         {frame.caption}
       </p>
-      {scene.stage.formula !== "picture" && <Formula tex={frame.formula} />}
+      <div className={scene.stage.formula === "picture" ? "narrow-formula" : undefined}>
+        <Formula tex={frame.formula} />
+      </div>
     </section>
   );
 }

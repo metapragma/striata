@@ -190,8 +190,7 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
     kept: controls
       .filter(
         (control) =>
-          control.kind === "answer" ||
-          ((control.kind === "direct" || control.kind === "choice") && control.sticky === true),
+          control.kind === "answer" || (control.kind === "direct" && control.sticky === true),
       )
       .map((control) => control.key),
     stage: definition.stage ?? DEFAULT_STAGE,

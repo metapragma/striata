@@ -34,8 +34,6 @@ export interface ChoiceControl {
   readonly kind: "choice";
   readonly label: string;
   readonly options: readonly string[];
-  /** True: the value is a setting of the person, not control of the picture. The person keeps it when control goes back. */
-  readonly sticky?: boolean;
 }
 
 /**
@@ -136,7 +134,8 @@ export interface StageOptions {
   readonly camera: "free" | "scene";
   /**
    * Where the formula shows. "words": below the caption. "picture": large, at
-   * the top right of the picture. The scene must leave room for it there.
+   * the top right of the picture. The scene must leave room for it there. On a
+   * phone, it is below the caption in both cases, because it is too small in the picture.
    * Default: "words".
    */
   readonly formula?: "words" | "picture";
@@ -206,8 +205,8 @@ export interface Scene {
   }[];
   readonly controls: readonly SceneControl[];
   /**
-   * The keys of the values that are not control of the picture: answers and
-   * settings. The person keeps them when control goes back to the steps.
+   * The keys of the values that are not control of the picture: the parts of
+   * an answer. The person keeps them when control goes back to the steps.
    */
   readonly kept: readonly string[];
   readonly stage: StageOptions;

@@ -71,10 +71,14 @@ export type Params = {
   readonly pickP: number;
   /** The row of flies that is pointed at: its slot in FLIGHT_SLOTS, or -1 for none. */
   readonly pickF: number;
+  /** From 0 to 1: how much the picture is about the cell that is pointed at. At 0, all posts and texts are as without it. */
+  readonly focus: number;
   /** 1: the condition has the part pilot.id = flies.id. */
   readonly idMatch: number;
   /** 1: the condition has the part base = "Oslo". */
   readonly baseOslo: number;
+  /** From 0 to 1: how far the cells that only the part base = "Oslo" removes are gone. */
+  readonly narrow: number;
   /** 1: the condition has the part day = "Fri". */
   readonly dayFri: number;
   /** 0: the parts are joined with ∧. 1: with ∨. */
@@ -191,14 +195,10 @@ export interface Model {
   /** True if pilot.id = flies.id in each tuple of the result. Then the result without flies.id says the same. */
   readonly idsAgree: boolean;
   readonly large: boolean;
-  /**
-   * The pilot and the row of flies that are pointed at. `flightName` names the
-   * row in words: its code, and also its day if another row has the same code.
-   */
+  /** The pilot and the row of flies that are pointed at. */
   readonly picked: {
     readonly pilot: Pilot | null;
     readonly flight: Flight | null;
-    readonly flightName: string;
   };
   /** The names of the pilots without a row in flies. They are not in the result of the join on the id. */
   readonly missing: readonly string[];
@@ -270,8 +270,11 @@ const RESULT_COLUMNS: Readonly<Record<string, number>> = {
   code: 69.5,
   day: 80.5,
 };
-/** The middle of the text at the right side: the formula, the count, and the cell that is pointed at. */
-const SIDE_MIDDLE = 45;
+/**
+ * The middle of the text at the right side: the count and the cell that is
+ * pointed at. It is the middle of the formula: see `.picture-formula` in `base.css`.
+ */
+const SIDE_MIDDLE = 41.9;
 /** The middle of the comparison in the tilted view, where the grid reaches further to the right. */
 const COMPARED = [62, -2] as const;
 const PILOT_SIDE = new Set(["pilot.id", "name", "base", "hours"]);
@@ -607,6 +610,10 @@ function setup(params: Params): Setup {
   ];
   const theta = conditionOf(recipe);
   const result = algebra(db, theta, projection ?? "all");
+  // The cells that pass without the part base = "Oslo", while that part comes to the condition.
+  const narrow = smooth(unit(params.narrow));
+  const before = recipe.baseOslo && narrow < 1 ? conditionOf({ ...recipe, baseOslo: false }) : null;
+  const wider = before === null ? null : algebra(db, before, "all").kept;
 
   const columns = db.pilots.length;
   const rows = db.flights.length;
@@ -637,6 +644,8 @@ function setup(params: Params): Setup {
     db.flights.forEach((flight, j) => {
       const passes = result.kept[i]?.[j] === true;
       const swept = smooth(staggered(sift, j, rows, 1.6));
+      // From 0 to 1: how far the cell is in the result.
+      const stays = passes ? 1 : wider?.[i]?.[j] === true ? 1 - narrow : 0;
       cells.push({
         i,
         j,
@@ -646,8 +655,8 @@ function setup(params: Params): Setup {
         flight,
         exists: unit(fill * columns * rows - (i * rows + j)),
         passes,
-        hit: passes ? swept : 0,
-        miss: passes ? 0 : swept,
+        hit: swept * stays,
+        miss: swept * (1 - stays),
         rise: smooth(staggered(posts, j, rows, 2.5)),
         picked: (pickP === i || pickP < 0) && (pickF === j || pickF < 0) && pickP + pickF > -2,
         marked: hasMark(marks, i, j),
@@ -769,13 +778,12 @@ function missingMark(s: Setup): number {
  * - With the mark on the pilots without a row in flies, the kept cells are clear.
  */
 function clearOf(s: Setup, cell: Cell): number {
-  if (s.pickP >= 0 || s.pickF >= 0) {
-    return cell.picked ? 0 : ASIDE;
-  }
   const sift = unit(s.params.sift);
   const tested = cell.hit + cell.miss;
   const waits = s.recipe.parts === 0 ? 0 : smooth(sift * 8) * (1 - smooth(tested * 6));
-  return Math.max(WAITING * waits, cell.passes ? ASIDE * missingMark(s) : 0);
+  const all = Math.max(WAITING * waits, cell.passes ? ASIDE * missingMark(s) : 0);
+  const somePick = s.pickP >= 0 || s.pickF >= 0;
+  return somePick ? mix(all, cell.picked ? 0 : ASIDE, unit(s.params.focus)) : all;
 }
 
 /** A post from the ground to a height. */
@@ -920,9 +928,11 @@ function gridBoxes(s: Setup): Box[] {
     boxes.push(...returnedPosts(s, cell));
 
     // The mark of the person on a cell that the person expects in the result.
+    // In the tilted view it goes around the two posts, because they hide the middle of the cell.
     if (cell.marked) {
+      const side = mix(0.17, 0.36, s.tilt * posts);
       boxes.push(
-        ...frame([midX - 0.17, midY - 0.17, midX + 0.17, midY + 0.17], 0.03, 0.05, {
+        ...frame([midX - side, midY - side, midX + side, midY + side], 0.03, 0.05, {
           tone: "text",
           fade: 0.25,
         }),
@@ -969,12 +979,20 @@ function gridBoxes(s: Setup): Box[] {
   // The pilot, the row or the cell that is pointed at.
   // The frame comes with the grid. Before that, the bold text in the table shows the tuple.
   const gridIn = smooth(unit(s.params.axes));
-  if (somePick && gridIn > 0) {
+  const focus = unit(s.params.focus);
+  if (somePick && gridIn > 0 && focus > 0.003) {
     const x0 = s.pickP < 0 ? 0 : (s.pilotAt[s.pickP] ?? 0);
     const x1 = s.pickP < 0 ? s.columns : x0 + 1;
     const y0 = s.pickF < 0 ? 0 : (s.flightAt[s.pickF] ?? 0);
     const y1 = s.pickF < 0 ? s.rows : y0 + 1;
-    boxes.push(...frame([x0, y0, x1, y1], 0.02, 0.05, { tone: "text", fade: 1 - gridIn }));
+    boxes.push(
+      ...frame([x0, y0, x1, y1], 0.02, 0.05, {
+        tone: "text",
+        fade: 1 - gridIn * focus,
+        // When the focus goes, the frame goes back to the line that is there without it.
+        ...(focus < 1 ? { toward: "line" } : {}),
+      }),
+    );
   }
   return farFirst(s.pose, boxes);
 }
@@ -1062,17 +1080,15 @@ function fliesColumn(s: Setup, k: number): number {
 }
 
 /** The strength of a text that the picture is not about at this moment. */
-const QUIET = 0.45;
+const QUIET = 0.65;
 
 /** The strength of the text of pilot i, and of the row j of flies: full for the tuples that the picture is about. */
 function pilotLight(s: Setup, i: number): number {
-  if (s.pickP >= 0) {
-    return s.pickP === i ? 1 : QUIET;
-  }
-  return s.missing.includes(i) ? 1 : mix(1, QUIET, missingMark(s));
+  const all = s.missing.includes(i) ? 1 : mix(1, QUIET, missingMark(s));
+  return s.pickP < 0 ? all : mix(all, s.pickP === i ? 1 : QUIET, unit(s.params.focus));
 }
 function flightLight(s: Setup, j: number): number {
-  return s.pickF < 0 || s.pickF === j ? 1 : QUIET;
+  return s.pickF < 0 || s.pickF === j ? 1 : mix(1, QUIET, unit(s.params.focus));
 }
 
 /** The strength of an attribute: full for the name of a tuple and for the attributes that the condition reads. */
@@ -1276,6 +1292,17 @@ function axisLabels(s: Setup): Label[] {
   return labels;
 }
 
+/**
+ * From 0 to 1: how near the turn is to one of its ends. It is 0 from the turn
+ * of the steps to the turn 0. Near an end, the posts come to the place of the
+ * count, so the count goes away from them.
+ */
+function farTurn(yaw: number): number {
+  const turn = finite(yaw, 0);
+  const left = (TILTED_VIEW.yaw - turn) / (TILTED_VIEW.yaw - YAW_RANGE[0]);
+  return unit(Math.max(turn / YAW_RANGE[1], left));
+}
+
 /** The text at the right side of the picture: the count, the cell that is pointed at, and the key of the posts. */
 function sideLabels(s: Setup, counts: Counts, guess: number | null): Label[] {
   const labels: Label[] = [];
@@ -1288,15 +1315,22 @@ function sideLabels(s: Setup, counts: Counts, guess: number | null): Label[] {
 
   // The count of tuples.
   if (counts.shown > 0) {
+    // Before the test removes a cell, the count is the size of the product, not of the formula above it.
+    const waits = counts.remaining === counts.cells && unit(s.params.sift) < 1;
+    const ofProduct = s.recipe.parts > 0 && (s.quiz > 0 || waits);
     const text =
-      s.recipe.parts === 0 || unit(s.params.sift) === 0 || s.quiz > 0
+      s.recipe.parts === 0 || ofProduct
         ? `${grouped(counts.shown)} tuples`
         : `${grouped(counts.cells)} → ${grouped(counts.remaining)} tuples`;
-    labels.push(label("count", [SIDE_MIDDLE, -26], text, "text", "count", { strength: free }));
+    const x = mix(SIDE_MIDDLE, COMPARED[0], s.large ? 0 : s.tilt * farTurn(s.params.yaw));
+    if (ofProduct) {
+      labels.push(label("count.of", [x, -32], "the product:", "muted", "note", { strength: free }));
+    }
+    labels.push(label("count", [x, -26], text, "text", "count", { strength: free }));
     // The answer is about the small example.
     if (guess !== null && !s.large) {
       labels.push(
-        label("guess", [SIDE_MIDDLE, -19.6], `your answer: ${grouped(guess)}`, "muted", "note", {
+        label("guess", [x, -19.6], `your answer: ${grouped(guess)}`, "muted", "note", {
           strength: free,
         }),
       );
@@ -1317,12 +1351,13 @@ function sideLabels(s: Setup, counts: Counts, guess: number | null): Label[] {
   // The heights can show one comparison. In the tilted view, it takes the place of the 7 values.
   const tilted = heights.kind === "none" ? 0 : s.tilt;
   if (cell !== undefined && cell.exists === 1) {
-    labels.push(...cardLabels(s, cell, free * unit(1 - tilted * 2)));
-    labels.push(...comparisonLabels(s, cell, free * unit(tilted * 2 - 1)));
+    const strength = free * unit(s.params.focus);
+    labels.push(...cardLabels(s, cell, strength * unit(1 - tilted * 2)));
+    labels.push(...comparisonLabels(s, cell, strength * unit(tilted * 2 - 1)));
   }
 
   // What the heights mean. The comparison names its two attributes, so it needs no key.
-  const key = cell === undefined ? posts * s.tilt * free : 0;
+  const key = posts * s.tilt * free * (cell === undefined ? 1 : 1 - unit(s.params.focus));
   const note = (id: string, line: number, text: string, tone: Tone, strength: number): Label =>
     label(id, [COMPARED[0], 34.6 + line * 5.2], text, tone, "note", { strength });
   if (heights.kind === "ids") {
@@ -1462,7 +1497,7 @@ function postLabels(s: Setup): Label[] {
   const cell = s.cells.find(({ i, j }) => i === s.pickP && j === s.pickF);
   if (cell !== undefined) {
     const up = cell.rise * (1 - cell.miss);
-    const strength = unit(up * 3) * s.tilt;
+    const strength = unit(up * 3) * s.tilt * unit(s.params.focus);
     // The place above a point of the cell.
     const above = (x: number, height: number): Place =>
       shifted(placeOf(s.pose, [cell.x + x, cell.y + 0.5, height * up]), 0, -3.2);
@@ -1523,6 +1558,10 @@ function resultLabels(s: Setup): Label[] {
   }
   const labels: Label[] = [];
   const dim = 1 - unit(unit(s.params.dim) * 2);
+  // The size of a hidden table can be the answer to an open question, also for a screen reader.
+  if (dim <= 0) {
+    return [];
+  }
   const { result, sources } = s.algebra;
   const far = placeOf(s.pose, [0, s.rows, 0]);
   const toneOf = (name: string): Tone => (PILOT_SIDE.has(name) ? "pilot" : "flies");
@@ -1705,14 +1744,7 @@ function guessOf(s: Setup): number | null {
 }
 
 function pickedOf(s: Setup): Model["picked"] {
-  const flight = s.db.flights[s.pickF] ?? null;
-  const shared =
-    flight !== null && s.db.flights.filter((row) => row.code === flight.code).length > 1;
-  return {
-    pilot: s.db.pilots[s.pickP] ?? null,
-    flight,
-    flightName: flight === null ? "" : shared ? `${flight.code} on ${flight.day}` : flight.code,
-  };
+  return { pilot: s.db.pilots[s.pickP] ?? null, flight: s.db.flights[s.pickF] ?? null };
 }
 
 export function model(params: Params): Model {

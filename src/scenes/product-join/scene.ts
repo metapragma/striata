@@ -88,11 +88,16 @@ function listed(names: readonly string[]): string {
 const QUESTION =
   "Who flies which flight? The names are in pilot and the flights are in flies, so the answer needs both tables.";
 
+const TO_THE_GRID =
+  "Each pilot goes below a column of a grid, and each row of flies goes beside a row. The grid shows only the id and one more attribute of each. The others are still there.";
+
 const everyPair = (m: Model): string =>
   `The Cartesian product pilot × flies has one tuple for every pair: ${grouped(m.counts.pilots)} × ${grouped(m.counts.flights)} = ${grouped(m.counts.cells)}.`;
 
 const ONE_CELL =
   "A cell is a pilot tuple followed by a flies tuple. Both have an attribute id, so the product names them pilot.id and flies.id. This needs two different relation names: for pilot × pilot, the rename operator gives one side a new name first (book section 2.6.8).";
+
+const FROM_THE_SIDE = "Each cell holds two id values. We look at the grid from the side.";
 
 const TWO_VALUES =
   "Each cell holds two id values. The height of the left post is pilot.id and the height of the right post is flies.id.";
@@ -100,14 +105,16 @@ const TWO_VALUES =
 const NOT_KNOWN = "The product does not know which pairs belong together.";
 
 function wrongPair(m: Model): string {
-  const { pilot: p, flight: f, flightName } = m.picked;
+  const { pilot: p, flight: f } = m.picked;
   if (p === null || f === null) {
     return `Point at a cell to read its two values. ${NOT_KNOWN}`;
   }
+  // The id and the code are the texts of the row in the picture.
+  const pair = `This cell puts ${p.name}, pilot ${p.id}, together with the row ${f.id} ${f.code} of flies.`;
   if (p.id === f.id) {
-    return `This cell puts ${p.name} together with flight ${flightName}, and the row of ${flightName} names pilot ${f.id}: this pair belongs together. ${NOT_KNOWN}`;
+    return `${pair} That row names pilot ${f.id}, so this pair belongs together. ${NOT_KNOWN}`;
   }
-  return `This cell puts ${p.name} together with flight ${flightName}, but the row of ${flightName} names pilot ${f.id}. ${NOT_KNOWN}`;
+  return `${pair} But that row names pilot ${f.id}. ${NOT_KNOWN}`;
 }
 
 const howMany = (m: Model): string =>
@@ -122,9 +129,9 @@ function notInResult(m: Model): string {
     return "Every pilot has a row in flies, so every column of the grid has a cell that passes, and every pilot is in the result.";
   }
   if (m.missing.length === 1) {
-    return `${names} has no row in flies, so no cell in this column of the grid passes and ${names} is not in the result. The selection gives no warning.`;
+    return `${names} has no row in flies, so no cell in this column passes and ${names} is not in the result. The line is at the height of the id of ${names}: no post of flies ends there. The selection gives no warning.`;
   }
-  return `${names} have no row in flies, so no cell in these columns of the grid passes and they are not in the result. The selection gives no warning.`;
+  return `${names} have no row in flies, so no cell in these columns passes and they are not in the result. Each line is at the height of one of their ids: no post of flies ends there. The selection gives no warning.`;
 }
 
 const JOIN =
@@ -224,6 +231,8 @@ export const scene = defineScene<Params, Model>({
   stage: { frame: "none", camera: "scene", formula: "picture" },
   params: {
     idMatch: { initial: 0, snap: true, control: { kind: "toggle", label: "pilot.id = flies.id" } },
+    focus: { initial: 1 },
+    narrow: { initial: 1 },
     baseOslo: { initial: 0, snap: true, control: { kind: "toggle", label: "base = “Oslo”" } },
     dayFri: { initial: 0, snap: true, control: { kind: "toggle", label: "day = “Fri”" } },
     any: {
@@ -345,8 +354,8 @@ export const scene = defineScene<Params, Model>({
       controls: POINT,
       beats: [
         { duration: 6, caption: QUESTION },
-        { duration: 8, to: { axes: 1 }, caption: QUESTION },
-        { duration: 5, caption: QUESTION },
+        { duration: 8, to: { axes: 1 }, caption: TO_THE_GRID },
+        { duration: 5, caption: TO_THE_GRID },
       ],
     },
     {
@@ -369,7 +378,7 @@ export const scene = defineScene<Params, Model>({
         {
           duration: 6,
           to: { pickP: -1, pickF: -1, pitch: TILTED_VIEW.pitch, yaw: TILTED_VIEW.yaw },
-          caption: TWO_VALUES,
+          caption: FROM_THE_SIDE,
         },
         // One cell is the example of the whole step.
         { duration: 9, to: { posts: 1, pickP: 4, pickF: 0 }, ease: linear, caption: TWO_VALUES },
@@ -383,11 +392,9 @@ export const scene = defineScene<Params, Model>({
       controls: ANSWER_4,
       formula: expression,
       beats: [
-        {
-          duration: 5,
-          to: { pickP: -1, pickF: -1, idMatch: 1, quiz: 1 },
-          caption: howMany,
-        },
+        // The focus goes from the one cell back to all cells. Then no cell is pointed at.
+        { duration: 1.5, to: { focus: 0, idMatch: 1, quiz: 1 }, caption: howMany },
+        { duration: 3.5, to: { pickP: -1, pickF: -1, focus: 1 }, caption: howMany },
         { duration: 10, ask: "guess4", caption: howMany },
         { duration: 12, to: { quiz: 0, review: 1, sift: 1 }, ease: linear, caption: howMany },
         {
@@ -467,8 +474,14 @@ export const scene = defineScene<Params, Model>({
         { duration: 1.2, to: { sift: 0 }, caption: fullRows },
         { duration: 8, to: { baseOslo: 1, sift: 1 }, caption: bothConditions },
         { duration: 1.2, to: { sift: 0 }, caption: bothConditions },
-        { duration: 6, to: { baseOslo: 0, dayFri: 0, idMatch: 1, sift: 1 }, caption: idAgain },
-        { duration: 7, to: { baseOslo: 1 }, caption: joinAndOslo },
+        {
+          duration: 6,
+          // Without base = “Oslo” in the condition, `narrow` changes nothing. It is ready for the next beat.
+          to: { baseOslo: 0, dayFri: 0, idMatch: 1, sift: 1, narrow: 0 },
+          caption: idAgain,
+        },
+        { duration: 2, to: { baseOslo: 1, narrow: 1 }, caption: joinAndOslo },
+        { duration: 5, caption: joinAndOslo },
         { duration: 8, caption: ANY_CONDITION, controls: FREE },
       ],
     },

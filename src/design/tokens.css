@@ -38,7 +38,6 @@
 
   /* Type */
   --font-text: system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   /* The font of the text in the picture and of the words of a step: the typeface of the formulas. */
   --font-picture: KaTeX_Main, "CMU Serif", "Latin Modern Roman", "Times New Roman", serif;
   --text-s: 0.875rem;

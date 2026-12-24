@@ -257,9 +257,14 @@ async function cardValues(page: Page): Promise<string[]> {
     .slice(0, ATTRIBUTES.length);
 }
 
+/** The one formula that shows: in the picture, or on a phone below the caption. */
+function shownFormula(page: Page): Locator {
+  return page.getByTestId("formula").filter({ visible: true });
+}
+
 /** The formula as a person reads it, without spaces. */
 async function formulaText(page: Page): Promise<string> {
-  const parts = await page.getByTestId("formula").locator(".katex-html").allTextContents();
+  const parts = await shownFormula(page).locator(".katex-html").allTextContents();
   return parts.join("").replace(/[\s\u200b]/g, "");
 }
 
@@ -1199,6 +1204,37 @@ test("the question of step predict-cut has no areas for a pilot or a row of flie
   expect(errors).toEqual([]);
 });
 
+test("each of some drags in a row turns the camera by its full distance", async ({ page }) => {
+  const errors = collectErrors(page);
+  await openLastMoment(page, "two-values");
+  const turn = panel(page).getByRole("slider", {
+    name: "Turn of the tilted view (degrees)",
+    exact: true,
+  });
+  const box = await page.getByTestId("stage").boundingBox();
+  if (box === null) {
+    throw new Error("The page has no picture.");
+  }
+  const drag = async (x: number, y: number, distance: number): Promise<number> => {
+    const before = Number(await turn.inputValue());
+    await page.mouse.move(box.x + box.width * x, box.y + box.height * y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * x + distance, box.y + box.height * y, { steps: 10 });
+    await page.mouse.up();
+    await settle(page);
+    return Number(await turn.inputValue()) - before;
+  };
+  // The first drag goes from the free ground at the left over the text. It must not select the text.
+  await drag(0.12, 0.35, 90);
+  expect(await page.evaluate(() => getSelection()?.isCollapsed ?? true)).toBe(true);
+  // The next drags stay on the empty ground at the right, and between the two ends of the turn.
+  const there = await drag(0.75, 0.85, -60);
+  const back = await drag(0.75, 0.85, 60);
+  expect(Math.abs(there)).toBeGreaterThan(10);
+  expect(there + back).toBe(0);
+  expect(errors).toEqual([]);
+});
+
 test("a button that goes up outside the picture ends the drag", async ({ page }) => {
   const errors = collectErrors(page);
   await openLastMoment(page, "two-values");
@@ -1472,10 +1508,34 @@ test("only the posts of the cell that is pointed at are bright, until the person
 
 // ---- The text in the picture ------------------------------------------------------
 
-test("the formula is in the picture, not below the caption", async ({ page }) => {
+test("the formula is in the picture, and on a phone it is below the caption", async ({ page }) => {
   await openStep(page, "product");
-  await expect(page.getByTestId("formula")).toHaveCount(1);
-  await expect(page.getByTestId("stage").getByTestId("formula")).toBeVisible();
+  const inPicture = page.getByTestId("stage").getByTestId("formula");
+  await expect(shownFormula(page)).toHaveCount(1);
+  await expect(inPicture).toBeVisible();
+  const wide = await formulaText(page);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await settle(page);
+  await expect(shownFormula(page)).toHaveCount(1);
+  await expect(inPicture).toBeHidden();
+  expect(await formulaText(page)).toBe(wide);
+  // The letters are as large as the letters of the caption, or larger.
+  const sizeOf = (place: Locator): Promise<number> =>
+    place.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+  const letters = await sizeOf(shownFormula(page).locator(".katex"));
+  expect(letters).toBeGreaterThanOrEqual(await sizeOf(page.getByTestId("caption")));
+});
+
+test("the caption is in the window of a tablet, at the longest caption", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const step = await openLastMoment(page, "product");
+  expect(step.end).toBeGreaterThan(0);
+  const caption = await page.getByTestId("caption").boundingBox();
+  if (caption === null) {
+    throw new Error("The page has no caption.");
+  }
+  expect(caption.y + caption.height).toBeLessThanOrEqual(768);
 });
 
 /** The texts of the picture that lie on another text, or that the edge of the picture cuts. */
@@ -1511,8 +1571,9 @@ async function textFaults(page: Page): Promise<string[]> {
       for (const b of all.slice(index + 1)) {
         const width = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
         const height = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
-        // The box of a text is a little higher than its letters.
-        if (a.text !== b.text && width > 0.2 * unit && height > 0.9 * unit) {
+        // The parts of the formula have their own places. The box of a text is a little higher than its letters.
+        const twoParts = a.text === "the formula" && b.text === "the formula";
+        if (!twoParts && width > 0.2 * unit && height > 0.9 * unit) {
           problems.push(`"${a.text}" lies on "${b.text}"`);
         }
       }

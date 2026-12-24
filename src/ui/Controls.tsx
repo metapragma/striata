@@ -26,7 +26,7 @@ export function Controls({ scene, store }: ControlsProps) {
   const { takeControl, release, keepOnly, goOn, pause } = store.getState();
   // The values that the picture uses now.
   const { params, controls: offered, question } = scene.frame(t, overrides);
-  // An answer or a setting is not control of the picture.
+  // An answer is not control of the picture.
   const inControl = scene.controls.some(
     (control) => !scene.kept.includes(control.key) && Object.hasOwn(overrides, control.key),
   );
