@@ -10,6 +10,7 @@
  * to y = j + 1. The height z shows the two id values of a cell as two posts.
  */
 import { cameraBasis, nearness, type OrbitPose, project } from "../../math/camera";
+import { hull } from "../../math/hull";
 import type { Vec3 } from "../../math/vec3";
 import {
   type Algebra,
@@ -136,7 +137,10 @@ export interface Label {
 /** An area of the picture that the person can click, and the values that a click sets. */
 export interface Area {
   readonly key: string;
+  /** The outline of the area on the ground. */
   readonly corners: readonly Place[];
+  /** The outlines of the parts that stand on the area: the posts of a cell. A click on one of them is a click on the area. */
+  readonly raised: readonly (readonly Place[])[];
   readonly label: string;
   readonly pressed: boolean;
   readonly tabStop: boolean;
@@ -199,8 +203,14 @@ export interface Model {
   readonly guess: number | null;
 }
 
-export const YAW_RANGE = [-75, 75] as const;
+export const YAW_RANGE = [-35, 35] as const;
 export const PITCH_RANGE = [20, 90] as const;
+/**
+ * From this tilt on, the turn of the person starts to turn the camera. Before
+ * it, the view is from above or near it: a turn there would only move the
+ * flat picture and its text out of the frame.
+ */
+const TURN_FROM = 0.6;
 /** A full drag over the height of the picture turns the camera by this many degrees. */
 export const DEGREES_FOR_FULL_DRAG = 180;
 
@@ -251,6 +261,9 @@ const LINE = 0.024;
 const LINE_STEP = 4.2;
 const STACK_TOP = 3.4;
 const FLIES_COLUMNS = [-17.5, -10, -2.5] as const;
+/** The title of flies stands this far above the back corner of the grid. Look D has larger text. */
+const TITLE_ABOVE = 7.6;
+const TITLE_ABOVE_LEAN = 9;
 const PILOT_TABLE = { columns: [-46, -35, -23.5, -12], top: -12, step: 4.6 } as const;
 const FLIES_TABLE = { columns: [14, 25, 35.5], top: -14.3, step: 4.6 } as const;
 const RESULT_COLUMNS: Readonly<Record<string, number>> = {
@@ -294,15 +307,25 @@ export function grouped(value: number): string {
   return value < 0 ? `-${text}` : text;
 }
 
-/** The pose of the camera for the two angles in degrees. Between the two views, the frame moves with the pitch. */
-export function cameraPose(yaw: number, pitch: number, lean = false): OrbitPose {
+/** From 0 to 1: how much of the turn shows at a tilt. 0 in the view from above, 1 in the tilted view of the steps. */
+export function turnShare(tilt: number): number {
+  return smooth(unit((tilt - TURN_FROM) / (1 - TURN_FROM)));
+}
+
+/**
+ * The pose of the camera for the two angles in degrees. Between the two
+ * views, the frame moves with the pitch, and the turn comes in with the tilt.
+ */
+export function cameraPose(yaw: number, pitch: number, lean = false, wide = 1): OrbitPose {
   const tilt = tiltOf(pitch);
   const tilted = lean ? TILTED_VIEW_LEAN : TILTED_VIEW;
+  const turn = clamp(finite(yaw, 0), YAW_RANGE[0], YAW_RANGE[1]) * turnShare(tilt);
   const angles = {
-    yaw: clamp(finite(yaw, 0), YAW_RANGE[0], YAW_RANGE[1]) * DEGREE,
+    yaw: turn * DEGREE,
     pitch: clamp(finite(pitch, 90), PITCH_RANGE[0], PITCH_RANGE[1]) * DEGREE,
   };
-  const height = mix(TOP_VIEW.height, tilted.height, tilt);
+  // `wide` above 1 shows more around the middle of the grid, which keeps its place.
+  const height = mix(TOP_VIEW.height, tilted.height, tilt) * wide;
   // The point in the middle of the picture, so that the middle of the grid is at its place.
   const { right, up } = cameraBasis(angles.yaw, angles.pitch);
   const dx = (-mix(TOP_VIEW.center[0], tilted.center[0], tilt) * height) / 100;
@@ -314,6 +337,80 @@ export function cameraPose(yaw: number, pitch: number, lean = false): OrbitPose 
       GRID_MIDDLE[0] + dx * right[0] + dy * up[0],
       GRID_MIDDLE[1] + dx * right[1] + dy * up[1],
       GRID_MIDDLE[2] + dx * right[2] + dy * up[2],
+    ],
+  };
+}
+
+/**
+ * The highest and the lowest place for the middle of a line of text, in
+ * hundredths of the picture height from the middle of the picture.
+ */
+const TEXT_CEILING = -47.6;
+const TEXT_FLOOR = 47.6;
+/** The room above the top of the tallest post, for the number that can stand there. */
+const POST_ROOM = 4;
+/** No post has its middle nearer than this to the left or the right edge of its cell. */
+const POST_INSET = 0.3;
+
+/** What the grid needs around it in the picture. */
+export interface Room {
+  /** From the front edge of the grid down to the last line of the text of a pilot. */
+  readonly below: number;
+  /** From the back edge of the grid up to the title of flies. */
+  readonly above: number;
+  /** The height of the tallest post, in world units. */
+  readonly posts: number;
+}
+
+/**
+ * The pose of the camera for a grid of a size, so that the text under the
+ * grid, the title above it and the posts are in the picture. The views of the
+ * steps have room for the example, so they are the poses of `cameraPose`. A
+ * large turn or a large grid needs more: then the picture shows more, and
+ * moves up or down.
+ */
+export function fittedPose(
+  yaw: number,
+  pitch: number,
+  lean: boolean,
+  columns: number,
+  rows: number,
+  room: Room,
+): OrbitPose {
+  const plain = cameraPose(yaw, pitch, lean);
+  const y = (point: Vec3): number => placeOf(plain, point)[1];
+  const middle = y(GRID_MIDDLE);
+  const front = Math.max(y([0, 0, 0]), y([columns - 0.5, 0, 0]));
+  const back = Math.min(y([0, rows, 0]), y([columns, rows, 0]));
+  // The posts of the last row. A post can stand left or right of the middle of its cell.
+  const tops = Math.min(
+    y([POST_INSET, rows - 0.5, room.posts]),
+    y([columns - POST_INSET, rows - 0.5, room.posts]),
+  );
+  const span = TEXT_FLOOR - TEXT_CEILING;
+  // A distance in the picture gets smaller by the factor `wide`. The room for text does not.
+  const wide = Math.max(
+    1,
+    (front - back) / (span - room.below - room.above),
+    (front - tops) / (span - room.below - POST_ROOM),
+  );
+  const pose = wide === 1 ? plain : cameraPose(yaw, pitch, lean, wide);
+  const seen = (value: number): number => middle + (value - middle) / wide;
+  const low = seen(front) + room.below;
+  const high = Math.min(seen(back) - room.above, seen(tops) - POST_ROOM);
+  const up = low > TEXT_FLOOR ? low - TEXT_FLOOR : high < TEXT_CEILING ? high - TEXT_CEILING : 0;
+  if (up === 0) {
+    return pose;
+  }
+  // The picture goes up when the point in its middle goes down.
+  const basis = cameraBasis(pose.yaw, pose.pitch);
+  const shift = (up * pose.height) / 100;
+  return {
+    ...pose,
+    target: [
+      pose.target[0] - basis.up[0] * shift,
+      pose.target[1] - basis.up[1] * shift,
+      pose.target[2] - basis.up[2] * shift,
     ],
   };
 }
@@ -459,6 +556,9 @@ interface Setup {
   /** From 0 to 1 for each attribute of pilot and of flies: how much of its text shows. */
   readonly shownPilot: readonly number[];
   readonly shownFlies: readonly number[];
+  /** From 0 to 1 for each attribute: how much room its text takes. A hidden text gives its room to the others. */
+  readonly roomPilot: readonly number[];
+  readonly roomFlies: readonly number[];
   /** The distance between two values of one pilot, and between two values of one row of flies. */
   readonly stackStep: number;
   readonly fliesStep: number;
@@ -472,13 +572,21 @@ interface Setup {
 function shownAttributes(
   recipe: Recipe & { readonly parts: number },
   focus: number,
-): { pilot: number[]; flies: number[] } {
+): { pilot: number[]; flies: number[]; pilotRoom: number[]; fliesRoom: number[] } {
   // Without a condition, the heights show the two id values.
   const ids = recipe.parts === 0 || recipe.idMatch;
   const pilot = [ids, true, recipe.baseOslo, false];
   const flies = [ids, true, recipe.dayFri];
-  const amount = (read: boolean): number => (read ? 1 : 1 - focus);
-  return { pilot: pilot.map(amount), flies: flies.map(amount) };
+  // First the text fades out at its place. Then the other texts move into its room.
+  // So no two texts lie on each other on the way.
+  const amount = (read: boolean): number => (read ? 1 : 1 - smooth(unit(focus * 2)));
+  const room = (read: boolean): number => (read ? 1 : 1 - smooth(unit(focus * 2 - 1)));
+  return {
+    pilot: pilot.map(amount),
+    flies: flies.map(amount),
+    pilotRoom: pilot.map(room),
+    fliesRoom: flies.map(room),
+  };
 }
 
 function setup(params: Params): Setup {
@@ -508,8 +616,8 @@ function setup(params: Params): Setup {
 
   const columns = db.pilots.length;
   const rows = db.flights.length;
-  const pilotAt = places(columns, clamp(finite(params.order, 0), 0, ORDER_MAX));
-  const flightAt = places(rows, clamp(finite(params.order, 0), 0, ORDER_MAX));
+  const pilotAt = places(columns, orderOf(params.order));
+  const flightAt = places(rows, orderOf(params.order));
   // A slot that is not in the data now points at nothing.
   const pilotSlots = db.pilots.map((pilot) => PILOT_SLOTS.indexOf(pilot));
   const flightSlots = db.flights.map((flight) => FLIGHT_SLOTS.indexOf(flight));
@@ -558,9 +666,30 @@ function setup(params: Params): Setup {
   const focus = lean ? smooth(Math.max(tiltOf(params.pitch), sift)) : 0;
   const shown = shownAttributes(recipe, focus);
 
+  const stackStep = lean ? 4.9 : LINE_STEP;
+  // The tallest post that this data can have. The large example has no posts.
+  const tallest =
+    heights.kind === "none" || large
+      ? 0
+      : HEIGHT_PER_ID * Math.max(...db.pilots.map((pilot) => pilot.id));
+  // The last line of the text of a pilot, below the front edge of the grid.
+  const stackDepth =
+    STACK_TOP + shown.pilotRoom.slice(0, -1).reduce((sum, part) => sum + part, 0) * stackStep;
+
   return {
     params,
-    pose: cameraPose(params.yaw, params.pitch, lean),
+    pose: fittedPose(
+      params.yaw,
+      params.pitch,
+      lean,
+      large ? LARGE_AREA.width : columns,
+      large ? LARGE_AREA.depth : rows,
+      {
+        below: stackDepth,
+        above: lean ? TITLE_ABOVE_LEAN : TITLE_ABOVE,
+        posts: tallest,
+      },
+    ),
     tilt: tiltOf(params.pitch),
     style: POST_STYLES[whole(params.look, 0, POST_STYLES.length - 1)] ?? { width: 0.15, cap: 0 },
     db,
@@ -587,10 +716,23 @@ function setup(params: Params): Setup {
     lean,
     shownPilot: shown.pilot,
     shownFlies: shown.flies,
-    stackStep: lean ? 4.9 : LINE_STEP,
+    roomPilot: shown.pilotRoom,
+    roomFlies: shown.fliesRoom,
+    stackStep,
     fliesStep: lean ? 9.6 : 7.5,
   };
 }
+
+/**
+ * The order that the picture shows: the nearest whole order. Between two
+ * orders the rows lie on each other, and that picture cannot be read.
+ */
+export function orderOf(value: number): number {
+  return Math.round(clamp(finite(value, 0), 0, ORDER_MAX));
+}
+
+/** The area of the large example on the ground. It is the area of the small example without changes. */
+const LARGE_AREA = { width: 5, depth: 6 } as const;
 
 /** The largest value of `order`. Each whole number up to it is one fixed order of the rows. */
 export const ORDER_MAX = 3;
@@ -634,14 +776,74 @@ function post(s: Setup, x: number, y: number, height: number, tone: Tone, fade: 
     },
   ];
   if (cap > 0) {
+    // The plate is the top end of the post. A post that is lower than a plate is all plate.
+    const thick = Math.min(CAP_HEIGHT, height);
     boxes.push({
-      center: [x, y, height - CAP_HEIGHT / 2],
-      size: [cap, cap, Math.min(CAP_HEIGHT, height)],
+      center: [x, y, height - thick / 2],
+      size: [cap, cap, thick],
       tone,
       fade,
     });
   }
   return boxes;
+}
+
+/**
+ * The posts of a cell that stand now. A cell that fails the test loses them.
+ * `pale` is the fade of the posts.
+ */
+function cellPosts(s: Setup, cell: Cell, pale: number): Box[] {
+  if (s.posts <= 0) {
+    return [];
+  }
+  const up = cell.rise * (1 - cell.miss);
+  const midY = cell.y + 0.5;
+  if (s.heights.kind === "constant") {
+    // One post for the attribute that is compared with the constant.
+    const value = s.heights.side === "pilot" ? cell.pilot.base : cell.flight.day;
+    return post(s, cell.x + 0.5, midY, levelOf(s.heights, value) * up, s.heights.side, pale);
+  }
+  return [
+    ...post(s, cell.x + PILOT_POST[0], midY, cell.pilot.id * HEIGHT_PER_ID * up, "pilot", pale),
+    ...post(s, cell.x + FLIES_POST[0], midY, cell.flight.id * HEIGHT_PER_ID * up, "flies", pale),
+  ];
+}
+
+/** How far the pale posts of the pilots without a row in flies are back. */
+function ghostRise(s: Setup): number {
+  return s.comparesIds ? unit(s.params.spot) * smooth(s.posts) : 0;
+}
+
+/** The pale posts of a cell of a pilot without a row in flies. They come back to show the height that no row of flies has. */
+function ghostPosts(s: Setup, cell: Cell): Box[] {
+  const up = ghostRise(s);
+  if (up <= 0.003 || !s.missing.includes(cell.i)) {
+    return [];
+  }
+  const midY = cell.y + 0.5;
+  return [
+    ...post(s, cell.x + PILOT_POST[0], midY, cell.pilot.id * HEIGHT_PER_ID * up, "pilot", GHOST),
+    ...post(s, cell.x + FLIES_POST[0], midY, cell.flight.id * HEIGHT_PER_ID * up, "flies", GHOST),
+  ];
+}
+
+/** The outline of a box in the picture. */
+function outlineOf(pose: OrbitPose, box: Box): Place[] {
+  const corners: Place[] = [];
+  for (const dx of [-0.5, 0.5]) {
+    for (const dy of [-0.5, 0.5]) {
+      for (const dz of [-0.5, 0.5]) {
+        corners.push(
+          placeOf(pose, [
+            box.center[0] + dx * box.size[0],
+            box.center[1] + dy * box.size[1],
+            box.center[2] + dz * box.size[2],
+          ]),
+        );
+      }
+    }
+  }
+  return hull(corners);
 }
 
 function gridBoxes(s: Setup): Box[] {
@@ -694,35 +896,25 @@ function gridBoxes(s: Setup): Box[] {
       );
     }
 
-    // The two posts. A cell that fails the test loses them.
+    // The posts. A cell that fails the test loses them.
     if (posts > 0) {
-      const up = cell.rise * (1 - cell.miss);
       const aside = s.lean ? 0.86 : 0.7;
       const pale = Math.max(somePick && !cell.picked ? aside : 0, cell.passes ? 0.7 * spot : 0);
-      if (heights.kind === "constant") {
-        // One post for the attribute that is compared with the constant.
-        const value = heights.side === "pilot" ? cell.pilot.base : cell.flight.day;
-        boxes.push(...post(s, midX, midY, levelOf(heights, value) * up, heights.side, pale));
-      } else {
-        const pilotTop = cell.pilot.id * HEIGHT_PER_ID * up;
-        const fliesTop = cell.flight.id * HEIGHT_PER_ID * up;
-        const px = cell.x + PILOT_POST[0];
-        const fx = cell.x + FLIES_POST[0];
-        boxes.push(...post(s, px, midY, pilotTop, "pilot", pale));
-        boxes.push(...post(s, fx, midY, fliesTop, "flies", pale));
+      boxes.push(...cellPosts(s, cell, pale));
 
-        // A bar joins two posts that are level.
-        const level = s.comparesIds ? cell.hit * cell.rise * (1 - spot) : 0;
-        if (level > 0.01 && cell.pilot.id === cell.flight.id) {
-          boxes.push({
-            center: [midX, midY, pilotTop + 0.035],
-            size: [fx - px + head + 0.16, Math.min(head, 0.12), 0.07],
-            tone: "test",
-            fade: 1 - level,
-          });
-        }
+      // A bar joins two posts that are level.
+      const level = s.comparesIds ? cell.hit * cell.rise * (1 - spot) : 0;
+      if (heights.kind !== "constant" && level > 0.01 && cell.pilot.id === cell.flight.id) {
+        const top = cell.pilot.id * HEIGHT_PER_ID * cell.rise * (1 - cell.miss);
+        boxes.push({
+          center: [midX, midY, top + 0.035],
+          size: [FLIES_POST[0] - PILOT_POST[0] + head + 0.16, Math.min(head, 0.12), 0.07],
+          tone: "test",
+          fade: 1 - level,
+        });
       }
     }
+    boxes.push(...ghostPosts(s, cell));
 
     // The mark of the person on a cell that the person expects in the result.
     if (cell.marked) {
@@ -759,18 +951,8 @@ function gridBoxes(s: Setup): Box[] {
       if (pilot === undefined || x === undefined) {
         continue;
       }
-      // The posts come back only as far as the posts are up.
-      const up = spot * smooth(posts);
-      const height = pilot.id * HEIGHT_PER_ID * up;
-      if (up > 0.003) {
-        s.db.flights.forEach((flight, j) => {
-          const y = (s.flightAt[j] ?? j) + 0.5;
-          boxes.push(...post(s, x + PILOT_POST[0], y, height, "pilot", GHOST));
-          boxes.push(
-            ...post(s, x + FLIES_POST[0], y, flight.id * HEIGHT_PER_ID * up, "flies", GHOST),
-          );
-        });
-      }
+      // The line is as high as the pale posts of this pilot.
+      const height = pilot.id * HEIGHT_PER_ID * ghostRise(s);
       boxes.push({
         center: [x + 0.5, mix(0.15, s.rows / 2, spot), height],
         size: [0.05, (s.rows - 0.3) * spot, 0.05],
@@ -795,8 +977,7 @@ function gridBoxes(s: Setup): Box[] {
 
 /** The large example: one area for all cells, and one small mark for each kept cell. */
 function largeBoxes(s: Setup): Box[] {
-  const width = 5;
-  const depth = 6;
+  const { width, depth } = LARGE_AREA;
   const fill = unit(s.params.fill);
   const sift = smooth(s.params.sift);
   const boxes: Box[] = [
@@ -811,7 +992,7 @@ function largeBoxes(s: Setup): Box[] {
   if (sift <= 0) {
     return boxes;
   }
-  const order = clamp(finite(s.params.order, 0), 0, ORDER_MAX);
+  const order = orderOf(s.params.order);
   const pilotAt = places(LARGE.pilots, order);
   const flightAt = places(LARGE.flights, order);
   const perUnit = LARGE.pilots / width;
@@ -848,12 +1029,12 @@ function label(
 
 /** The line of the attribute k in the stack of a pilot. A hidden attribute takes no line. */
 function pilotRow(s: Setup, k: number): number {
-  return s.shownPilot.slice(0, k).reduce((sum, shown) => sum + shown, 0);
+  return s.roomPilot.slice(0, k).reduce((sum, room) => sum + room, 0);
 }
 
 /** Where the text of the attribute k of flies ends, from the left edge of the grid. A hidden attribute takes no room. */
 function fliesColumn(s: Setup, k: number): number {
-  const after = s.shownFlies.slice(k + 1).reduce((sum, shown) => sum + shown, 0);
+  const after = s.roomFlies.slice(k + 1).reduce((sum, room) => sum + room, 0);
   return (FLIES_COLUMNS[2] ?? 0) - after * s.fliesStep;
 }
 
@@ -909,11 +1090,14 @@ function axisLabels(s: Setup): Label[] {
   const labels: Label[] = [];
   const axes = unit(s.params.axes);
   const spot = unit(s.params.spot);
+  // The large example has its own area, and only the ids.
+  const width = s.large ? LARGE_AREA.width : s.columns;
+  const depth = s.large ? LARGE_AREA.depth : s.rows;
   const corner = placeOf(s.pose, [0, 0, 0]);
-  const far = placeOf(s.pose, [0, s.rows, 0]);
-  const front = placeOf(s.pose, [s.columns / 2, 0, 0]);
-  const pilotNames = ["id", "name", "base", "hours"] as const;
-  const fliesNames = ["id", "code", "day"] as const;
+  const far = placeOf(s.pose, [0, depth, 0]);
+  const front = placeOf(s.pose, [width / 2, 0, 0]);
+  const pilotNames = s.large ? (["id"] as const) : (["id", "name", "base", "hours"] as const);
+  const fliesNames = s.large ? (["id"] as const) : (["id", "code", "day"] as const);
   // The tuples of pilot go to their axis first, then the tuples of flies.
   const pilotAxes = unit(axes * 2);
   const fliesAxes = unit(axes * 2 - 1);
@@ -938,7 +1122,7 @@ function axisLabels(s: Setup): Label[] {
       "flies",
       between(
         [FLIES_TABLE.columns[2], FLIES_TABLE.top - 10.5],
-        shifted(far, -2.5, s.lean ? -9 : -7.6),
+        shifted(far, -2.5, s.lean ? -TITLE_ABOVE_LEAN : -TITLE_ABOVE),
         fliesWhole,
       ),
       "flies",
@@ -991,7 +1175,7 @@ function axisLabels(s: Setup): Label[] {
       ),
       label(
         "large.flights",
-        shifted(placeOf(s.pose, [0, s.rows / 2, 0]), -2.5, 0),
+        shifted(placeOf(s.pose, [0, depth / 2, 0]), -2.5, 0),
         `${grouped(LARGE.flights)} flights`,
         "flies",
         "value",
@@ -1052,7 +1236,8 @@ function sideLabels(s: Setup, counts: Counts, guess: number | null): Label[] {
         strength: 1 - tableIn,
       }),
     );
-    if (guess !== null) {
+    // The answer is about the small example.
+    if (guess !== null && !s.large) {
       labels.push(
         label("guess", [left, -35.6], `your answer: ${grouped(guess)}`, "muted", "note", {
           anchor: "start",
@@ -1064,10 +1249,13 @@ function sideLabels(s: Setup, counts: Counts, guess: number | null): Label[] {
 
   if (s.large) {
     labels.push(
+      label("large.note", [left, -30], "The large example has only ids.", "muted", "note", {
+        anchor: "start",
+      }),
       label(
-        "large.note",
-        [left, -30],
-        "The large example has only ids: the condition is pilot.id = flies.id.",
+        "large.condition",
+        [left, -25.6],
+        "The condition is pilot.id = flies.id.",
         "muted",
         "note",
         { anchor: "start" },
@@ -1122,7 +1310,7 @@ function sideLabels(s: Setup, counts: Counts, guess: number | null): Label[] {
           ? ({
               left: heights.side === "pilot" ? pilot.base : flight.day,
               leftTone: heights.side,
-              right: `"${heights.constant}"`,
+              right: `“${heights.constant}”`,
               rightTone: "test",
             } as const)
           : ({
@@ -1153,50 +1341,40 @@ function sideLabels(s: Setup, counts: Counts, guess: number | null): Label[] {
   const key = posts * s.tilt * (1 - tableIn);
   if (key > 0.01 && heights.kind === "ids") {
     labels.push(
-      label(
-        "key.pilot",
-        [left, 37],
-        `${s.lean ? "yellow" : "amber"} height = pilot.id`,
-        "pilot",
-        "note",
-        {
-          anchor: "start",
-          strength: key,
-        },
-      ),
-      label("key.flies", [left, 41.4], "blue height = flies.id", "flies", "note", {
+      label("key.pilot", [left, 37], "height = pilot.id", "pilot", "note", {
+        anchor: "start",
+        strength: key,
+      }),
+      label("key.flies", [left, 41.4], "height = flies.id", "flies", "note", {
         anchor: "start",
         strength: key,
       }),
     );
   }
   if (key > 0.01 && heights.kind === "constant") {
-    const color = heights.side === "pilot" ? (s.lean ? "yellow" : "amber") : "blue";
     labels.push(
-      label(
-        "key.value",
-        [left, 37],
-        `${color} height = ${heights.attribute}`,
-        heights.side,
-        "note",
-        {
-          anchor: "start",
-          strength: key,
-        },
-      ),
-      label("key.level", [left, 41.4], `pink lines = "${heights.constant}"`, "test", "note", {
+      label("key.value", [left, 37], `height = ${heights.attribute}`, heights.side, "note", {
+        anchor: "start",
+        strength: key,
+      }),
+      label("key.level", [left, 41.4], `lines = “${heights.constant}”`, "test", "note", {
         anchor: "start",
         strength: key,
       }),
     );
   }
   // The person wants posts, but the condition has more than one comparison.
-  const refused = heights.kind === "none" && !s.large ? unit(s.params.posts) * s.tilt : 0;
-  if (refused > 0.01) {
+  // The note is there in each view: from above, too, the control then changes nothing.
+  const wanted = s.large ? 0 : unit(s.params.posts) * (1 - tableIn);
+  if (wanted > 0.01 && heights.kind === "none") {
     labels.push(
-      label("key.none", [left, 41.4], "The height can show one comparison only.", "muted", "note", {
+      label("key.none", [left, 37], "The height can show", "muted", "note", {
         anchor: "start",
-        strength: refused * (1 - tableIn),
+        strength: wanted,
+      }),
+      label("key.none.2", [left, 41.4], "one comparison only.", "muted", "note", {
+        anchor: "start",
+        strength: wanted,
       }),
     );
   }
@@ -1205,6 +1383,10 @@ function sideLabels(s: Setup, counts: Counts, guess: number | null): Label[] {
 
 /** The numbers at the tops of posts: for the cell that is pointed at, and for a pilot without a row in flies. */
 function postLabels(s: Setup): Label[] {
+  // The large example has no posts.
+  if (s.large) {
+    return [];
+  }
   const labels: Label[] = [];
   const { posts, heights } = s;
   const spot = unit(s.params.spot);
@@ -1215,7 +1397,7 @@ function postLabels(s: Setup): Label[] {
       label(
         "level",
         shifted(placeOf(s.pose, [s.columns, 0, z]), 1.5, 0),
-        `"${heights.constant}"`,
+        `“${heights.constant}”`,
         "test",
         "value",
         { anchor: "start", strength: posts * s.tilt, strong: true },
@@ -1325,7 +1507,7 @@ function resultLabels(s: Setup): Label[] {
     result.attributes.forEach((name, k) => {
       const column = RESULT_COLUMNS[name] ?? 0;
       // The values start as a short row at the cell, so that they do not lie on each other.
-      const start = shifted(from, (column - (RESULT_COLUMNS["pilot.id"] ?? 0)) * 0.3, 0);
+      const start = shifted(from, (column - (RESULT_COLUMNS["pilot.id"] ?? 0)) * 0.7, 0);
       labels.push(
         label(
           `result.${i}.${j}.${name}`,
@@ -1383,6 +1565,9 @@ function clickAreas(s: Setup): Area[] {
         placeOf(s.pose, [cell.x + 1, cell.y + 1, 0]),
         placeOf(s.pose, [cell.x, cell.y + 1, 0]),
       ],
+      raised: [...cellPosts(s, cell, 0), ...ghostPosts(s, cell)].map((box) =>
+        outlineOf(s.pose, box),
+      ),
       label: s.quiz > 0 ? `Mark the cell: ${name}` : `Cell: ${name}`,
       pressed: s.quiz > 0 ? cell.marked : open,
       tabStop: false,
@@ -1394,6 +1579,7 @@ function clickAreas(s: Setup): Area[] {
       key: `pilot.${pilot.id}`,
       // The text of a pilot has its middle at its place.
       corners: around(pilotPlaces(s, i), { left: 4.4, right: 4.4, up: 2.4, down: 2.4 }),
+      raised: [],
       label: `Pilot: ${pilot.name}`,
       pressed: s.pickP === i,
       tabStop: true,
@@ -1405,6 +1591,7 @@ function clickAreas(s: Setup): Area[] {
       key: `flies.${flight.code}.${flight.day}`,
       // The text of a row of flies ends at its place.
       corners: around(flightPlaces(s, j), { left: 4.5, right: 1.5, up: 2.2, down: 2.2 }),
+      raised: [],
       label: `Flight: ${flight.code} on ${flight.day}`,
       pressed: s.pickF === j,
       tabStop: true,

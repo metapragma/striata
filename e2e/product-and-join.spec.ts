@@ -349,6 +349,32 @@ async function tabTo(page: Page, label: string): Promise<void> {
 
 // ---- The pointer -----------------------------------------------------------
 
+/**
+ * A click on an area of the picture, at a place where the person sees the
+ * area. The middle of an area can be behind the post of a nearer cell, so the
+ * search goes over the whole area.
+ */
+async function press(page: Page, target: Locator): Promise<void> {
+  const place = await target.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const STEPS = 24;
+    for (let row = 1; row < STEPS; row += 1) {
+      for (let column = 1; column < STEPS; column += 1) {
+        const x = box.left + (box.width * column) / STEPS;
+        const y = box.bottom - (box.height * row) / STEPS;
+        if (document.elementFromPoint(x, y) === element) {
+          return { x, y };
+        }
+      }
+    }
+    return null;
+  });
+  if (place === null) {
+    throw new Error("No place of the area is on top of the picture.");
+  }
+  await page.mouse.click(place.x, place.y);
+}
+
 /** A place in the right part of the picture that is outside the click areas. */
 async function freePlace(page: Page): Promise<{ x: number; y: number }> {
   const box = await page.getByTestId("stage").boundingBox();
@@ -437,7 +463,7 @@ test("a click on a cell shows its seven values, and the person gives control bac
 
   const cell = area(page, "Cell: Chen with LM7 on Mon");
   await expect(cell).toHaveAttribute("aria-pressed", "false");
-  await cell.click();
+  await press(page, cell);
   await expect(cell).toHaveAttribute("aria-pressed", "true");
   await expect(state).toHaveText(PERSON_CONTROLS);
   await expect
@@ -455,7 +481,7 @@ test("a click on a cell shows its seven values, and the person gives control bac
   // The cell of the last pilot and the last row of flies. Its place in the
   // table pilot is not its place in the table flies, and both parts of the card change.
   const other = area(page, "Cell: Eli with KV4 on Fri");
-  await other.click();
+  await press(page, other);
   await expect(other).toHaveAttribute("aria-pressed", "true");
   await expect(area(page, "Cell: Dara with LM7 on Mon")).toHaveAttribute("aria-pressed", "false");
   await expect.poll(() => cardValues(page)).toEqual(cellValues("Eli", "KV4", "Fri"));
@@ -656,19 +682,19 @@ test("a click on a cell during the question marks it, and the marks are the answ
   await expect(second).toHaveAttribute("aria-pressed", "false");
   expect(await markedCells(page)).toEqual([]);
 
-  await first.click();
+  await press(page, first);
   await expect(first).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => shownMatching(page, ANSWER)).toEqual(["your answer: 1"]);
   expect(await markedCells(page)).toEqual(["Ada with OS1 on Mon"]);
   await expect(state).toHaveText(STEPS_CONTROL);
 
-  await second.click();
+  await press(page, second);
   await expect(second).toHaveAttribute("aria-pressed", "true");
   await expect(first).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => shownMatching(page, ANSWER)).toEqual(["your answer: 2"]);
   expect(await markedCells(page)).toEqual(["Ada with OS1 on Mon", "Eli with KV4 on Fri"]);
 
-  await third.click();
+  await press(page, third);
   await expect(third).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => shownMatching(page, ANSWER)).toEqual(["your answer: 3"]);
   expect(await markedCells(page)).toEqual([
@@ -678,12 +704,12 @@ test("a click on a cell during the question marks it, and the marks are the answ
   ]);
 
   // A second click takes the mark away. The other marks stay.
-  await first.click();
+  await press(page, first);
   await expect(first).toHaveAttribute("aria-pressed", "false");
   await expect(second).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => shownMatching(page, ANSWER)).toEqual(["your answer: 2"]);
   expect(await markedCells(page)).toEqual(["Dara with OS2 on Fri", "Eli with KV4 on Fri"]);
-  await third.click();
+  await press(page, third);
   await expect(third).toHaveAttribute("aria-pressed", "false");
   await expect.poll(() => shownMatching(page, ANSWER)).toEqual(["your answer: 1"]);
   expect(await markedCells(page)).toEqual(["Eli with KV4 on Fri"]);
@@ -700,8 +726,8 @@ for (const typed of [30, 1, 0]) {
     const errors = collectErrors(page);
     await openQuestion(page, "predict-cut");
     const ask = page.getByTestId("ask");
-    await markArea(page, "Ada with OS1 on Mon").click();
-    await markArea(page, "Chen with LM7 on Mon").click();
+    await press(page, markArea(page, "Ada with OS1 on Mon"));
+    await press(page, markArea(page, "Chen with LM7 on Mon"));
     await expect.poll(() => shownMatching(page, ANSWER)).toEqual(["your answer: 2"]);
 
     await ask.getByRole("spinbutton").fill(String(typed));
@@ -719,7 +745,10 @@ test("a drag on the picture of step two-values turns the camera", async ({ page 
   const errors = collectErrors(page);
   await openLastMoment(page, "two-values");
   const state = controlState(page);
-  const turn = panel(page).getByRole("slider", { name: "Turn (degrees)", exact: true });
+  const turn = panel(page).getByRole("slider", {
+    name: "Turn of the tilted view (degrees)",
+    exact: true,
+  });
   const tilt = panel(page).getByRole("slider", { name: "Tilt (degrees)", exact: true });
   await expect(state).toHaveText(STEPS_CONTROL);
   const turnBefore = await turn.inputValue();
@@ -877,7 +906,7 @@ test("step any-condition asks how many cells base = Oslo keeps", async ({ page }
   const ask = page.getByTestId("ask");
   await expect(ask).toBeVisible();
   await expect(
-    ask.getByRole("spinbutton", { name: 'How many cells does base = "Oslo" keep?', exact: true }),
+    ask.getByRole("spinbutton", { name: "How many cells does base = “Oslo” keep?", exact: true }),
   ).toBeVisible();
   await expect(ask.getByRole("button", { name: "Check", exact: true })).toBeVisible();
   await expect(ask.getByRole("button", { name: "Show me", exact: true })).toBeVisible();
@@ -895,7 +924,7 @@ test("the question of step any-condition takes marks and a typed answer", async 
   // During a question, a click on a cell marks it.
   const cell = markArea(page, "Dara with OS2 on Fri");
   await expect(cell).toHaveAttribute("aria-pressed", "false");
-  await cell.click();
+  await press(page, cell);
   await expect(cell).toHaveAttribute("aria-pressed", "true");
   expect(await markedCells(page)).toEqual(["Dara with OS2 on Fri"]);
   await expect.poll(() => shownMatching(page, ANSWER)).toEqual(["your answer: 1"]);
@@ -917,8 +946,8 @@ async function setCondition(
   parts: { readonly idMatch: boolean; readonly baseOslo: boolean; readonly dayFri: boolean },
 ): Promise<void> {
   await toggle(page, "pilot.id = flies.id").setChecked(parts.idMatch);
-  await toggle(page, 'base = "Oslo"').setChecked(parts.baseOslo);
-  await toggle(page, 'day = "Fri"').setChecked(parts.dayFri);
+  await toggle(page, "base = “Oslo”").setChecked(parts.baseOslo);
+  await toggle(page, "day = “Fri”").setChecked(parts.dayFri);
 }
 
 test("base = Oslo or day = Fri keeps 21 of the 30 cells", async ({ page }) => {
@@ -994,7 +1023,7 @@ test("the card stays on its cell when the person changes the data", async ({ pag
   const errors = collectErrors(page);
   await openLastMoment(page, "product");
   const cell = area(page, "Cell: Dara with OS1 on Fri");
-  await cell.click();
+  await press(page, cell);
   await expect(cell).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => cardValues(page)).toEqual(cellValues("Dara", "OS1", "Fri"));
 
@@ -1097,15 +1126,15 @@ test("each question shows only its own answer, and a later step shows none", asy
   await expectWentOn(page);
   await expect.poll(() => shownMatching(page, ANSWER)).toEqual(["your answer: 7"]);
 
-  // The scene goes on to the next condition: the answer was for base = "Oslo", so it leaves the picture.
+  // The scene goes on to the next condition: the answer was for base = “Oslo”, so it leaves the picture.
   const last = stepOf("any-condition");
   const caption = page.getByTestId("caption");
   let found = false;
   for (let t = Math.ceil(await sceneTime(page)); t < last.end && !found; t += 1) {
     await seek(page, t);
-    found = /^day = "Fri" keeps/.test((await caption.textContent()) ?? "");
+    found = /^day = “Fri” keeps/.test((await caption.textContent()) ?? "");
   }
-  expect(found, 'a moment with the caption about day = "Fri"').toBe(true);
+  expect(found, "a moment with the caption about day = “Fri”").toBe(true);
   expect(await shownMatching(page, ANSWER)).toEqual([]);
 
   // Back at the end of the first question: the answer to the second question is not shown there.
@@ -1174,7 +1203,10 @@ test("a button that goes up outside the picture ends the drag", async ({ page })
   const errors = collectErrors(page);
   await openLastMoment(page, "two-values");
   const state = controlState(page);
-  const turn = panel(page).getByRole("slider", { name: "Turn (degrees)", exact: true });
+  const turn = panel(page).getByRole("slider", {
+    name: "Turn of the tilted view (degrees)",
+    exact: true,
+  });
   const tilt = panel(page).getByRole("slider", { name: "Tilt (degrees)", exact: true });
   const turnBefore = await turn.inputValue();
   const tiltBefore = await tilt.inputValue();
@@ -1208,5 +1240,279 @@ test("a button that goes up outside the picture ends the drag", async ({ page })
   await page.mouse.up();
   await expect(state).toHaveText(PERSON_CONTROLS);
   await expect(turn).not.toHaveValue(turnBefore);
+  expect(errors).toEqual([]);
+});
+
+// ---- The answer buttons -------------------------------------------------------
+
+test("Show me drops the marks that the person set before", async ({ page }) => {
+  const errors = collectErrors(page);
+  const step = await openQuestion(page, "predict-cut");
+  const ask = page.getByTestId("ask");
+  const question = await sceneTime(page);
+  await press(page, markArea(page, "Ada with OS1 on Mon"));
+  await press(page, markArea(page, "Chen with LM7 on Mon"));
+  await expect.poll(() => shownMatching(page, ANSWER)).toEqual(["your answer: 2"]);
+
+  // "Show me" is no answer. The marks were a part of an answer, so they go.
+  await ask.getByRole("button", { name: "Show me", exact: true }).click();
+  await expectWentOn(page);
+  await expect.poll(() => shownMatching(page, ANSWER)).toEqual([]);
+  await expect(controlState(page)).toHaveText(STEPS_CONTROL);
+  await seek(page, step.end - 0.5);
+  await expect(page.getByTestId("caption")).toHaveText(/^6 stay/);
+  expect(await shownMatching(page, ANSWER)).toEqual([]);
+
+  // Back at the question, no cell has a mark.
+  await seek(page, question);
+  await expect(ask).toBeVisible();
+  expect(await markedCells(page)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("Check with an empty field drops the number from before, and the marks are the answer", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await openQuestion(page, "predict-cut");
+  const ask = page.getByTestId("ask");
+  const field = ask.getByRole("spinbutton");
+  const question = await sceneTime(page);
+  await field.fill("12");
+  await ask.getByRole("button", { name: "Check", exact: true }).click();
+  await expectWentOn(page);
+  await expect.poll(() => shownMatching(page, ANSWER)).toEqual(["your answer: 12"]);
+
+  // The person goes back, removes the number and marks one cell.
+  await seek(page, question);
+  await expect(field).toHaveValue("12");
+  await field.fill("");
+  await press(page, markArea(page, "Ada with OS1 on Mon"));
+  await ask.getByRole("button", { name: "Check", exact: true }).click();
+  await expectWentOn(page);
+  await expect.poll(() => shownMatching(page, ANSWER)).toEqual(["your answer: 1"]);
+
+  // The person goes back again, removes the mark too, and checks with nothing.
+  await seek(page, question);
+  await expect(field).toHaveValue("");
+  await press(page, markArea(page, "Ada with OS1 on Mon"));
+  expect(await markedCells(page)).toEqual([]);
+  await ask.getByRole("button", { name: "Check", exact: true }).click();
+  await expectWentOn(page);
+  await expect.poll(() => shownMatching(page, ANSWER)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+// ---- The values of a link -----------------------------------------------------
+
+test("a link with values of the person keeps them when the page opens where the person stopped", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  // The person stops in the free part at the end of the scene and leaves the page.
+  const step = await openStep(page, "any-condition");
+  const stopped = Math.floor(step.end) - 1;
+  await seek(page, stopped);
+  const test1 = panel(page).getByRole("slider", { name: "Test of the condition", exact: true });
+  await expect(test1).toBeVisible();
+
+  // A link without a moment, with a value for a control of that part.
+  await page.goto(`/?${new URLSearchParams({ scene: SCENE, "set.sift": "0.4" })}`);
+  await settle(page);
+  await expect(scrubber(page)).toHaveValue(String(stopped));
+  await expect(test1).toHaveValue("0.4");
+  await expect(controlState(page)).toHaveText(PERSON_CONTROLS);
+  // The link with the moment gives the same page.
+  const withoutMoment = await stamp(page);
+  await page.goto(
+    `/?${new URLSearchParams({ scene: SCENE, t: String(stopped), "set.sift": "0.4" })}`,
+  );
+  await settle(page);
+  expect(await stamp(page)).toBe(withoutMoment);
+  expect(errors).toEqual([]);
+});
+
+// ---- The camera and the posts -------------------------------------------------
+
+test("a drag that starts while the camera of the step moves starts from the picture of that moment", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  // The camera of this step goes from the view from above to the tilted view.
+  await openStep(page, "two-values");
+  const tilt = panel(page).getByRole("slider", { name: "Tilt (degrees)", exact: true });
+  const above = Number(await tilt.inputValue());
+  const from = await freePlace(page);
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  // The person holds the button and does not move. The camera of the step tilts.
+  await expect.poll(async () => Number(await tilt.inputValue())).toBeLessThan(above - 15);
+  // A move to the side starts the drag. It changes the turn only.
+  await page.mouse.move(from.x + 3, from.y);
+  await page.mouse.move(from.x + 8, from.y);
+  await page.mouse.up();
+  await expect(controlState(page)).toHaveText(PERSON_CONTROLS);
+  // The tilt is the tilt of the moment of the move, not the tilt of the moment of the press.
+  expect(Number(await tilt.inputValue())).toBeLessThan(above - 10);
+  expect(errors).toEqual([]);
+});
+
+/** The highest place of the 3D canvas that is not background, in page pixels. */
+async function highestDrawnPlace(page: Page): Promise<{ x: number; y: number }> {
+  const canvas = page.getByTestId("stage").locator("canvas");
+  const box = await canvas.boundingBox();
+  if (box === null) {
+    throw new Error("The page has no picture.");
+  }
+  const picture = (await canvasAlone(page)).toString("base64");
+  const found = await page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    const surface = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const context = surface.getContext("2d");
+    if (context === null) {
+      return null;
+    }
+    context.drawImage(bitmap, 0, 0);
+    const { data, width, height } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+    // The frame of the picture has round corners, so the search stays inside it.
+    const EDGE = 8;
+    const background = (EDGE * width + EDGE) * 4;
+    const differs = (index: number): boolean =>
+      Math.abs((data[index] ?? 0) - (data[background] ?? 0)) +
+        Math.abs((data[index + 1] ?? 0) - (data[background + 1] ?? 0)) +
+        Math.abs((data[index + 2] ?? 0) - (data[background + 2] ?? 0)) >
+      60;
+    for (let y = EDGE; y < height - EDGE; y += 1) {
+      for (let x = EDGE; x < width - EDGE; x += 1) {
+        if (differs((y * width + x) * 4)) {
+          return { x: x / width, y: y / height };
+        }
+      }
+    }
+    return null;
+  }, picture);
+  if (found === null) {
+    throw new Error("The canvas shows only background.");
+  }
+  return { x: box.x + found.x * box.width, y: box.y + found.y * box.height };
+}
+
+test("a click on the top of the highest post selects the cell of that post", async ({ page }) => {
+  const errors = collectErrors(page);
+  // The posts are up and the view is tilted. The highest place of the picture
+  // is the top of a post in the last row of flies: no cell is behind it.
+  await openLastMoment(page, "two-values");
+  const last = FLIGHTS.at(-1);
+  if (last === undefined) {
+    throw new Error("The example has no row of flies.");
+  }
+  const inLastRow = new RegExp(`^Cell: \\w+ with ${last.code} on ${last.day}$`);
+  const pressed = page
+    .getByTestId("stage")
+    .locator('button.hit[aria-pressed="true"][aria-label^="Cell: "]');
+  // The cell that the step points at is not in the last row.
+  await expect(pressed).toHaveCount(1);
+  await expect(pressed).not.toHaveAttribute("aria-label", inLastRow);
+  const top = await highestDrawnPlace(page);
+  // A few pixels below the top edge of the post.
+  await page.mouse.click(top.x + 1, top.y + 5);
+  await expect(pressed).toHaveCount(1);
+  await expect(pressed).toHaveAttribute("aria-label", inLastRow);
+  await expect(controlState(page)).toHaveText(PERSON_CONTROLS);
+  expect(errors).toEqual([]);
+});
+
+// ---- The layout ---------------------------------------------------------------
+
+test("the controls keep their place when the words change their length", async ({ page }) => {
+  const errors = collectErrors(page);
+  await openScene(page, SCENE, 0);
+  const tops = new Map<number, number>();
+  for (const step of await readSteps(page)) {
+    // The start, the middle and the end of each step: the caption and the formula change.
+    for (const t of [step.start, (step.start + step.end) / 2, step.end - 0.5]) {
+      await seek(page, t);
+      const box = await panel(page).boundingBox();
+      if (box === null) {
+        throw new Error("The page has no controls.");
+      }
+      tops.set(Math.round(box.y), t);
+    }
+  }
+  // A second click at the same place then hits the same control.
+  expect([...tops.keys()]).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
+test("the picture keeps its size when the page gets a scrollbar", async ({
+  playwright,
+  baseURL,
+}) => {
+  // The usual test browser hides scrollbars. This one shows them, if the system has them.
+  const executablePath = process.env.PW_CHROMIUM_PATH;
+  const browser = await playwright.chromium.launch({
+    ignoreDefaultArgs: ["--hide-scrollbars"],
+    ...(executablePath === undefined ? {} : { executablePath }),
+  });
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 800 },
+      ...(baseURL === undefined ? {} : { baseURL }),
+    });
+    await openScene(page, SCENE, 0);
+    const stage = page.getByTestId("stage");
+    const short = await stage.boundingBox();
+    // The free part at the end has a long list of controls: the page is longer than the window.
+    const end = (await readSteps(page)).at(-1)?.end ?? 0;
+    await seek(page, end - 1);
+    const long = await stage.boundingBox();
+    const scrolls = await page.evaluate(
+      () => document.documentElement.scrollHeight > window.innerHeight,
+    );
+    expect(scrolls, "the page with the long list is longer than the window").toBe(true);
+    expect(long?.width).toBe(short?.width);
+    expect(long?.x).toBe(short?.x);
+  } finally {
+    await browser.close();
+  }
+});
+
+// ---- The controls that a moment offers ------------------------------------------
+
+test("the cells of step any-condition take a mark only when the question is asked", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  const step = await openStep(page, "any-condition");
+  const ask = page.getByTestId("ask");
+  const markAreas = page.getByTestId("stage").getByRole("button", { name: /^Mark the cell: / });
+  // The first moment says that all cells are back. It asks nothing.
+  await expect(ask).toBeHidden();
+  await expect(markAreas).toHaveCount(0);
+
+  await seekQuestion(page, step);
+  await expect(ask).toBeVisible();
+  await expect(markAreas).toHaveCount(PILOTS.length * FLIGHTS.length);
+  expect(errors).toEqual([]);
+});
+
+test("step join offers its two choices only when they change the picture", async ({ page }) => {
+  const errors = collectErrors(page);
+  const step = await openStep(page, "join");
+  const forms = panel(page).getByRole("group", { name: "Write it as", exact: true });
+  const kept = panel(page).getByRole("group", { name: "The result table keeps", exact: true });
+  // The step starts with the definition of the join. No choice can change it.
+  await expect(page.getByTestId("caption")).toContainText("The formula defines it");
+  await expect(forms).toHaveCount(0);
+  await expect(kept).toHaveCount(0);
+  // A cell still answers a click.
+  await expect(area(page, "Cell: Ada with OS1 on Mon")).toHaveCount(1);
+
+  // At the end the result table is there, and both choices change something.
+  await seek(page, step.end - 0.5);
+  await expect(forms).toHaveCount(1);
+  await expect(kept).toHaveCount(1);
   expect(errors).toEqual([]);
 });

@@ -3,8 +3,8 @@
  * The page uses them as CSS custom properties. The 3D scene reads the same
  * properties through `tokens.ts`, so a color has one value in both places.
  *
- * Three looks are here until one is chosen. `data-look` on the root element
- * selects look B or look C. Without it, the page has look A.
+ * Four looks are here until one is chosen. `data-look` on the root element
+ * selects look B, C or D. Without it, the page has look A.
  */
 :root {
   color-scheme: dark;
@@ -39,7 +39,7 @@
   /* Type */
   --font-text: system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-  /* The font of names in the picture. Values in the picture always have the mono font. */
+  /* The font of titles and notes in the picture. Names and values have the mono font. In look D they have this font too. */
   --font-picture: var(--font-text);
   --text-s: 0.875rem;
   --text-m: 1rem;

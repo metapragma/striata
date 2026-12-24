@@ -34,7 +34,7 @@ export function ScenePlayer({ scene, link }: ScenePlayerProps) {
   );
   const playing = usePlayer(store, (player) => player.playing);
   useClock(store);
-  useSavedProgress(scene.id, store, link.t === null && link.stepId === null);
+  useSavedProgress(scene, store, link);
   useOfferedControlsOnly(scene, store);
   useLook(scene, store);
 
@@ -123,7 +123,9 @@ const SAVE_DELAY_MS = 500;
  * changes and when the person leaves. A link that names a moment has priority,
  * so nothing is restored then.
  */
-function useSavedProgress(sceneId: string, store: PlayerStore, restore: boolean): void {
+function useSavedProgress(scene: Scene, store: PlayerStore, link: Link): void {
+  const sceneId = scene.id;
+  const restore = link.t === null && link.stepId === null;
   useEffect(() => {
     const progress = progressStore();
     let current = true;
@@ -146,6 +148,12 @@ function useSavedProgress(sceneId: string, store: PlayerStore, restore: boolean)
           // The person can start to use the player before the saved position arrives.
           if (current && !touched && saved !== null) {
             store.getState().seek(saved.t);
+            // The values of the link were given for the moment that opens. The start
+            // of the scene dropped the values that it does not offer, so they are set again.
+            const values = controlled(scene, link.overrides);
+            if (Object.keys(values).length > 0) {
+              store.getState().takeControls(values);
+            }
           }
         },
         () => undefined,
@@ -170,5 +178,5 @@ function useSavedProgress(sceneId: string, store: PlayerStore, restore: boolean)
       window.removeEventListener("pagehide", flush);
       flush();
     };
-  }, [sceneId, store, restore]);
+  }, [scene, sceneId, store, restore, link]);
 }

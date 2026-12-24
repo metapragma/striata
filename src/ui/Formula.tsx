@@ -61,13 +61,17 @@ export const Formula = memo(function Formula({ tex }: FormulaProps) {
     if (element === null) {
       return;
     }
-    fitToBox(element);
-    if (typeof ResizeObserver === "undefined") {
-      return;
-    }
-    const observer = new ResizeObserver(() => fitToBox(element));
-    observer.observe(element);
-    return () => observer.disconnect();
+    const refit = () => fitToBox(element);
+    refit();
+    // The fonts of the formula can arrive after the first layout. Then the formula has another width,
+    // but the box has the same size, so the observer of the box does not see it.
+    document.fonts?.addEventListener("loadingdone", refit);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(refit);
+    observer?.observe(element);
+    return () => {
+      document.fonts?.removeEventListener("loadingdone", refit);
+      observer?.disconnect();
+    };
   }, [html]);
   return (
     <div

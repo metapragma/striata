@@ -10,7 +10,7 @@ export const symbols = {
   pilot: "sym-1",
   /** The relation flies, its tuples and its attribute names. */
   flies: "sym-2",
-  /** The test: the condition θ, its signs, and the operators σ and ⋈. */
+  /** The test: the condition θ, its signs and its constants, and the operators σ and ⋈. */
   test: "sym-3",
 } as const satisfies Record<string, SymbolToken>;
 

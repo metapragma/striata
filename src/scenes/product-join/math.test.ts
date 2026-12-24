@@ -1,5 +1,7 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
+import { cameraBasis, type OrbitPose } from "../../math/camera";
+import { inConvex } from "../../math/hull";
 import type { Vec3 } from "../../math/vec3";
 import { expectClose, expectCloseVector, isClose } from "../../test/approx";
 import { anyNumber, between, real } from "../../test/arbitraries";
@@ -7,11 +9,13 @@ import {
   type Area,
   type Box,
   cameraPose,
+  fittedPose,
   grouped,
   HEIGHT_PER_ID,
   type Model,
   model,
   ORDER_MAX,
+  orderOf,
   type Params,
   PITCH_RANGE,
   type Place,
@@ -19,6 +23,7 @@ import {
   TILTED_VIEW,
   TOP_VIEW,
   tiltOf,
+  turnShare,
   YAW_RANGE,
 } from "./math";
 import { hasMark, MARK_COLUMNS, MARK_LIMIT, MARK_ROWS, toggleMark } from "./math/order";
@@ -1332,6 +1337,329 @@ describe("areas", () => {
   );
 });
 
+describe("areas of the posts", () => {
+  /** A drawn part of a cell: its square on the ground, or a part that stands on it. */
+  interface Part {
+    readonly center: Vec3;
+    readonly size: Vec3;
+  }
+
+  /**
+   * How near to the camera the line of sight through a place of the picture
+   * enters a part. Null if the line misses the part. `grow` makes the part
+   * larger (or smaller, below 0) on each side.
+   */
+  function entry(pose: OrbitPose, place: Place, part: Part, grow: number): number | null {
+    const { right, up, back } = cameraBasis(pose.yaw, pose.pitch);
+    const x = (place[0] / 100) * pose.height;
+    const y = (-place[1] / 100) * pose.height;
+    // The line of sight is origin + t * back. A greater t is nearer to the camera.
+    let from = Number.NEGATIVE_INFINITY;
+    let to = Number.POSITIVE_INFINITY;
+    for (const axis of [0, 1, 2] as const) {
+      const origin = pose.target[axis] + right[axis] * x + up[axis] * y;
+      const low = part.center[axis] - part.size[axis] / 2 - grow;
+      const high = part.center[axis] + part.size[axis] / 2 + grow;
+      if (low > high) {
+        return null;
+      }
+      if (back[axis] === 0) {
+        if (origin < low || origin > high) {
+          return null;
+        }
+      } else {
+        const a = (low - origin) / back[axis];
+        const b = (high - origin) / back[axis];
+        from = Math.max(from, Math.min(a, b));
+        to = Math.min(to, Math.max(a, b));
+      }
+    }
+    return from <= to ? to : null;
+  }
+
+  /** A box of a post or of the plate on a post. The two halves of the floor are below the ground. */
+  function stands(box: Box): boolean {
+    return (box.tone === "pilot" || box.tone === "flies") && box.center[2] > 0;
+  }
+
+  /**
+   * The cell that the person sees at a place of the picture: the cell of the
+   * nearest part on the line of sight. A part is the square of a cell, a post
+   * or a plate. Null if no cell is there. The cells are at the places of
+   * order = 0.
+   */
+  function cellSeen(m: Model, tables: Tables, place: Place, grow: number): string | null {
+    let best: { key: string; near: number } | null = null;
+    tables.pilots.forEach((pilot, i) => {
+      tables.flies.forEach((row, j) => {
+        const parts: Part[] = [
+          { center: [i + 0.5, j + 0.5, 0], size: [1, 1, 0] },
+          ...m.boxes.filter((box) => stands(box) && inSquare(box, i, j)),
+        ];
+        for (const part of parts) {
+          const near = entry(m.camera, place, part, grow);
+          if (near !== null && (best === null || near > best.near)) {
+            best = { key: `cell.${pilot.id}.${row.code}.${row.day}`, near };
+          }
+        }
+      });
+    });
+    return (best as { key: string } | null)?.key ?? null;
+  }
+
+  /** The area that gets a click at a place: the last area of the list that has the place. */
+  function areaAt(m: Model, place: Place): Area | undefined {
+    return [...m.areas]
+      .reverse()
+      .find(
+        (area) =>
+          inside(area.corners, place) || area.raised.some((outline) => inside(outline, place)),
+      );
+  }
+
+  // A place in the picture: the picture is 16 to 9, and its height is 100.
+  const somewhere: fc.Arbitrary<Place> = fc.tuple(between(-88, 88), between(-50, 50));
+
+  /**
+   * The small example with all cells, at the places of order = 0. The two
+   * tables are at the grid: before that, their text is where the grid will be.
+   */
+  const standing = filled.map((p) => ({ ...p, order: 0, axes: 1 }));
+
+  /** The places to try: random places, and the middle of the top and of the height of each post. */
+  function placesOf(m: Model, random: readonly Place[]): Place[] {
+    const places = [...random];
+    for (const box of m.boxes.filter(stands)) {
+      const [x, y, z] = box.center;
+      places.push(placeOf(m.camera, [x, y, z + box.size[2] / 2]), placeOf(m.camera, [x, y, z]));
+    }
+    return places;
+  }
+
+  test.prop([standing, fc.array(somewhere, { minLength: 20, maxLength: 60 })])(
+    "a click on a cell, on a post or on a plate goes to the cell that the person sees there",
+    (p, random) => {
+      const m = model(p);
+      const tables = tablesOf(p);
+      const wrong: string[] = [];
+      for (const place of placesOf(m, random)) {
+        const seen = cellSeen(m, tables, place, 1e-6);
+        // Near an edge of a part the answer depends on rounding. Such a place says nothing.
+        if (seen !== cellSeen(m, tables, place, -1e-6)) {
+          continue;
+        }
+        const area = areaAt(m, place);
+        // The text of a pilot or of a row of flies is page text on top of the picture.
+        // A click on it goes to the text, also where a post is behind it.
+        if (area !== undefined && !area.key.startsWith("cell.")) {
+          continue;
+        }
+        const clicked = area?.key ?? null;
+        if (clicked !== seen) {
+          wrong.push(
+            `at ${place.map((v) => v.toFixed(2)).join(", ")}: sees ${seen}, clicks ${area?.key}`,
+          );
+        }
+      }
+      expect(wrong).toEqual([]);
+    },
+  );
+
+  test.prop([standing])(
+    "each raised outline belongs to a post or a plate of the cell of its area",
+    (p) => {
+      const m = model(p);
+      const tables = tablesOf(p);
+      let outlines = 0;
+      tables.pilots.forEach((pilot, i) => {
+        tables.flies.forEach((row, j) => {
+          const area = m.areas.find((a) => a.key === `cell.${pilot.id}.${row.code}.${row.day}`);
+          const parts = m.boxes.filter((box) => stands(box) && inSquare(box, i, j));
+          expect(area?.raised.length).toBe(parts.length);
+          outlines += area?.raised.length ?? 0;
+          // The eight corners of each part are inside the outline of the same number, or on it.
+          parts.forEach((part, n) => {
+            const outline = area?.raised[n] ?? [];
+            for (const dx of [-0.5, 0.5]) {
+              for (const dy of [-0.5, 0.5]) {
+                for (const dz of [-0.5, 0.5]) {
+                  const corner = placeOf(m.camera, [
+                    part.center[0] + dx * part.size[0],
+                    part.center[1] + dy * part.size[1],
+                    part.center[2] + dz * part.size[2],
+                  ]);
+                  expect(inConvex(outline, corner, 1e-9)).toBe(true);
+                }
+              }
+            }
+          });
+        });
+      });
+      // No other area has a raised outline.
+      expect(m.areas.reduce((sum, area) => sum + area.raised.length, 0)).toBe(outlines);
+    },
+  );
+
+  test.prop([standing])("without posts, no area has a raised outline", (p) => {
+    const m = model({ ...p, posts: 0 });
+    expect(m.areas.every((area) => area.raised.length === 0)).toBe(true);
+  });
+
+  it("in the tilted view of the steps, the top of the post of Bo and OS1 belongs to that cell, not to the cell behind", () => {
+    const m = model(
+      params({ axes: 1, fill: 1, posts: 1, yaw: TILTED_VIEW.yaw, pitch: TILTED_VIEW.pitch }),
+    );
+    // The pilot post of Bo, id 20, in the row of OS1 on Mon.
+    const top = placeOf(m.camera, [1.34, 0.5, 20 * HEIGHT_PER_ID - 0.01]);
+    expect(areaAt(m, top)?.key).toBe("cell.20.OS1.Mon");
+    // Without posts, the same place is on the ground of a cell behind.
+    const flat = model(
+      params({ axes: 1, fill: 1, posts: 0, yaw: TILTED_VIEW.yaw, pitch: TILTED_VIEW.pitch }),
+    );
+    expect(areaAt(flat, top)?.key).not.toBe("cell.20.OS1.Mon");
+  });
+});
+
+describe("the order of the rows", () => {
+  test.prop([anyNumber()])(
+    "orderOf is a whole number from 0 to ORDER_MAX for any number",
+    (value) => {
+      const order = orderOf(value);
+      expect(Number.isInteger(order)).toBe(true);
+      expect(order).toBeGreaterThanOrEqual(0);
+      expect(order).toBeLessThanOrEqual(ORDER_MAX);
+    },
+  );
+
+  it("orderOf keeps a whole order and takes the nearest order for a value between two", () => {
+    for (let order = 0; order <= ORDER_MAX; order += 1) {
+      expect(orderOf(order)).toBe(order);
+      expect(orderOf(order + 0.2)).toBe(order);
+      expect(orderOf(order - 0.2)).toBe(order);
+    }
+  });
+
+  test.prop([sane, between(0, ORDER_MAX)])(
+    "a value between two orders gives the picture of a whole order: no rows that lie on each other",
+    (p, order) => {
+      const between2 = model({ ...p, order });
+      const whole = model({ ...p, order: orderOf(order) });
+      expect(between2.boxes).toEqual(whole.boxes);
+      expect(between2.labels).toEqual(whole.labels);
+      expect(between2.areas).toEqual(whole.areas);
+    },
+  );
+
+  test.prop([filled, between(0, ORDER_MAX)])(
+    "for each value of the order, the cells are on a grid: each cell has its own square",
+    (base, order) => {
+      const m = model({ ...base, order, quiz: 0, pickP: -1, pickF: -1 });
+      const corners = pickAreas(m).map((area) => {
+        const [x, y] = area.corners[0] ?? [Number.NaN, Number.NaN];
+        return `${x.toFixed(6)} ${y.toFixed(6)}`;
+      });
+      expect(new Set(corners).size).toBe(corners.length);
+    },
+  );
+});
+
+describe("the text beside the grid", () => {
+  /** The texts of the labels that can be seen, by key. */
+  function seen(m: Model): Map<string, string> {
+    return new Map(
+      m.labels.filter((label) => label.strength > 0.01).map((label) => [label.key, label.text]),
+    );
+  }
+
+  // A condition with two or three parts. The height of a post can show one comparison only.
+  const twoParts = fc
+    .record({ idMatch: flag, baseOslo: flag, dayFri: flag })
+    .filter((recipe) => recipe.idMatch + recipe.baseOslo + recipe.dayFri >= 2);
+  const anyPitch = between(PITCH_RANGE[0], PITCH_RANGE[1]);
+
+  test.prop([small, twoParts, anyPitch, between(0.05, 1)])(
+    "says in each view why the posts do not come up for a condition with more than one comparison",
+    (base, recipe, pitch, posts) => {
+      // The result table is not there, so the place of the note is free.
+      const m = model({ ...base, ...recipe, pitch, posts, result: 0 });
+      const texts = seen(m);
+      expect(`${texts.get("key.none")} ${texts.get("key.none.2")}`).toBe(
+        "The height can show one comparison only.",
+      );
+      expect(allPosts(m)).toEqual([]);
+    },
+  );
+
+  test.prop([small, anyPitch])("has no such note while the posts are down", (base, pitch) => {
+    const texts = seen(model({ ...base, pitch, posts: 0 }));
+    expect(texts.has("key.none")).toBe(false);
+    expect(texts.has("key.none.2")).toBe(false);
+  });
+
+  test.prop([small, fc.record({ idMatch: flag, baseOslo: flag, dayFri: flag }), anyPitch, part])(
+    "has no such note for a condition that the posts can show",
+    (base, recipe, pitch, posts) => {
+      fc.pre(recipe.idMatch + recipe.baseOslo + recipe.dayFri <= 1);
+      const texts = seen(model({ ...base, ...recipe, pitch, posts }));
+      expect(texts.has("key.none")).toBe(false);
+    },
+  );
+
+  const COLOR_WORDS = /\b(amber|yellow|blue|pink|orange|red|green|white|gr[ae]y)\b/i;
+
+  test.prop([sane])(
+    "no text of the picture names a color: a color has no fixed name in a look",
+    (p) => {
+      const named = model(p)
+        .labels.map((label) => label.text)
+        .filter((text) => COLOR_WORDS.test(text));
+      expect(named).toEqual([]);
+    },
+  );
+
+  test.prop([sane, fc.integer({ min: 0, max: 30 }), fc.constantFrom(1, 2)])(
+    "the answer of the person shows for the small example only",
+    (base, answer, question) => {
+      const asked = { quiz: question, guess4: answer, guess7: answer, result: 0 };
+      // The count is there when the product has a cell.
+      const small1 = model({ ...base, ...asked, large: 0, fill: 1 });
+      expect(seen(small1).get("guess")).toBe(`your answer: ${answer}`);
+      const large1 = model({ ...base, ...asked, large: 1, fill: 1 });
+      expect(seen(large1).has("guess")).toBe(false);
+    },
+  );
+});
+
+describe("the picture of the large example", () => {
+  const edits = fc.record({ extraPilot: flag, extraFlight: flag, removeFlight: flag });
+
+  test.prop([sane, edits])(
+    "does not change with a change of the data of the small example",
+    (base, change) => {
+      const plain = model({ ...base, large: 1, extraPilot: 0, extraFlight: 0, removeFlight: 0 });
+      const changed = model({ ...base, large: 1, ...change });
+      expect(changed.boxes).toEqual(plain.boxes);
+      expect(changed.labels).toEqual(plain.labels);
+      expect(changed.camera).toEqual(plain.camera);
+    },
+  );
+
+  test.prop([sane])("names only the attribute id of each relation", (base) => {
+    const names = model({ ...base, large: 1 })
+      .labels.filter((label) => /^(pilot|flies)\.[a-z]+$/.test(label.key))
+      .map((label) => label.key)
+      .sort();
+    expect(names).toEqual(["flies.id", "pilot.id"]);
+  });
+
+  it("says in two short lines that it has only ids, and what the condition is", () => {
+    const m = model(params({ axes: 1, fill: 1, large: 1 }));
+    const texts = new Map(m.labels.map((label) => [label.key, label.text]));
+    expect(texts.get("large.note")).toBe("The large example has only ids.");
+    expect(texts.get("large.condition")).toBe("The condition is pilot.id = flies.id.");
+  });
+});
+
 describe("grouped", () => {
   const whole = fc.oneof(fc.integer({ min: 0, max: 99_999 }), fc.nat(), fc.maxSafeNat());
 
@@ -1369,10 +1697,24 @@ describe("cameraPose", () => {
     return value > max ? max : value;
   }
 
-  test.prop([degrees, degrees])("limits the yaw to YAW_RANGE", (yaw, pitch) => {
-    const pose = cameraPose(yaw, pitch);
-    expectClose(pose.yaw, limited(yaw, YAW_RANGE) * DEGREE);
+  test.prop([degrees, degrees])(
+    "limits the yaw to YAW_RANGE and shows the share of it that the tilt allows",
+    (yaw, pitch) => {
+      const pose = cameraPose(yaw, pitch);
+      expectClose(pose.yaw, limited(yaw, YAW_RANGE) * turnShare(tiltOf(pitch)) * DEGREE);
+    },
+  );
+
+  test.prop([degrees])("shows no turn from above, so the text of the tables stays level", (yaw) => {
+    expect(Math.abs(cameraPose(yaw, TOP_VIEW.pitch).yaw)).toBe(0);
   });
+
+  test.prop([degrees, between(PITCH_RANGE[0], TILTED_VIEW.pitch)])(
+    "shows the whole limited turn in the tilted view and below it",
+    (yaw, pitch) => {
+      expectClose(cameraPose(yaw, pitch).yaw, limited(yaw, YAW_RANGE) * DEGREE);
+    },
+  );
 
   test.prop([degrees, degrees])("limits the pitch to PITCH_RANGE", (yaw, pitch) => {
     const pose = cameraPose(yaw, pitch);
@@ -1421,22 +1763,176 @@ describe("cameraPose", () => {
   );
 
   test.prop([sane, degrees, degrees])(
-    "the camera of the model has the limited angles of the parameters",
+    "the camera of the model has the angles of cameraPose, and the model keeps the limited angles for a drag",
     (p, yaw, pitch) => {
       const m = model({ ...p, yaw, pitch });
-      expectClose(m.camera.yaw, limited(yaw, YAW_RANGE) * DEGREE);
+      expectClose(m.camera.yaw, limited(yaw, YAW_RANGE) * turnShare(tiltOf(pitch)) * DEGREE);
       expectClose(m.camera.pitch, limited(pitch, PITCH_RANGE) * DEGREE);
+      // A drag starts from the angles that the person asked for, not from the share that shows.
       expectClose(m.turn.yaw, limited(yaw, YAW_RANGE));
       expectClose(m.turn.pitch, limited(pitch, PITCH_RANGE));
     },
   );
 
-  test.prop([sane, degrees])(
-    "the camera of the model keeps the middle of the grid at its place for every yaw",
-    (p, otherYaw) => {
-      const here = placeOf(model(p).camera, GRID_MIDDLE);
-      const there = placeOf(model({ ...p, yaw: otherYaw }).camera, GRID_MIDDLE);
-      expectCloseVector(here, there);
+  // The camera of the steps goes from the view from above to the tilted view.
+  const onTheWay = between(0, 1).map((k) => ({
+    yaw: TOP_VIEW.yaw + (TILTED_VIEW.yaw - TOP_VIEW.yaw) * k,
+    pitch: TOP_VIEW.pitch + (TILTED_VIEW.pitch - TOP_VIEW.pitch) * k,
+  }));
+
+  test.prop([small, onTheWay, fc.constantFrom(0, 1, 2)])(
+    "the example of the steps has room in the views of the steps: the camera of the model is the plain camera",
+    (p, angles, look) => {
+      // The looks A to C have the same frame. The example of the steps has no change of the data.
+      const m = model({ ...p, ...angles, look, extraPilot: 0, extraFlight: 0, removeFlight: 0 });
+      const plain = cameraPose(angles.yaw, angles.pitch);
+      expectCloseVector(m.camera.target, plain.target);
+      expectClose(m.camera.height, plain.height);
+    },
+  );
+
+  /** The limits for the middle of a line of text, in hundredths of the picture height. */
+  const TEXT_TOP = -47.6;
+  const TEXT_BOTTOM = 47.6;
+
+  test.prop([sane])(
+    "each text of the picture is between the top and the bottom edge, for each turn, tilt, look and data",
+    (p) => {
+      const m = model(p);
+      const outside = m.labels
+        .filter((label) => label.strength > 0.01)
+        .filter((label) => label.at[1] < TEXT_TOP - 1e-6 || label.at[1] > TEXT_BOTTOM + 1e-6)
+        .map((label) => `${label.key} at ${label.at[1].toFixed(2)}`);
+      expect(outside).toEqual([]);
+    },
+  );
+
+  test.prop([small])(
+    "the top of each post is below the top edge, with room for the number on it",
+    (p) => {
+      const m = model({ ...p, order: 0 });
+      for (const box of allPosts(m)) {
+        const top = placeOf(m.camera, [
+          box.center[0],
+          box.center[1],
+          box.center[2] + box.size[2] / 2,
+        ]);
+        expect(top[1]).toBeGreaterThanOrEqual(TEXT_TOP + 4 - 1e-6);
+      }
+    },
+  );
+});
+
+describe("turnShare", () => {
+  it("is 0 from above and 1 in the tilted view", () => {
+    expect(turnShare(0)).toBe(0);
+    expect(turnShare(1)).toBe(1);
+  });
+
+  it("is 0 for the first half of the tilt: the grid stays straight while the text of the tables is near it", () => {
+    expect(turnShare(0.5)).toBe(0);
+  });
+
+  test.prop([part, part])("does not fall when the tilt grows", (a, b) => {
+    expect(turnShare(Math.max(a, b))).toBeGreaterThanOrEqual(turnShare(Math.min(a, b)));
+  });
+
+  test.prop([anyNumber()])("stays from 0 to 1 for any number", (tilt) => {
+    expect(inUnit(turnShare(tilt))).toBe(true);
+  });
+});
+
+describe("fittedPose", () => {
+  const DEGREE = Math.PI / 180;
+  const TEXT_TOP = -47.6;
+  const TEXT_BOTTOM = 47.6;
+  const yaws = fc.oneof(between(YAW_RANGE[0], YAW_RANGE[1]), fc.constantFrom(0, -22, -35, 35));
+  const pitches = fc.oneof(between(PITCH_RANGE[0], PITCH_RANGE[1]), fc.constantFrom(90, 42, 20));
+  const grid = fc.record({
+    columns: fc.integer({ min: 1, max: 8 }),
+    rows: fc.integer({ min: 1, max: 9 }),
+  });
+  const room = fc.record({
+    below: between(0, 24),
+    above: between(0, 12),
+    posts: fc.oneof(between(0, 4), fc.constant(0)),
+  });
+
+  test.prop([yaws, pitches, fc.boolean(), grid, room])(
+    "the text under the grid, the title above it and the tops of the posts are in the picture",
+    (yaw, pitch, lean, { columns, rows }, space) => {
+      const pose = fittedPose(yaw, pitch, lean, columns, rows, space);
+      const slack = 1e-6;
+      // The text of each pilot starts under the middle of the front edge of its column.
+      for (let i = 0; i < columns; i += 1) {
+        const front = placeOf(pose, [i + 0.5, 0, 0]);
+        expect(front[1] + space.below).toBeLessThanOrEqual(TEXT_BOTTOM + slack);
+      }
+      // The title of flies is above the back edge.
+      for (const x of [0, columns]) {
+        const back = placeOf(pose, [x, rows, 0]);
+        expect(back[1] - space.above).toBeGreaterThanOrEqual(TEXT_TOP - slack);
+      }
+      // A number can stand on the top of each post. A cell has a post left and a post right of its middle.
+      for (let i = 0; i < columns; i += 1) {
+        for (let j = 0; j < rows; j += 1) {
+          for (const x of [0.34, 0.5, 0.66]) {
+            const top = placeOf(pose, [i + x, j + 0.5, space.posts]);
+            expect(top[1] - 4).toBeGreaterThanOrEqual(TEXT_TOP - slack);
+          }
+        }
+      }
+    },
+  );
+
+  test.prop([yaws, pitches, fc.boolean(), grid, room])(
+    "has the angles of cameraPose, and never shows less than cameraPose",
+    (yaw, pitch, lean, { columns, rows }, space) => {
+      const pose = fittedPose(yaw, pitch, lean, columns, rows, space);
+      const plain = cameraPose(yaw, pitch, lean);
+      expectClose(pose.yaw, plain.yaw);
+      expectClose(pose.pitch, plain.pitch);
+      expect(pose.height).toBeGreaterThanOrEqual(plain.height);
+    },
+  );
+
+  test.prop([yaws, pitches, fc.boolean(), grid, room])(
+    "moves the picture only up or down: a point keeps its place from left to right, for the same size",
+    (yaw, pitch, lean, { columns, rows }, space) => {
+      const pose = fittedPose(yaw, pitch, lean, columns, rows, space);
+      const plain = cameraPose(yaw, pitch, lean, pose.height / cameraPose(yaw, pitch, lean).height);
+      const corner: Vec3 = [columns, rows, space.posts];
+      expectClose(placeOf(pose, corner)[0], placeOf(plain, corner)[0], 1e-6);
+    },
+  );
+
+  it("is the pose of cameraPose when the grid needs no more room", () => {
+    const free = { below: 0, above: 0, posts: 0 };
+    for (const view of [TOP_VIEW, TILTED_VIEW]) {
+      expect(fittedPose(view.yaw, view.pitch, false, 5, 6, free)).toEqual(
+        cameraPose(view.yaw, view.pitch),
+      );
+    }
+  });
+
+  it("shows more for a grid that is too long for the picture", () => {
+    const free = { below: 0, above: 0, posts: 0 };
+    const pose = fittedPose(0, 90, false, 5, 40, free);
+    expect(pose.height).toBeGreaterThan(cameraPose(0, 90).height);
+    expectClose(pose.yaw, 0 * DEGREE);
+  });
+
+  const anyAngle = fc.oneof(
+    anyNumber(),
+    fc.constantFrom(Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY),
+  );
+
+  test.prop([anyAngle, anyAngle, fc.boolean(), grid, room])(
+    "gives a finite pose for any angles",
+    (yaw, pitch, lean, { columns, rows }, space) => {
+      const pose = fittedPose(yaw, pitch, lean, columns, rows, space);
+      expect(finiteAll([...pose.target, pose.yaw, pose.pitch, pose.height])).toBe(true);
+      expect(pose.height).toBeGreaterThan(0);
     },
   );
 });
@@ -1461,6 +1957,44 @@ describe("tiltOf", () => {
   test.prop([anyNumber()])("stays from 0 to 1 for any number", (angle) => {
     expect(inUnit(tiltOf(angle))).toBe(true);
   });
+});
+
+describe("the plate on a post", () => {
+  // The look with a thin post and a flat plate on it.
+  const PINS = 2;
+
+  function isPlate(box: Box): boolean {
+    return (box.tone === "pilot" || box.tone === "flies") && box.size[0] > 0.2 && box.size[0] < 0.3;
+  }
+
+  test.prop([filled, part])(
+    "is the top end of its post and never goes below the ground",
+    (base, posts) => {
+      const m = model({
+        ...base,
+        look: PINS,
+        posts,
+        order: 0,
+        sift: 0,
+        idMatch: 0,
+        baseOslo: 0,
+        dayFri: 0,
+      });
+      const plates = m.boxes.filter(isPlate);
+      const stems = m.boxes.filter(
+        (box) => (box.tone === "pilot" || box.tone === "flies") && box.size[0] < 0.1,
+      );
+      expect(plates).toHaveLength(stems.length);
+      for (const plate of plates) {
+        const stem = stems.find(
+          (box) => box.center[0] === plate.center[0] && box.center[1] === plate.center[1],
+        );
+        const top = plate.center[2] + plate.size[2] / 2;
+        expect(plate.center[2] - plate.size[2] / 2).toBeGreaterThanOrEqual(-1e-12);
+        expectClose(top, (stem?.center[2] ?? Number.NaN) + (stem?.size[2] ?? Number.NaN) / 2);
+      }
+    },
+  );
 });
 
 describe("heights of the posts", () => {

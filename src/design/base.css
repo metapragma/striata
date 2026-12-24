@@ -7,6 +7,8 @@
 }
 
 html {
+  /* The page keeps its width when it becomes longer than the window. */
+  scrollbar-gutter: stable;
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-text);
@@ -157,10 +159,14 @@ input[type="range"] {
  * areas for a click. All sizes are in cqh, so the layer grows and shrinks
  * with the picture.
  */
+/* The layer itself takes no input, so a scene without a drag surface keeps the camera of the stage. */
 .stage-overlay {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  pointer-events: none;
+  /* The order of the parts in this layer is their own matter. */
+  isolation: isolate;
   font-family: var(--font-picture);
   font-size: 2.5cqh;
   line-height: 1;
@@ -169,6 +175,7 @@ input[type="range"] {
 .turn {
   position: absolute;
   inset: 0;
+  pointer-events: auto;
 }
 
 .turn-on {
@@ -271,6 +278,7 @@ input[type="range"] {
   border: 0;
   border-radius: 0;
   cursor: pointer;
+  pointer-events: auto;
 }
 
 .hit:hover,
@@ -315,6 +323,22 @@ input[type="range"] {
   min-height: 2.5rem;
   font-size: var(--text-l);
   overflow-x: auto;
+}
+
+/*
+ * In the wide layout the controls are below the text. The text keeps the room
+ * of its longest caption and its tallest formula, so the controls do not move
+ * when the text changes. A second click at the same place then hits the same
+ * control.
+ */
+@media (min-width: 68rem) {
+  .caption {
+    min-height: 7lh;
+  }
+
+  .formula {
+    min-height: 6.6rem;
+  }
 }
 
 .transport,

@@ -78,6 +78,44 @@ test("the picture of each scene depends only on the moment", async ({ page }) =>
   expect(errors).toEqual([]);
 });
 
+test("in each scene with a free camera, a drag on the picture turns the camera", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  let free = 0;
+  for (const scene of await listScenes(page)) {
+    await test.step(scene.id, async () => {
+      await openScene(page, scene.id, 0);
+      const stage = page.getByTestId("stage");
+      if ((await stage.getAttribute("data-camera")) !== "free") {
+        // The scene sets its camera itself.
+        return;
+      }
+      free += 1;
+      const box = await stage.boundingBox();
+      if (box === null) {
+        throw new Error("The page has no picture.");
+      }
+      const before = await canvasPicture(page);
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 140, y + 30, { steps: 10 });
+      await page.mouse.up();
+      // No layer of the page lies between the pointer and the camera.
+      await expect
+        .poll(async () => (await canvasPicture(page)).equals(before), {
+          message: "the picture after the drag",
+        })
+        .toBe(false);
+    });
+  }
+  // The scaffold has a scene with a free camera. Without one, this test checks nothing.
+  expect(free).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});
+
 test("each step of each scene has words and a formula that KaTeX can read", async ({ page }) => {
   const errors = collectErrors(page);
   for (const scene of await listScenes(page)) {

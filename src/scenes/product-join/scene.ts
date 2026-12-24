@@ -27,8 +27,8 @@ const theta = colored(symbols.test, "\\theta");
 const sign = (tex: string): string => colored(symbols.test, tex);
 
 const ID_MATCH = `${colored(symbols.pilot, "\\text{pilot.id}")} ${sign("=")} ${colored(symbols.flies, "\\text{flies.id}")}`;
-const BASE_OSLO = `${colored(symbols.pilot, "\\text{base}")} ${sign("=")} \\text{“Oslo”}`;
-const DAY_FRI = `${colored(symbols.flies, "\\text{day}")} ${sign("=")} \\text{“Fri”}`;
+const BASE_OSLO = `${colored(symbols.pilot, "\\text{base}")} ${sign("=")} ${sign("\\text{“Oslo”}")}`;
+const DAY_FRI = `${colored(symbols.flies, "\\text{day}")} ${sign("=")} ${sign("\\text{“Fri”}")}`;
 
 /** The condition θ of the model as TeX. */
 function condition(m: Model): string {
@@ -45,11 +45,15 @@ const product = `${pilot} \\times ${flies}`;
 const selection = (m: Model): string => `${sigma}_{${condition(m)}}(${product})`;
 const join = (m: Model): string => `${pilot} \\,${bowtie}_{${condition(m)}}\\, ${flies}`;
 
+/** The names of some attributes as a list, each in the color of its relation. */
+function listOf(side: "pilot" | "flies", names: readonly string[]): string[] {
+  return names.map((name) => colored(symbols[side], `\\text{${name}}`));
+}
+const OF_PILOT = listOf("pilot", ["pilot.id", "name", "base", "hours"]);
 const PROJECTED = {
   all: null,
-  "without-flies-id":
-    "\\text{pilot.id},\\,\\text{name},\\,\\text{base},\\,\\text{hours},\\,\\text{code},\\,\\text{day}",
-  "pilot-only": "\\text{pilot.id},\\,\\text{name},\\,\\text{base},\\,\\text{hours}",
+  "without-flies-id": [...OF_PILOT, ...listOf("flies", ["code", "day"])].join(",\\,"),
+  "pilot-only": OF_PILOT.join(",\\,"),
 } as const;
 
 /** The expression that the picture shows now. */
@@ -106,9 +110,8 @@ const everyPair = (m: Model): string =>
 const ONE_CELL =
   "A cell is a pilot tuple followed by a flies tuple. Both have an attribute id, so the product names them pilot.id and flies.id. This needs two different relation names: for pilot × pilot, the rename operator gives one side a new name first (book section 2.6.8).";
 
-/** Until one look is chosen: look D has yellow in the place of amber. */
-const twoValues = (m: Model): string =>
-  `Each cell holds two id values. The ${m.look === 3 ? "yellow" : "amber"} height is pilot.id and the blue height is flies.id.`;
+const TWO_VALUES =
+  "Each cell holds two id values. The height of the left post is pilot.id and the height of the right post is flies.id.";
 
 const NOT_KNOWN = "The product does not know which pairs belong together.";
 
@@ -141,7 +144,10 @@ function notInResult(m: Model): string {
 }
 
 const JOIN =
-  "A selection of a product can be written as one operator, the join. For two relations r and s and a condition θ:";
+  "A selection of a product can be written as one operator, the join. The formula defines it for two relations r and s and a condition θ.";
+const JOIN_HERE =
+  "Here r is pilot, s is flies, and θ is pilot.id = flies.id. The two forms give the same relation.";
+const JOIN_RESULT = "Each cell that passes gives one tuple of the result table.";
 
 /** The words for a projection of the result. Null: the result table keeps all attributes. */
 function projected(m: Model): string | null {
@@ -181,18 +187,18 @@ const allAgain = (m: Model): string =>
   `The test runs back: all ${grouped(m.counts.cells)} cells of the product are here again.`;
 
 const anotherCondition = (m: Model): string =>
-  `Now another condition: base = "Oslo". How many of the ${grouped(m.counts.cells)} cells does it keep?`;
+  `Now another condition: base = “Oslo”. How many of the ${grouped(m.counts.cells)} cells does it keep?`;
 
 const fullColumns = (m: Model): string =>
   `${m.counts.kept} stay: ${m.counts.fullColumns} full columns of the grid. A condition that reads only pilot keeps full columns.`;
 const fullRows = (m: Model): string =>
-  `day = "Fri" keeps ${m.counts.kept} cells: ${m.counts.fullRows} full rows of the grid. A condition that reads only flies keeps full rows.`;
+  `day = “Fri” keeps ${m.counts.kept} cells: ${m.counts.fullRows} full rows of the grid. A condition that reads only flies keeps full rows.`;
 const bothConditions = (m: Model): string =>
   `∧ keeps the cells that pass both conditions: ${m.counts.kept} cells, where the ${m.counts.keptColumns} columns cross the ${m.counts.keptRows} rows.`;
 const idAgain = (m: Model): string =>
   `The condition of step 4 again: pilot.id = flies.id keeps ${m.counts.kept} cells.`;
 const joinAndOslo = (m: Model): string =>
-  `With ∧ base = "Oslo", ${m.counts.kept} of these ${m.counts.idMatches} cells stay: the cells in the ${m.counts.keptColumns} columns.`;
+  `With ∧ base = “Oslo”, ${m.counts.kept} of these ${m.counts.idMatches} cells stay: the cells in the ${m.counts.keptColumns} columns.`;
 const ANY_CONDITION =
   "θ can be any condition on the 7 attributes. ∨ keeps the cells that pass at least one condition, and ¬ keeps the cells that fail the condition.";
 
@@ -222,7 +228,7 @@ const FREE: readonly Key[] = [
   "sift",
 ];
 
-/** The scene of the storyboard "Every pair, then the pairs that match". */
+/** The scene "Product and join": every pair, then the pairs that match. */
 export const scene = defineScene<Params, Model>({
   id: "product-and-join",
   title: "Product and join: every pair, then the pairs that match",
@@ -234,8 +240,8 @@ export const scene = defineScene<Params, Model>({
   stage: { frame: "none", camera: "scene" },
   params: {
     idMatch: { initial: 0, snap: true, control: { kind: "toggle", label: "pilot.id = flies.id" } },
-    baseOslo: { initial: 0, snap: true, control: { kind: "toggle", label: 'base = "Oslo"' } },
-    dayFri: { initial: 0, snap: true, control: { kind: "toggle", label: 'day = "Fri"' } },
+    baseOslo: { initial: 0, snap: true, control: { kind: "toggle", label: "base = “Oslo”" } },
+    dayFri: { initial: 0, snap: true, control: { kind: "toggle", label: "day = “Fri”" } },
     any: {
       initial: 0,
       snap: true,
@@ -273,12 +279,13 @@ export const scene = defineScene<Params, Model>({
     },
     order: {
       initial: 0,
+      snap: true,
       control: {
         kind: "slider",
         label: "Shuffle the rows",
         min: 0,
         max: ORDER_MAX,
-        step: 0.01,
+        step: 1,
       },
     },
     large: {
@@ -290,7 +297,8 @@ export const scene = defineScene<Params, Model>({
       initial: TOP_VIEW.yaw,
       control: {
         kind: "slider",
-        label: "Turn (degrees)",
+        // From above, a turn would put the text of the tables at an angle. So the turn shows only in a tilted view.
+        label: "Turn of the tilted view (degrees)",
         min: YAW_RANGE[0],
         max: YAW_RANGE[1],
         step: 1,
@@ -334,7 +342,7 @@ export const scene = defineScene<Params, Model>({
       snap: true,
       control: {
         kind: "answer",
-        label: 'How many cells does base = "Oslo" keep?',
+        label: "How many cells does base = “Oslo” keep?",
         min: 0,
         max: 30,
       },
@@ -382,10 +390,10 @@ export const scene = defineScene<Params, Model>({
         {
           duration: 6,
           to: { pickP: -1, pickF: -1, pitch: TILTED_VIEW.pitch, yaw: TILTED_VIEW.yaw },
-          caption: twoValues,
+          caption: TWO_VALUES,
         },
-        { duration: 9, to: { posts: 1 }, ease: linear, caption: twoValues },
-        { duration: 5, caption: twoValues },
+        { duration: 9, to: { posts: 1 }, ease: linear, caption: TWO_VALUES },
+        { duration: 5, caption: TWO_VALUES },
         { duration: 18, to: { pickP: 1, pickF: 4 }, caption: wrongPair },
       ],
     },
@@ -425,15 +433,23 @@ export const scene = defineScene<Params, Model>({
       controls: [...POINT, "form", "projection"],
       formula: expression,
       beats: [
-        { duration: 4, to: { posts: 0, spot: 0 }, caption: JOIN, formula: () => definition },
+        // The choices of the form and of the result table come with the result table.
+        {
+          duration: 4,
+          to: { posts: 0, spot: 0 },
+          caption: JOIN,
+          formula: () => definition,
+          controls: POINT,
+        },
         {
           duration: 5,
           to: { pitch: TOP_VIEW.pitch, yaw: TOP_VIEW.yaw },
           caption: JOIN,
           formula: () => definition,
+          controls: POINT,
         },
-        { duration: 5, to: { form: 1 }, caption: JOIN, formula: bothForms, controls: POINT },
-        { duration: 9, to: { result: 1 }, ease: linear, caption: JOIN },
+        { duration: 5, to: { form: 1 }, caption: JOIN_HERE, formula: bothForms, controls: POINT },
+        { duration: 9, to: { result: 1 }, ease: linear, caption: JOIN_RESULT },
         { duration: 8, caption: relationAgain },
         { duration: 8, caption: outerJoin },
       ],
@@ -448,7 +464,8 @@ export const scene = defineScene<Params, Model>({
           duration: 4,
           to: { dim: 1, sift: 0, quiz: 2 },
           caption: allAgain,
-          controls: ANSWER_7,
+          // The marks come with the question in the next beat.
+          controls: ALWAYS,
         },
         {
           duration: 10,

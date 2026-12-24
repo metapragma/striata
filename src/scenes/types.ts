@@ -72,7 +72,7 @@ export interface ParamSpec {
   /**
    * True: the parameter is a whole number with a discrete meaning, such as an
    * index or a switch. The timeline does not move it smoothly. It has its new
-   * value for the whole step.
+   * value for the whole step, or for the whole beat in a step with beats.
    */
   readonly snap?: boolean;
 }

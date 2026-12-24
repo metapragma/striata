@@ -9,6 +9,7 @@
  * grows and shrinks with the picture.
  */
 import { type PointerEvent, type ReactNode, useRef } from "react";
+import { together } from "../math/hull";
 
 export type Place = readonly [x: number, y: number];
 
@@ -41,6 +42,12 @@ export function Tag({ at: place, anchor = "middle", strength = 1, className, chi
 interface HitProps {
   /** The corners of the area, in order around it. */
   readonly corners: readonly Place[];
+  /**
+   * More outlines that belong to the area, each with its corners in order
+   * around it. For example the posts that stand on a cell. The area is all the
+   * outlines together.
+   */
+  readonly raised?: readonly (readonly Place[])[];
   /** What a click does, in words. A screen reader reads it. */
   readonly label: string;
   /** True or false for an area that works as a switch. */
@@ -52,14 +59,23 @@ interface HitProps {
 }
 
 /** An area of the picture that the person can click. It draws nothing but a light mark under the pointer. */
-export function Hit({ corners, label, pressed, tabStop = true, className, onPress }: HitProps) {
-  const xs = corners.map(([x]) => x);
-  const ys = corners.map(([, y]) => y);
+export function Hit({
+  corners,
+  raised = [],
+  label,
+  pressed,
+  tabStop = true,
+  className,
+  onPress,
+}: HitProps) {
+  const line = raised.length === 0 ? corners : together([corners, ...raised]);
+  const xs = line.map(([x]) => x);
+  const ys = line.map(([, y]) => y);
   const left = Math.min(...xs);
   const top = Math.min(...ys);
   const width = Math.max(Math.max(...xs) - left, 1e-6);
   const height = Math.max(Math.max(...ys) - top, 1e-6);
-  const outline = corners
+  const outline = line
     .map(([x, y]) => `${((x - left) / width) * 100}% ${((y - top) / height) * 100}%`)
     .join(", ");
   return (
@@ -73,7 +89,7 @@ export function Hit({ corners, label, pressed, tabStop = true, className, onPres
         ...at([left, top]),
         width: `${width}cqh`,
         height: `${height}cqh`,
-        clipPath: `polygon(${outline})`,
+        clipPath: `polygon(nonzero, ${outline})`,
       }}
       onClick={onPress}
     />
@@ -100,8 +116,9 @@ interface Drag {
   readonly pointer: number;
   readonly x: number;
   readonly y: number;
-  readonly yaw: number;
-  readonly pitch: number;
+  /** The angles when the drag became active. Before that, the timeline can still move the camera. */
+  yaw: number;
+  pitch: number;
   active: boolean;
 }
 
@@ -147,6 +164,8 @@ export function Turn({ yaw, pitch, fullDrag, yawRange, pitchRange, onTurn, child
         return;
       }
       from.active = true;
+      from.yaw = yaw;
+      from.pitch = pitch;
       // From now on the surface gets all events of this pointer, so a button under it gets no click.
       event.currentTarget.setPointerCapture(event.pointerId);
     }

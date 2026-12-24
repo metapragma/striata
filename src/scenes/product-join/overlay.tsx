@@ -23,6 +23,7 @@ export function Overlay({ model }: { readonly model: Model }) {
           <Hit
             key={area.key}
             corners={area.corners}
+            raised={area.raised}
             label={area.label}
             pressed={area.pressed}
             tabStop={area.tabStop}

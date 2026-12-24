@@ -48,12 +48,28 @@ export function Controls({ scene, store }: ControlsProps) {
           control={asked}
           answer={overrides[asked.key]}
           onEdit={pause}
-          onAnswer={(value) =>
-            goOn(question.resumeAt, value === null ? {} : { [asked.key]: value })
-          }
+          onAnswer={(value) => {
+            if (value === null) {
+              // The field is empty: a number from before goes. An answer in the picture stays.
+              keepOnly(Object.keys(overrides).filter((key) => key !== asked.key));
+              goOn(question.resumeAt);
+            } else {
+              goOn(question.resumeAt, { [asked.key]: value });
+            }
+          }}
           onShow={() => {
-            // "Show me" is no answer, so an answer from before goes.
-            keepOnly(Object.keys(overrides).filter((key) => key !== asked.key));
+            // "Show me" is no answer. The number goes, and so does each part of an
+            // answer that the person gave in the picture.
+            const answer = scene.controls
+              .filter(
+                (control) =>
+                  control.key === asked.key ||
+                  (control.kind === "direct" &&
+                    control.sticky === true &&
+                    offered.includes(control.key)),
+              )
+              .map((control) => control.key);
+            keepOnly(Object.keys(overrides).filter((key) => !answer.includes(key)));
             goOn(question.resumeAt);
           }}
         />

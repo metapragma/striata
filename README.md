@@ -94,7 +94,7 @@ src/
   design/      Design tokens as CSS variables. The page and the 3D stage both read them.
   app/         Scene list, scene loading, links.
   test/        Helpers for tests.
-e2e/           Browser tests. They run for every scene in the manifest.
+e2e/           Browser tests. scenes.spec.ts runs for every scene in the manifest. A scene can have its own file.
 books/         Your local books. Git ignores the contents.
 ```
 

@@ -46,7 +46,7 @@ export function Stage({
   const directed = camera === "scene";
 
   return (
-    <div className="stage" ref={container} data-testid="stage">
+    <div className="stage" ref={container} data-testid="stage" data-camera={camera}>
       <Canvas
         // The picture depends on state, not on the clock. At rest, draw only after a change.
         // During playback, draw on each frame: drawing on demand then misses each second frame.
