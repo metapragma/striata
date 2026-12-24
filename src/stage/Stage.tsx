@@ -12,7 +12,7 @@ import { NoToneMapping, SRGBColorSpace } from "three";
 import { StageContext, type StageElements } from "./context";
 import { Ground } from "./Ground";
 
-/** The point that the camera looks at and turns about. */
+/** The point that the free camera looks at and turns about. */
 const LOOK_AT: [number, number, number] = [0, 0, 1.2];
 
 interface StageProps {
@@ -21,13 +21,29 @@ interface StageProps {
    * on each frame. If not, it draws only after a change, which saves power.
    */
   readonly animating?: boolean;
+  /** "axes": a grid on the ground and the three axes. "none": the scene draws its own frame. */
+  readonly frame?: "axes" | "none";
+  /**
+   * "free": a camera with perspective that the person turns freely.
+   * "scene": a camera without perspective that the scene directs with the `Camera` part.
+   */
+  readonly camera?: "free" | "scene";
+  /** Page elements that lie on the picture: text, and areas for a click. */
+  readonly overlay?: ReactNode;
   readonly children: ReactNode;
 }
 
-export function Stage({ animating = false, children }: StageProps) {
+export function Stage({
+  animating = false,
+  frame = "axes",
+  camera = "free",
+  overlay = null,
+  children,
+}: StageProps) {
   const container = useRef<HTMLDivElement>(null);
   const labels = useRef<HTMLDivElement>(null);
   const elements = useMemo((): StageElements => ({ container, labels }), []);
+  const directed = camera === "scene";
 
   return (
     <div className="stage" ref={container} data-testid="stage">
@@ -36,21 +52,29 @@ export function Stage({ animating = false, children }: StageProps) {
         // During playback, draw on each frame: drawing on demand then misses each second frame.
         frameloop={animating ? "always" : "demand"}
         dpr={[1, 2]}
-        // Mathematical convention: z points up.
-        camera={{ position: [6.5, -7.5, 5], up: [0, 0, 1], fov: 35, near: 0.1, far: 100 }}
+        orthographic={directed}
+        // Mathematical convention: z points up. The `Camera` part of a scene replaces the pose.
+        camera={
+          directed
+            ? { position: [0, 0, 100], up: [0, 1, 0], zoom: 50, near: 0.1, far: 1000 }
+            : { position: [6.5, -7.5, 5], up: [0, 0, 1], fov: 35, near: 0.1, far: 100 }
+        }
         // No tone mapping: a token color reaches the screen unchanged.
         gl={{ antialias: true, toneMapping: NoToneMapping, outputColorSpace: SRGBColorSpace }}
         style={{ touchAction: "none" }}
       >
         <StageContext value={elements}>
-          <Ground />
+          {frame === "axes" && <Ground />}
           {children}
           <RedrawAfterContextRestore />
           {/* Damping would make the camera depend on history, not only on state. */}
-          <OrbitControls makeDefault target={LOOK_AT} enableDamping={false} enablePan={false} />
+          {!directed && (
+            <OrbitControls makeDefault target={LOOK_AT} enableDamping={false} enablePan={false} />
+          )}
         </StageContext>
       </Canvas>
       <div className="stage-labels" ref={labels} />
+      {overlay !== null && <div className="stage-overlay">{overlay}</div>}
     </div>
   );
 }

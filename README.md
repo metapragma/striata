@@ -6,8 +6,9 @@ A scene is a directed explanation: it plays in steps, each step with a sentence
 and a formula. You can stop it, go to any moment, turn the camera, and take
 control of a parameter. The app runs in the browser only. There is no server.
 
-Status: skeleton with one placeholder scene. The first real concept and the
-visual style are not decided yet.
+Status: one placeholder scene and one real scene, "Product and join" (the
+Cartesian product and the join of relational algebra). The visual style is in
+the tokens of `src/design/tokens.css`.
 
 ## Commands
 
@@ -51,6 +52,33 @@ params  = takeOver(valuesAt(timeline, t), ranges, overrides)
   parameters.
 - The **view** only draws the model. It does no calculation.
 
+A step can have **beats**. A beat is a part of a step with its own motion, its
+own sentence and its own controls. The list of steps on the page shows the
+steps, not the beats.
+
+A control is one of five kinds:
+
+| Kind     | What the person does                               | Value                      |
+| -------- | -------------------------------------------------- | -------------------------- |
+| `slider` | Moves a slider.                                    | A number in a range.       |
+| `toggle` | Sets a switch.                                     | 0 or 1.                    |
+| `choice` | Selects one of some options.                       | The index of the option.   |
+| `answer` | Types a whole number, as the answer to a question. | A whole number in a range. |
+| `direct` | Clicks or drags in the picture itself.             | A number in a range.       |
+
+A step or a beat lists the controls that it offers. A value from the person
+counts only where its control is offered. When the time moves to a moment that
+does not offer the control, the value is dropped.
+
+A beat with `ask` is a **question**: the scene shows the question and waits for
+the time of the beat. The person types an answer or selects "Show me", and the
+scene goes on. An answer is not control of the picture: it stays when the
+person gives control back.
+
+A parameter with `snap: true` is a whole number with a discrete meaning, such as
+an index or a switch. It does not move smoothly. It has its new value for the
+whole beat.
+
 ## Structure
 
 ```
@@ -59,7 +87,8 @@ src/
   timeline/    Pure: steps, interpolation, takeover, playback state.
   scenes/      One folder for each scene, the scene types, and the manifest.
   stage/       The 3D stage. The only place that uses three.js and React Three Fiber.
-  ui/          Page parts: formula (KaTeX), caption, transport, sliders.
+               Also the page elements that lie on the picture: text and click areas.
+  ui/          Page parts: formula (KaTeX), caption, transport, controls.
   player/      The state of one playing scene (Zustand) and the clock.
   storage/     The only place that saves data. Browser storage is behind an interface.
   design/      Design tokens as CSS variables. The page and the 3D stage both read them.
@@ -92,8 +121,21 @@ The tools enforce the borders:
 5. `scene.ts`: the id, the title, the source, the parameters, and the steps.
 6. Add one entry to `src/scenes/manifest.ts`.
 
+Optional parts, as in `src/scenes/product-join/`:
+
+- `overlay.tsx`: text and click areas on the picture, made with `Tag`, `Hit`
+  and `Turn` from `src/stage/overlay.tsx`. The model gives their places in
+  hundredths of the picture height, from the middle of the picture. A click
+  sets values through `useControl` from `src/ui/control.ts`.
+- `stage: { frame, camera }` in `scene.ts`. With `camera: "scene"` the camera
+  has no perspective and is a part of the model: the view places it with the
+  `Camera` part, and the model can calculate where a point is in the picture
+  (`src/math/camera.ts`).
+- A folder `math/` for more pure files, if `math.ts` gets too long.
+
 The scene id is permanent. Links and saved progress use it. It does not depend
-on the folder name.
+on the folder name. A step id is used one time in a scene and has no `:`,
+because a link can name a step.
 
 The browser tests run for the new scene without a change.
 

@@ -7,6 +7,8 @@ import { useSyncExternalStore } from "react";
 
 export const COLOR_TOKENS = [
   "bg",
+  "surface",
+  "border",
   "fg",
   "muted",
   "grid",
@@ -27,6 +29,8 @@ export interface Tokens {
   readonly color: Readonly<Record<ColorToken, string>>;
   /** Width of lines in the scene, in CSS pixels. */
   readonly lineWidth: number;
+  /** From 0 to 1. 0: every face of a box has the flat token color. 1: the sides are darker than the top. */
+  readonly faceShade: number;
 }
 
 let probe: CanvasRenderingContext2D | null = null;
@@ -56,19 +60,45 @@ function readTokens(): Tokens {
     COLOR_TOKENS.map((name) => [name, cssColorToHex(style.getPropertyValue(`--${name}`))]),
   ) as Record<ColorToken, string>;
   const lineWidth = Number.parseFloat(style.getPropertyValue("--line-width"));
-  return { color, lineWidth: Number.isFinite(lineWidth) ? lineWidth : 2 };
+  const faceShade = Number.parseFloat(style.getPropertyValue("--face-shade"));
+  return {
+    color,
+    lineWidth: Number.isFinite(lineWidth) ? lineWidth : 2,
+    faceShade: Number.isFinite(faceShade) ? Math.min(Math.max(faceShade, 0), 1) : 0,
+  };
 }
 
 let cached: Tokens | null = null;
+const listeners = new Set<() => void>();
 
 function snapshot(): Tokens {
   cached ??= readTokens();
   return cached;
 }
 
-/** The tokens do not change while the page is open. A later theme switch would notify here. */
-function subscribe(): () => void {
-  return () => undefined;
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** Until one look is chosen: the sets of tokens in `tokens.css`. */
+export const LOOKS = ["a", "b", "c", "d"] as const;
+
+/** Selects a set of tokens for the whole page, and tells the 3D scene that the tokens changed. */
+export function setLook(look: (typeof LOOKS)[number]): void {
+  const root = document.documentElement;
+  if ((root.dataset.look ?? "a") === look) {
+    return;
+  }
+  if (look === "a") {
+    delete root.dataset.look;
+  } else {
+    root.dataset.look = look;
+  }
+  cached = null;
+  for (const listener of listeners) {
+    listener();
+  }
 }
 
 /** The design tokens, for a component on the page or in the 3D scene. */

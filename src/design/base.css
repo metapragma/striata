@@ -102,6 +102,44 @@ input[type="range"] {
   list-style: none;
 }
 
+/*
+ * A scene player. On a wide window the words and the controls are at the
+ * right of the picture, so that the picture and its controls fit in the
+ * window together. On a narrow window they are below it.
+ */
+.player {
+  max-width: 110rem;
+}
+
+.player-picture,
+.player-words {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-width: 0;
+}
+
+@media (min-width: 68rem) {
+  .player {
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+    column-gap: var(--space-4);
+    align-items: start;
+  }
+
+  .player > .page-header {
+    grid-column: 1 / -1;
+  }
+
+  /* The picture keeps its shape, so its width follows from the height of the window. */
+  .player-picture {
+    width: min(100%, max(30rem, calc((100dvh - 11.5rem) * 16 / 9)));
+    justify-self: center;
+    /* The picture stays in view when a long list of controls makes the page scroll. */
+    position: sticky;
+    top: var(--space-3);
+  }
+}
+
 /* The 3D picture. The size is fixed by the layout, not by the content. */
 .stage {
   position: relative;
@@ -110,6 +148,135 @@ input[type="range"] {
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  /* The parts on the picture use the unit cqh: one hundredth of the height of the picture. */
+  container-type: size;
+}
+
+/*
+ * The layer of a scene on the picture: text at places of the picture, and
+ * areas for a click. All sizes are in cqh, so the layer grows and shrinks
+ * with the picture.
+ */
+.stage-overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-family: var(--font-picture);
+  font-size: 2.5cqh;
+  line-height: 1;
+}
+
+.turn {
+  position: absolute;
+  inset: 0;
+}
+
+.turn-on {
+  cursor: grab;
+  touch-action: none;
+}
+
+.turn-on:active {
+  cursor: grabbing;
+}
+
+.tag {
+  position: absolute;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+.tag-start {
+  transform: translate(0, -50%);
+}
+
+.tag-middle {
+  transform: translate(-50%, -50%);
+}
+
+.tag-end {
+  transform: translate(-100%, -50%);
+}
+
+/* The kinds of text in a picture. */
+.tag-value {
+  font-family: var(--font-mono);
+}
+
+.tag-name {
+  font-family: var(--font-mono);
+  font-size: 2cqh;
+}
+
+.tag-title {
+  font-size: 2.5cqh;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.tag-count {
+  font-family: var(--font-mono);
+  font-size: 3.4cqh;
+  font-weight: 600;
+}
+
+.tag-note {
+  font-size: 2.2cqh;
+}
+
+.tag-sign {
+  font-size: 3.8cqh;
+  font-weight: 600;
+}
+
+.tag-strong {
+  font-weight: 700;
+}
+
+/* The color of a token, for text in the picture. */
+.tone-fg {
+  color: var(--fg);
+}
+
+.tone-muted {
+  color: var(--muted);
+}
+
+.tone-border {
+  color: var(--border);
+}
+
+.tone-sym-1 {
+  color: var(--sym-1);
+}
+
+.tone-sym-2 {
+  color: var(--sym-2);
+}
+
+.tone-sym-3 {
+  color: var(--sym-3);
+}
+
+.tone-sym-4 {
+  color: var(--sym-4);
+}
+
+/* An area for a click. It shows only a light mark under the pointer or with the keyboard focus. */
+.hit {
+  position: absolute;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.hit:hover,
+.hit:focus-visible {
+  background: color-mix(in srgb, var(--fg) 13%, transparent);
+  outline: none;
 }
 
 /* The layer for labels: page text at points of the scene. It lies on the picture and takes no input. */
@@ -133,6 +300,11 @@ input[type="range"] {
   /* Room for a caption and a formula, so that the layout does not move between steps. */
   min-height: 7rem;
   align-content: start;
+}
+
+.step-name {
+  color: var(--muted);
+  font-size: var(--text-s);
 }
 
 .caption {
@@ -189,9 +361,9 @@ input[type="range"] {
 
 .slider {
   display: grid;
-  grid-template-columns: minmax(8rem, max-content) 1fr 4rem;
+  grid-template-columns: minmax(0, max-content) minmax(5rem, 1fr) 3.5rem;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
 }
 
 .slider output {
@@ -199,8 +371,91 @@ input[type="range"] {
   font-variant-numeric: tabular-nums;
 }
 
+/* Each control has its own line. Switches that follow each other share a line. */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.controls > * {
+  flex: 0 0 100%;
+}
+
+/* The button that gives control back starts a new line. */
 .controls > button {
+  flex: 0 0 auto;
+  margin-right: 100%;
+}
+
+/* A switch and the options of a choice look like chips. The real input stays for the keyboard. */
+.toggle,
+.choice label {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   justify-self: start;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.toggle:has(input:checked),
+.choice label:has(input:checked) {
+  border-color: var(--fg);
+}
+
+.toggle:has(input:focus-visible),
+.choice label:has(input:focus-visible) {
+  outline: 2px solid var(--sym-2);
+  outline-offset: 2px;
+}
+
+.toggle input,
+.choice input {
+  margin: 0;
+  accent-color: var(--fg);
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+/* The question of the scene. */
+.ask {
+  display: grid;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.ask-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ask input {
+  width: 5rem;
+  padding: var(--space-1) var(--space-2);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
 /* Symbol colors in formulas. The class names are the token names. */
@@ -218,4 +473,62 @@ input[type="range"] {
 
 .sym-4 {
   color: var(--sym-4);
+}
+
+/*
+ * Look D, until one look is chosen. The picture has no frame, and all its
+ * text has the typeface of TeX at a larger size. The words of a step use the
+ * same typeface.
+ */
+:root[data-look="d"] .stage {
+  border-color: transparent;
+}
+
+:root[data-look="d"] .stage-overlay {
+  font-size: 3.3cqh;
+}
+
+:root[data-look="d"] .tag-value {
+  font-family: var(--font-picture);
+}
+
+:root[data-look="d"] .tag-name {
+  font-family: var(--font-picture);
+  font-size: 2.6cqh;
+  font-style: italic;
+}
+
+:root[data-look="d"] .tag-title {
+  font-size: 3.6cqh;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+:root[data-look="d"] .tag-count {
+  font-family: var(--font-picture);
+  font-size: 5cqh;
+  font-weight: 400;
+}
+
+:root[data-look="d"] .tag-note {
+  font-size: 2.9cqh;
+}
+
+:root[data-look="d"] .tag-sign {
+  font-size: 4.6cqh;
+  font-weight: 400;
+}
+
+:root[data-look="d"] .caption {
+  font-family: var(--font-picture);
+  font-size: 1.5rem;
+  line-height: 1.35;
+}
+
+:root[data-look="d"] .transport,
+:root[data-look="d"] .controls {
+  background: transparent;
+  border-color: transparent;
+  border-top-color: var(--border);
+  border-radius: 0;
 }

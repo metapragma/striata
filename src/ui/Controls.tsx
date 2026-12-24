@@ -1,6 +1,13 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import { type PlayerStore, usePlayer } from "../player/store";
-import type { Scene, SceneControl } from "../scenes/types";
+import type {
+  AnswerControl,
+  ChoiceControl,
+  Scene,
+  SceneControl,
+  SliderControl,
+  ToggleControl,
+} from "../scenes/types";
 import { formatNumber } from "./format";
 
 interface ControlsProps {
@@ -9,32 +16,65 @@ interface ControlsProps {
 }
 
 /**
- * Sliders for the parameters that the person can take control of. A slider
- * follows the timeline until the person moves it.
+ * The controls that the scene offers at this moment: sliders, switches and
+ * choices for the parameters, and the question of the scene if it asks one.
+ * A control follows the timeline until the person uses it.
  */
 export function Controls({ scene, store }: ControlsProps) {
   const t = usePlayer(store, (player) => player.t);
   const overrides = usePlayer(store, (player) => player.overrides);
-  const { takeControl, release } = store.getState();
-  const { controls } = scene;
+  const { takeControl, release, keepOnly, goOn, pause } = store.getState();
   // The values that the picture uses now.
-  const { params } = scene.frame(t, overrides);
-  const inControl = Object.keys(overrides).length > 0;
+  const { params, controls: offered, question } = scene.frame(t, overrides);
+  // An answer or a setting is not control of the picture.
+  const inControl = scene.controls.some(
+    (control) => !scene.kept.includes(control.key) && Object.hasOwn(overrides, control.key),
+  );
+  const asked = scene.controls.find(
+    (control): control is SceneControl & AnswerControl =>
+      control.kind === "answer" && control.key === question?.key,
+  );
 
-  if (controls.length === 0) {
+  if (scene.controls.length === 0) {
     return null;
   }
 
   return (
     <section className="controls" aria-label="Parameters">
-      {controls.map((control) => (
-        <Slider
-          key={control.key}
-          control={control}
-          value={params[control.key] ?? control.initial}
-          onChange={(value) => takeControl(control.key, value)}
+      {asked !== undefined && question !== null && (
+        <Ask
+          // A new question starts with an empty field.
+          key={asked.key}
+          control={asked}
+          answer={overrides[asked.key]}
+          onEdit={pause}
+          onAnswer={(value) =>
+            goOn(question.resumeAt, value === null ? {} : { [asked.key]: value })
+          }
+          onShow={() => {
+            // "Show me" is no answer, so an answer from before goes.
+            keepOnly(Object.keys(overrides).filter((key) => key !== asked.key));
+            goOn(question.resumeAt);
+          }}
         />
-      ))}
+      )}
+      {scene.controls
+        .filter((control) => offered.includes(control.key))
+        .map((control) => {
+          const value = params[control.key] ?? control.initial;
+          const onChange = (next: number) => takeControl(control.key, next);
+          if (control.kind === "slider") {
+            return <Slider key={control.key} control={control} value={value} onChange={onChange} />;
+          }
+          if (control.kind === "toggle") {
+            return <Toggle key={control.key} control={control} value={value} onChange={onChange} />;
+          }
+          if (control.kind === "choice") {
+            return <Choice key={control.key} control={control} value={value} onChange={onChange} />;
+          }
+          // An answer has its own form above. A direct control is set in the picture.
+          return null;
+        })}
       <button type="button" disabled={!inControl} onClick={release}>
         Give control back
       </button>
@@ -45,13 +85,13 @@ export function Controls({ scene, store }: ControlsProps) {
   );
 }
 
-interface SliderProps {
-  readonly control: SceneControl;
+interface WidgetProps<C> {
+  readonly control: C;
   readonly value: number;
   readonly onChange: (value: number) => void;
 }
 
-function Slider({ control, value, onChange }: SliderProps) {
+function Slider({ control, value, onChange }: WidgetProps<SliderControl>) {
   const id = useId();
   return (
     <div className="slider">
@@ -65,7 +105,107 @@ function Slider({ control, value, onChange }: SliderProps) {
         value={value}
         onChange={(event) => onChange(event.currentTarget.valueAsNumber)}
       />
-      <output htmlFor={id}>{formatNumber(value, 2)}</output>
+      <output htmlFor={id}>{formatNumber(value, decimalsOf(control.step))}</output>
     </div>
+  );
+}
+
+/** The count of decimals that shows every value of a slider with this step: 0 for 1, 2 for 0.01. At most 3. */
+function decimalsOf(step: number): number {
+  for (let decimals = 0; decimals < 3; decimals += 1) {
+    const scaled = step * 10 ** decimals;
+    if (Math.abs(scaled - Math.round(scaled)) < 1e-9) {
+      return decimals;
+    }
+  }
+  return 3;
+}
+
+function Toggle({ control, value, onChange }: WidgetProps<ToggleControl>) {
+  const on = value >= 0.5;
+  return (
+    <label className="toggle">
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={(event) => onChange(event.currentTarget.checked ? 1 : 0)}
+      />
+      <span>{control.label}</span>
+    </label>
+  );
+}
+
+function Choice({ control, value, onChange }: WidgetProps<ChoiceControl>) {
+  const name = useId();
+  const chosen = Math.round(value);
+  return (
+    <fieldset className="choice">
+      <legend>{control.label}</legend>
+      {control.options.map((option, index) => (
+        <label key={option}>
+          <input
+            type="radio"
+            name={name}
+            checked={index === chosen}
+            onChange={() => onChange(index)}
+          />
+          <span>{option}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+interface AskProps {
+  readonly control: AnswerControl;
+  /** The answer that the person gave before, if any. */
+  readonly answer: number | undefined;
+  /** The person starts to type. The scene must not go on by itself now. */
+  readonly onEdit: () => void;
+  /** The person answers with a number. Null: the field has no valid number, and the scene goes on. */
+  readonly onAnswer: (value: number | null) => void;
+  /** The person asks the scene to go on without an answer. */
+  readonly onShow: () => void;
+}
+
+/** The question of the scene: a field for a whole number, and a way to go on without an answer. */
+function Ask({ control, answer, onEdit, onAnswer, onShow }: AskProps) {
+  const id = useId();
+  // The text in the field while the person types. It is not a part of the picture.
+  const [text, setText] = useState(answer === undefined ? "" : String(answer));
+  const typed = text.trim() === "" ? Number.NaN : Number(text);
+  const valid = Number.isInteger(typed) && typed >= control.min && typed <= control.max;
+  return (
+    <form
+      className="ask"
+      data-testid="ask"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onAnswer(valid ? typed : null);
+      }}
+    >
+      <label htmlFor={id}>{control.label}</label>
+      <div className="ask-row">
+        <input
+          id={id}
+          type="number"
+          inputMode="numeric"
+          min={control.min}
+          max={control.max}
+          step={1}
+          value={text}
+          onChange={(event) => {
+            onEdit();
+            setText(event.currentTarget.value);
+          }}
+        />
+        <button type="submit" className="primary">
+          Check
+        </button>
+        <button type="button" onClick={onShow}>
+          Show me
+        </button>
+      </div>
+    </form>
   );
 }

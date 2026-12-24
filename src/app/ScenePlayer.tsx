@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { createPlayerStore, type PlayerStore, usePlayer } from "../player/store";
+import { LOOKS, setLook } from "../design/tokens";
+import { createPlayerStore, type Player, type PlayerStore, usePlayer } from "../player/store";
 import { useClock } from "../player/useClock";
 import type { Scene } from "../scenes/types";
 import { Stage } from "../stage/Stage";
@@ -9,6 +10,7 @@ import { Controls } from "../ui/Controls";
 import { Narration } from "../ui/Narration";
 import { Transport } from "../ui/Transport";
 import type { Link } from "./link";
+import { SceneOverlay } from "./SceneOverlay";
 import { SceneView } from "./SceneView";
 
 interface ScenePlayerProps {
@@ -23,35 +25,77 @@ interface ScenePlayerProps {
  */
 export function ScenePlayer({ scene, link }: ScenePlayerProps) {
   const [store] = useState(() =>
-    createPlayerStore(scene.duration, startTime(scene, link), controlled(scene, link.overrides)),
+    createPlayerStore(
+      scene.duration,
+      startTime(scene, link),
+      controlled(scene, link.overrides),
+      scene.kept,
+    ),
   );
   const playing = usePlayer(store, (player) => player.playing);
   useClock(store);
   useSavedProgress(scene.id, store, link.t === null && link.stepId === null);
+  useOfferedControlsOnly(scene, store);
+  useLook(scene, store);
 
   // This component does not read the time. Each part below reads what it needs,
   // so that only those parts update while the scene plays.
   return (
-    <main className="page" data-scene-id={scene.id}>
+    <main className="page player" data-scene-id={scene.id}>
       <header className="page-header">
         <h1>{scene.title}</h1>
+        {scene.source !== null && (
+          <p className="muted">
+            Source: {scene.source.book}, chapter {scene.source.chapter}
+            {scene.source.pages !== undefined &&
+              `, pages ${scene.source.pages[0]} to ${scene.source.pages[1]}`}
+          </p>
+        )}
         <a href="./">All scenes</a>
       </header>
-      {scene.source !== null && (
-        <p className="muted">
-          Source: {scene.source.book}, chapter {scene.source.chapter}
-          {scene.source.pages !== undefined &&
-            `, pages ${scene.source.pages[0]} to ${scene.source.pages[1]}`}
-        </p>
-      )}
-      <Stage animating={playing}>
-        <SceneView scene={scene} store={store} />
-      </Stage>
-      <Narration scene={scene} store={store} />
-      <Transport scene={scene} store={store} />
-      <Controls scene={scene} store={store} />
+      <div className="player-picture">
+        <Stage
+          animating={playing}
+          frame={scene.stage.frame}
+          camera={scene.stage.camera}
+          overlay={<SceneOverlay scene={scene} store={store} />}
+        >
+          <SceneView scene={scene} store={store} />
+        </Stage>
+        <Transport scene={scene} store={store} />
+      </div>
+      <div className="player-words">
+        <Narration scene={scene} store={store} />
+        <Controls scene={scene} store={store} />
+      </div>
     </main>
   );
+}
+
+/**
+ * Until one look is chosen: a scene with the parameter `look` selects the set
+ * of tokens for the whole page.
+ */
+function useLook(scene: Scene, store: PlayerStore): void {
+  useEffect(() => {
+    const apply = (state: Player) =>
+      setLook(LOOKS[scene.frame(state.t, state.overrides).params.look ?? 0] ?? "a");
+    apply(store.getState());
+    return store.subscribe(apply);
+  }, [scene, store]);
+}
+
+/**
+ * A value of the person counts only in the steps that offer its control. When
+ * the time moves to a step that does not offer it, the value is dropped, so
+ * that it does not come back by surprise in a later step.
+ */
+function useOfferedControlsOnly(scene: Scene, store: PlayerStore): void {
+  useEffect(() => {
+    const drop = (state: Player) => state.keepOnly(scene.frame(state.t, state.overrides).controls);
+    drop(store.getState());
+    return store.subscribe(drop);
+  }, [scene, store]);
 }
 
 /** A time in the link wins. Then a step in the link. Then the start. */

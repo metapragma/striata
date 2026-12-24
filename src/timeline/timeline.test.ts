@@ -1,6 +1,6 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
-import { expectClose } from "../test/approx";
+import { expectClose, isClose } from "../test/approx";
 import { between, real } from "../test/arbitraries";
 import { easings } from "./easing";
 import { clampTime, compile, locate, type Step, startOf, valuesAt } from "./timeline";
@@ -15,22 +15,61 @@ const MAX_EASING_SLOPE = 3;
 const value = real(1000);
 const initial = fc.record({ a: value, b: value, c: value });
 
-const steps = fc
-  .array(
-    fc.record({
-      duration: between(0.05, 10),
-      to: fc.record({ a: value, b: value, c: value }, { requiredKeys: [] }),
-      ease: fc.constantFrom(...Object.values(easings)),
-    }),
-    { minLength: 1, maxLength: 8 },
-  )
-  .map((list): Step<V>[] => list.map((step, index) => ({ id: `step-${index}`, ...step })));
+/** Random steps. Each step names some of the keys and gives them a target value. */
+function stepsWith(target: fc.Arbitrary<number>): fc.Arbitrary<Step<V>[]> {
+  return fc
+    .array(
+      fc.record({
+        duration: between(0.05, 10),
+        to: fc.record({ a: target, b: target, c: target }, { requiredKeys: [] }),
+        ease: fc.constantFrom(...Object.values(easings)),
+      }),
+      { minLength: 1, maxLength: 8 },
+    )
+    .map((list): Step<V>[] => list.map((step, index) => ({ id: `step-${index}`, ...step })));
+}
+
+const steps = stepsWith(value);
+
+/**
+ * A small whole number, as for an index or a switch. With so few values, a
+ * step often names a value and does not change it.
+ */
+const level = fc.integer({ min: 0, max: 3 });
+const levels = fc.record({ a: level, b: level, c: level });
+const levelSteps = stepsWith(level);
+
+/**
+ * The names of the values that jump: one or two of the three keys. So each
+ * timeline has a value that jumps and a value that moves smoothly.
+ */
+const snapKeys = fc.subarray([...KEYS], { minLength: 1, maxLength: 2 });
+
+/** Any snap list: also the empty list and the list of all three keys. */
+const anySnapKeys = fc.subarray([...KEYS]);
+
+/** The keys that are not in the snap list. */
+function smoothKeys(snap: readonly string[]): readonly (keyof V)[] {
+  return KEYS.filter((key) => !snap.includes(key));
+}
 
 /** Any time, also before the start and after the end of a timeline. */
 const time = between(-5, 100);
 
 /** A position in a timeline as a part of its duration: 0 is the start, 1 is the end. */
 const fraction = between(0, 1);
+
+/**
+ * A position in a step as a part of its duration. The end is not included:
+ * it belongs to the next step.
+ */
+const inside = between(0, 0.99);
+
+/**
+ * A position in a step, with both ends. Two of three positions are near the
+ * start or near the end of the step, where a wrong border shows.
+ */
+const nearBorders = fc.oneof(between(0, 1), between(0, 0.01), between(0.99, 1));
 
 describe("compile", () => {
   test.prop([initial, steps])("the duration is the sum of the step durations", (start, list) => {
@@ -228,6 +267,274 @@ describe("valuesAt", () => {
       }
     },
   );
+});
+
+describe("snap values", () => {
+  test.prop([initial, steps, fraction, time])(
+    "an empty snap list gives the same results as no option",
+    (start, list, f, anyTime) => {
+      const plain = compile(start, list);
+      const empty = compile(start, list, { snap: [] });
+      expect(plain.snap.size).toBe(0);
+      expect(empty).toEqual(plain);
+      expect(compile(start, list, {})).toEqual(plain);
+      for (const segment of empty.segments) {
+        expect(segment.entry).toBe(segment.from);
+      }
+      for (const t of [f * plain.duration, anyTime]) {
+        expect(valuesAt(empty, t)).toEqual(valuesAt(plain, t));
+      }
+    },
+  );
+
+  test.prop([initial, steps, snapKeys, fraction, time])(
+    "a snap value is exactly the end value of the step that contains the time",
+    (start, list, snap, f, anyTime) => {
+      const timeline = compile(start, list, { snap });
+      for (const t of [f * timeline.duration, anyTime]) {
+        const segment = timeline.segments[locate(timeline, t).index];
+        const values = valuesAt(timeline, t);
+        for (const key of snap) {
+          expect(values[key]).toBe(segment?.to[key]);
+        }
+      }
+    },
+  );
+
+  test.prop([initial, steps, snapKeys, fraction])(
+    "a snap value takes only its initial value and the values that the steps give it",
+    (start, list, snap, f) => {
+      const timeline = compile(start, list, { snap });
+      const values = valuesAt(timeline, f * timeline.duration);
+      for (const key of snap) {
+        const allowed = [start[key], ...list.flatMap((step) => step.to?.[key] ?? [])];
+        expect(allowed).toContain(values[key]);
+      }
+    },
+  );
+
+  test.prop([initial, steps, snapKeys, inside])(
+    "a step that does not name a snap value keeps the value of the step before",
+    (start, list, snap, u) => {
+      const timeline = compile(start, list, { snap });
+      const expected = { ...start };
+      timeline.segments.forEach((segment, index) => {
+        const values = valuesAt(timeline, segment.start + u * (segment.end - segment.start));
+        for (const key of snap) {
+          expected[key] = list[index]?.to?.[key] ?? expected[key];
+          expect(values[key]).toBe(expected[key]);
+        }
+      });
+    },
+  );
+
+  test.prop([initial, steps, snapKeys])(
+    "a snap value has its new value at the exact start of a step, and its old value just before",
+    (start, list, snap) => {
+      const timeline = compile(start, list, { snap });
+      for (const segment of timeline.segments) {
+        const atStart = valuesAt(timeline, segment.start);
+        for (const key of snap) {
+          expect(atStart[key]).toBe(segment.to[key]);
+        }
+        if (segment.start > 0) {
+          const justBefore = valuesAt(timeline, segment.start - 1e-9);
+          for (const key of snap) {
+            expect(justBefore[key]).toBe(segment.from[key]);
+          }
+        }
+      }
+    },
+  );
+
+  test.prop([initial, steps, snapKeys, fraction, time])(
+    "a value that is not in the snap list moves as in a timeline without snap values",
+    (start, list, snap, f, anyTime) => {
+      const plain = compile(start, list);
+      const timeline = compile(start, list, { snap });
+      const starts = plain.segments.map((segment) => segment.start);
+      for (const t of [f * plain.duration, anyTime, ...starts]) {
+        for (const key of smoothKeys(snap)) {
+          expect(valuesAt(timeline, t)[key]).toBe(valuesAt(plain, t)[key]);
+        }
+      }
+    },
+  );
+
+  test.prop([initial, steps, snapKeys])(
+    "a value that is not in the snap list is at the mean in the middle of a linear step",
+    (start, list, snap) => {
+      const linearList = list.map((step): Step<V> => ({ ...step, ease: easings.linear }));
+      const timeline = compile(start, linearList, { snap });
+      for (const segment of timeline.segments) {
+        const values = valuesAt(timeline, (segment.start + segment.end) / 2);
+        for (const key of smoothKeys(snap)) {
+          const from = segment.from[key];
+          const to = segment.to[key];
+          // The mean can be near 0 when from and to are large. So the tolerance
+          // follows the size of from and to.
+          const tolerance = 1e-9 * Math.max(1, Math.abs(from), Math.abs(to));
+          expect(isClose(values[key], (from + to) / 2, 1e-9, tolerance)).toBe(true);
+        }
+      }
+    },
+  );
+
+  test.prop([initial, steps, snapKeys])(
+    "entry is from, but each snap value has its end value",
+    (start, list, snap) => {
+      for (const segment of compile(start, list, { snap }).segments) {
+        for (const key of snap) {
+          expect(segment.entry[key]).toBe(segment.to[key]);
+        }
+        for (const key of smoothKeys(snap)) {
+          expect(segment.entry[key]).toBe(segment.from[key]);
+        }
+        expect(Object.keys(segment.entry)).toEqual(Object.keys(segment.from));
+      }
+    },
+  );
+
+  test.prop([levels, levelSteps, snapKeys])(
+    "entry is the same object as from when no snap value changes in the step",
+    (start, list, snap) => {
+      for (const segment of compile(start, list, { snap }).segments) {
+        const changes = snap.some((key) => segment.to[key] !== segment.from[key]);
+        if (changes) {
+          expect(segment.entry).not.toBe(segment.from);
+        } else {
+          expect(segment.entry).toBe(segment.from);
+        }
+      }
+    },
+  );
+
+  test.prop([initial, steps, anySnapKeys])(
+    "the timeline has exactly the names of the snap list, also a name that no step changes",
+    (start, list, snap) => {
+      expect(compile(start, list, { snap }).snap).toEqual(new Set(snap));
+      const still = list.map((step): Step<V> => ({ id: step.id, duration: step.duration }));
+      expect(compile(start, still, { snap }).snap).toEqual(new Set(snap));
+    },
+  );
+
+  test.prop([initial, steps, anySnapKeys])(
+    "the order of the snap names does not matter, and a name can be given two times",
+    (start, list, snap) => {
+      const again = [...snap, ...snap].reverse();
+      expect(compile(start, list, { snap: again })).toEqual(compile(start, list, { snap }));
+    },
+  );
+
+  test.prop([initial, steps, anySnapKeys, between(0, 1e6)])(
+    "at the start of a step, the values are exactly the entry of the step",
+    (start, list, snap, beyond) => {
+      const timeline = compile(start, list, { snap });
+      for (const segment of timeline.segments) {
+        expect(valuesAt(timeline, segment.start)).toBe(segment.entry);
+      }
+      expect(valuesAt(timeline, -beyond)).toBe(timeline.segments[0]?.entry);
+    },
+  );
+
+  test.prop([initial, steps, anySnapKeys, between(0, 1e6)])(
+    "at the end of the timeline, the values are exactly the end values of the last step",
+    (start, list, snap, beyond) => {
+      const timeline = compile(start, list, { snap });
+      const last = timeline.segments.at(-1);
+      expect(last).toBeDefined();
+      expect(valuesAt(timeline, timeline.duration)).toBe(last?.to);
+      expect(valuesAt(timeline, timeline.duration + beyond)).toBe(last?.to);
+    },
+  );
+
+  test.prop([initial, steps, snapKeys, nearBorders])(
+    "a value that is not in the snap list follows the easing of its step, also near the borders",
+    (start, list, snap, u) => {
+      const timeline = compile(start, list, { snap });
+      // The expected values come from the input, not from the segments.
+      let before: V = start;
+      timeline.segments.forEach((segment, index) => {
+        const step = list[index];
+        const after: V = { ...before, ...step?.to };
+        const k = (step?.ease ?? easings.easeInOut)(u);
+        const values = valuesAt(timeline, segment.start + u * (segment.end - segment.start));
+        for (const key of smoothKeys(snap)) {
+          const from = before[key];
+          const to = after[key];
+          const tolerance = 1e-9 * Math.max(1, Math.abs(from), Math.abs(to));
+          expect(isClose(values[key], from + (to - from) * k, 1e-9, tolerance)).toBe(true);
+        }
+        before = after;
+      });
+    },
+  );
+
+  test.prop([initial, steps, fraction, time])(
+    "when all values snap, the values are the end values of the step for the whole step",
+    (start, list, f, anyTime) => {
+      const timeline = compile(start, list, { snap: [...KEYS] });
+      for (const t of [f * timeline.duration, anyTime]) {
+        const segment = timeline.segments[locate(timeline, t).index];
+        expect(segment).toBeDefined();
+        expect(valuesAt(timeline, t)).toEqual(segment?.to);
+      }
+    },
+  );
+
+  it("a switch jumps at the start of its step, and a position moves smoothly", () => {
+    const timeline = compile(
+      { on: 0, x: 0 },
+      [
+        { id: "wait", duration: 2 },
+        { id: "go", duration: 2, to: { on: 1, x: 10 }, ease: easings.linear },
+        { id: "back", duration: 2, to: { on: 0 } },
+      ],
+      { snap: ["on"] },
+    );
+    expect(timeline.snap).toEqual(new Set(["on"]));
+    expect(valuesAt(timeline, 1)).toEqual({ on: 0, x: 0 });
+    expect(valuesAt(timeline, 2 - 1e-9)).toEqual({ on: 0, x: 0 });
+    expect(valuesAt(timeline, 2)).toEqual({ on: 1, x: 0 });
+    expect(valuesAt(timeline, 3)).toEqual({ on: 1, x: 5 });
+    expect(valuesAt(timeline, 4 - 1e-9).on).toBe(1);
+    expect(valuesAt(timeline, 4)).toEqual({ on: 0, x: 10 });
+    expect(valuesAt(timeline, 6)).toEqual({ on: 0, x: 10 });
+  });
+
+  it("a snap value that the first step changes never has its initial value", () => {
+    const timeline = compile({ index: 0 }, [{ id: "first", duration: 1, to: { index: 2 } }], {
+      snap: ["index"],
+    });
+    for (const t of [-1, 0, 0.5, 1, 2]) {
+      expect(valuesAt(timeline, t).index).toBe(2);
+    }
+  });
+
+  it("the easing does not apply to a snap value", () => {
+    const half = () => 0.5;
+    const timeline = compile({ a: 0 }, [{ id: "x", duration: 1, to: { a: 4 }, ease: half }], {
+      snap: ["a"],
+    });
+    expect(valuesAt(timeline, 0.5).a).toBe(4);
+  });
+
+  it("gives the exact end value, also for a step from 0 to -0", () => {
+    const timeline = compile({ a: 0 }, [{ id: "x", duration: 1, to: { a: -0 } }], { snap: ["a"] });
+    expect(valuesAt(timeline, 0).a).toBe(-0);
+    expect(valuesAt(timeline, 0.5).a).toBe(-0);
+  });
+
+  it("rejects a snap name that has no initial value", () => {
+    const list = [{ id: "x", duration: 1 }];
+    expect(() => compile({ a: 0 }, list, { snap: ["b"] })).toThrow(
+      'Snap value "b" has no initial value.',
+    );
+    expect(() => compile({ a: 0 }, list, { snap: ["a", "toString"] })).toThrow(
+      'Snap value "toString" has no initial value.',
+    );
+    expect(() => compile({ a: 0 }, list, { snap: ["a", "a"] })).not.toThrow();
+  });
 });
 
 describe("easings", () => {
