@@ -67,6 +67,7 @@ src/
   test/        Helpers for tests.
 e2e/           Browser tests. They run for every scene in the manifest.
 books/         Your local books. Git ignores the contents.
+research/      One folder for each book section: which pictures were compared, and why one was chosen.
 ```
 
 The tools enforce the borders:
@@ -82,6 +83,11 @@ The tools enforce the borders:
   calculation belongs in `math.ts`, where a test can check it.
 
 ## Add a scene
+
+First find the right picture for the idea. The steps are in
+`.claude/skills/research-pictures/SKILL.md`, and the result is a file in
+`research/`. The most common picture is not always the best one. A test fails if
+a scene in the manifest has no research file.
 
 1. Copy `src/scenes/placeholder-rotation/` to a new folder.
 2. `math.ts`: the parameter type, the model type, and `model(params)`. Write
