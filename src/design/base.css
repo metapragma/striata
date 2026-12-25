@@ -218,6 +218,11 @@ input[type="range"] {
   fill: currentColor;
 }
 
+.lines .plate {
+  fill: var(--bg);
+  stroke: var(--border);
+}
+
 .tag {
   position: absolute;
   white-space: nowrap;
@@ -325,6 +330,12 @@ input[type="range"] {
 /* The shape of the area cuts an outline, so the mark of the keyboard focus is inside. */
 .hit:focus-visible {
   box-shadow: inset 0 0 0 0.5cqh var(--sym-2);
+}
+
+/* An area along a line is too thin for a mark inside it. */
+.hit-line:focus-visible {
+  background: color-mix(in srgb, var(--fg) 55%, transparent);
+  box-shadow: none;
 }
 
 /* The layer for labels: page text at points of the scene. It lies on the picture and takes no input. */

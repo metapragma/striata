@@ -161,7 +161,7 @@ export interface SceneDefinition<P extends Values, M> {
   readonly model: (params: P) => M;
   /** Draws the 3D part of the model and nothing else. Lives in `view.tsx`. */
   readonly View: ComponentType<{ readonly model: M }>;
-  /** Draws the page elements that lie on the picture: text, and areas for a click. Lives in `overlay.tsx`. */
+  /** Draws the page elements that lie on the picture: text, lines, and areas for a click. Lives in `overlay.tsx`. */
   readonly Overlay?: ComponentType<{ readonly model: M }>;
 }
 

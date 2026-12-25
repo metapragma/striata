@@ -1,5 +1,6 @@
 import { linear } from "../../timeline/easing";
 import { colored } from "../../ui/tex";
+import { listed } from "../../ui/words";
 import { defineScene } from "../define";
 import {
   grouped,
@@ -76,14 +77,6 @@ const bothForms = (m: Model): string =>
   `\\begin{aligned}&${selection(m)}\\\\={}&${join(m)}\\end{aligned}`;
 
 // ---- Words ----------------------------------------------------------------
-
-/** "Bo", "Bo and Chen", "Bo, Chen and Fay". */
-function listed(names: readonly string[]): string {
-  if (names.length <= 1) {
-    return names.join("");
-  }
-  return `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}`;
-}
 
 const QUESTION =
   "Who flies which flight? The names are in pilot and the flights are in flies, so the answer needs both tables.";

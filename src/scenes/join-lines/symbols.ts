@@ -21,7 +21,6 @@ export const tones = {
   test: symbols.test,
   /** The outline of a cell that is in the result. */
   result: "fg",
-  line: "border",
   muted: "muted",
   text: "fg",
 } as const satisfies Record<Tone, ColorToken>;

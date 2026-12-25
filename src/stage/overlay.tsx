@@ -63,31 +63,55 @@ export interface DotItem {
   readonly className: string;
 }
 
-/** The width of the outline of a hollow dot. */
+export interface PlateItem {
+  readonly key: string;
+  readonly corners: readonly Place[];
+}
+
+/** The width of the outline of a hollow dot, and of a plate. */
 const OUTLINE = 0.4;
+const PLATE_OUTLINE = 0.25;
 
 /**
  * Lines and dots at places in the picture, for a flat drawing such as a graph.
  * They are drawn in the order of the lists, and the dots lie on the lines.
  * Put this part before the text, so that the text lies on the lines.
+ *
+ * A plate is a ground in the color of the background with a thin outline. It
+ * lies below the lines of this part, and it hides what the page draws before
+ * this part. Use it below a row of text that moves over other text.
  */
 export function Lines({
-  lines,
-  dots,
+  lines = [],
+  dots = [],
+  plates = [],
 }: {
-  readonly lines: readonly LineItem[];
-  readonly dots: readonly DotItem[];
+  readonly lines?: readonly LineItem[];
+  readonly dots?: readonly DotItem[];
+  readonly plates?: readonly PlateItem[];
 }) {
   return (
     <svg className="lines" viewBox="-50 -50 100 100" aria-hidden="true">
-      {lines.map((line) => (
-        <polyline
-          key={line.key}
-          className={line.className}
-          points={line.points.map(([x, y]) => `${x},${y}`).join(" ")}
-          strokeWidth={line.width}
-          opacity={line.strength}
+      {plates.map((plate) => (
+        <polygon
+          key={plate.key}
+          className="plate"
+          points={pointList(plate.corners)}
+          strokeWidth={PLATE_OUTLINE}
         />
+      ))}
+      {ofOneStrength(lines).map(([strength, group]) => (
+        // The strength is on the group: where lines of a group lie on each other, they do not add up.
+        <g key={group[0]?.key} opacity={strength}>
+          {group.map((line) => (
+            <polyline
+              key={line.key}
+              className={line.className}
+              points={pointList(line.points)}
+              strokeWidth={line.width}
+            />
+          ))}
+        </g>
       ))}
       {dots.map((dot) => (
         <circle
@@ -102,6 +126,24 @@ export function Lines({
       ))}
     </svg>
   );
+}
+
+function pointList(points: readonly Place[]): string {
+  return points.map(([x, y]) => `${x},${y}`).join(" ");
+}
+
+/** The lines in groups: lines that follow each other and have the same strength. */
+function ofOneStrength(lines: readonly LineItem[]): (readonly [number, LineItem[]])[] {
+  const groups: (readonly [number, LineItem[]])[] = [];
+  for (const line of lines) {
+    const last = groups.at(-1);
+    if (last !== undefined && last[0] === line.strength) {
+      last[1].push(line);
+    } else {
+      groups.push([line.strength, [line]]);
+    }
+  }
+  return groups;
 }
 
 interface HitProps {

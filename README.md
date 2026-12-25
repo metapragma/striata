@@ -6,9 +6,9 @@ A scene is a directed explanation: it plays in steps, each step with a sentence
 and a formula. You can stop it, go to any moment, turn the camera, and take
 control of a parameter. The app runs in the browser only. There is no server.
 
-Status: one placeholder scene and one real scene, "Product and join" (the
-Cartesian product and the join of relational algebra). The visual style is in
-the tokens of `src/design/tokens.css`.
+Status: one placeholder scene and two real scenes about relational algebra,
+"Product and join" (a grid of all pairs) and "Join with lines" (one line for
+each match). The visual style is in the tokens of `src/design/tokens.css`.
 
 ## Commands
 

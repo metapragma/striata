@@ -28,7 +28,7 @@ interface StageProps {
    * "scene": a camera without perspective that the scene directs with the `Camera` part.
    */
   readonly camera?: "free" | "scene";
-  /** Page elements that lie on the picture: text, and areas for a click. */
+  /** Page elements that lie on the picture: text, lines, and areas for a click. */
   readonly overlay?: ReactNode;
   readonly children: ReactNode;
 }

@@ -1,5 +1,6 @@
 import { linear } from "../../timeline/easing";
 import { colored } from "../../ui/tex";
+import { listed } from "../../ui/words";
 import { defineScene } from "../define";
 import { type Model, model, ORDER_MAX, type Params } from "./math";
 import { Overlay } from "./overlay";
@@ -19,60 +20,60 @@ const formula = (m: Model): string =>
 
 // ---- Words ----------------------------------------------------------------
 
-/** "Bo", "Bo and Chen", "Bo, Chen and Fay". */
-function listed(names: readonly string[]): string {
-  if (names.length <= 1) {
-    return names.join("");
-  }
-  return `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}`;
-}
-
 const QUESTION =
   "Who flies which flight? The names are in pilot and the flights are in flies, so the answer needs both tables.";
 const SAME_ID =
   "Both tables have an attribute id. In flies, it is the id of the pilot of the flight.";
 
 const OPERATOR =
-  "The join ⋈ makes a pair of a row of pilot and a row of flies when the pair passes the condition pilot.id = flies.id. We draw one line for each such pair.";
-const HOW_MANY = `${OPERATOR} How many lines will there be?`;
+  "The join ⋈ looks at every pair of a row of pilot and a row of flies. It keeps the pairs that pass the condition pilot.id = flies.id.";
+const HOW_MANY = "We draw one line for each pair that passes. How many lines will there be?";
 const TEST =
-  "Each row of flies puts its id into the condition and looks at all pilots. The pairs that fail go away. A pair that passes keeps its line.";
+  "Each row of flies puts its id into the condition and tries all pilots. A pair that fails goes away. A pair that passes keeps its line.";
 const oneForEach = (m: Model): string =>
-  `${m.counts.lines} lines, one for each row of flies. The reason: no two pilots have the same id, and every flies.id is the id of a pilot.`;
+  `There are ${m.counts.lines} lines, one for each row of flies. The reason: no two pilots have the same id, and every flies.id is the id of a pilot.`;
 
 function notInResult(m: Model): string {
-  const names = listed(m.missing);
+  const rule = "The result has one row for each line";
   if (m.missing.length === 0) {
-    return "Now every pilot has a line, so every pilot is in the result.";
+    return `Now every pilot has a line. ${rule}, so every pilot is in it.`;
   }
-  const one = m.missing.length === 1;
-  return `${names} ${one ? "has" : "have"} no line: no row of flies has ${one ? "this id" : "these ids"}. So ${names} ${one ? "is" : "are"} not in the result, and the join gives no warning.`;
+  const names = listed(m.missing);
+  if (m.missing.length === 1) {
+    return `${names} has no line, because no row of flies has the id of ${names}. ${rule}, so ${names} is not in it. The join gives no warning.`;
+  }
+  return `${names} have no line, because no row of flies has one of their ids. ${rule}, so they are not in it. The join gives no warning.`;
+}
+
+/** The words while each pilot without a line tries all rows of flies again. */
+function triesAgain(m: Model): string {
+  if (m.missing.length === 0) {
+    return notInResult(m);
+  }
+  const verb = m.missing.length === 1 ? "tries" : "try";
+  return `${listed(m.missing)} ${verb} all rows of flies again. No pair passes the condition, so no line stays.`;
 }
 
 const TO_ROWS =
   "Each line becomes one row of the result. It pulls its two rows together: the pilot on the left, the flight on the right.";
 const relationAgain = (m: Model): string =>
-  `${m.counts.lines} lines give ${m.counts.tuples} tuples, each with ${m.counts.attributes} attributes. The result is a relation again, so it can go into the next operator.`;
-function twice(m: Model): string {
-  const rule = "A row of the result is a line, not a pilot.";
-  if (m.repeated.length === 0) {
-    return `${rule} Here no pilot has more than one line.`;
-  }
-  const names = listed(m.repeated);
-  return `${rule} ${names} ${m.repeated.length === 1 ? "has" : "have"} more than one line, so ${m.repeated.length === 1 ? "this name is" : "these names are"} in the result more than once.`;
-}
+  `${m.counts.lines} lines give ${m.counts.rows} rows, each with ${m.counts.attributes} attributes. The result is a relation again, so it can go into the next operator.`;
+const moreThanOnce = (m: Model): string =>
+  `The result has one row for each line, not one row for each pilot. ${listed(m.repeated)} have more than one line, so these names are in the result more than once.`;
 
 const BACK = "The rows of the result go back into their lines.";
-const BEND =
-  "Now the same join as a grid. The rows of pilot turn and become columns. Each line bends at a right angle, and its corner becomes a cell.";
+const TO_COLUMNS =
+  "Now we draw the same join as a grid. Each pilot gets a column. Below it there is room for the id and the name only.";
+const BEND = "Each line bends at a right angle, and a cell comes at its corner.";
 const sameThing = (m: Model): string =>
-  `A line and its cell are the same pair. The grid also has a place for the ${m.counts.failing} pairs that fail. The lines show only the ${m.counts.lines} that pass.`;
+  `A line and its cell show the same pair. The grid also has a cell for each of the ${m.counts.failing} pairs that fail. The lines show only the ${m.counts.lines} pairs that pass.`;
 const everyPair = (m: Model): string =>
-  `Now the ${m.counts.failing} pairs that fail get a line too. In the grid, these lines are the columns and the rows.`;
-const KNOT =
-  "Between two tables, the same lines are a knot. So lines are good for few pairs, and a grid is good for all pairs.";
-const FREE_CHOICE =
-  "Two pictures of one join. Change the condition, shuffle the rows, and bend the lines to compare them.";
+  `Now the ${m.counts.failing} pairs that fail get a line too. In the grid, many lines lie on each other, along the columns and the rows.`;
+const crossing = (m: Model): string =>
+  `Between two tables, the same ${m.counts.pairs} lines cross many times, and it is hard to follow one of them. In the grid, each pair has its own place.`;
+const BEND_AGAIN = "The lines bend into the grid again.";
+const COMPARE =
+  "The lines and the grid are two pictures of one join. Bend the lines with the slider to go from one to the other. Change the condition or shuffle the rows, and compare.";
 
 // ---- Controls -------------------------------------------------------------
 
@@ -92,10 +93,13 @@ export const scene = defineScene<Params, Model>({
   },
   stage: { frame: "none", camera: "scene", formula: "words" },
   params: {
+    ids: { initial: 0 },
     operator: { initial: 0 },
     draw: { initial: 0 },
     spot: { initial: 0 },
+    search: { initial: 0 },
     room: { initial: 0 },
+    repeat: { initial: 0 },
     fold: {
       initial: 0,
       control: {
@@ -159,8 +163,9 @@ export const scene = defineScene<Params, Model>({
       title: "Two tables, one question",
       controls: [],
       beats: [
-        { duration: 6, caption: QUESTION },
-        { duration: 5, caption: SAME_ID },
+        { duration: 9, caption: QUESTION },
+        { duration: 1.5, to: { ids: 1 }, caption: SAME_ID },
+        { duration: 6.5, caption: SAME_ID },
       ],
     },
     {
@@ -169,10 +174,11 @@ export const scene = defineScene<Params, Model>({
       controls: ["guess"],
       formula,
       beats: [
-        { duration: 5, to: { operator: 1 }, caption: OPERATOR },
+        { duration: 2, to: { ids: 0, operator: 1 }, caption: OPERATOR },
+        { duration: 9, caption: OPERATOR },
         { duration: 10, ask: "guess", caption: HOW_MANY },
         { duration: 15, to: { draw: 1 }, ease: linear, caption: TEST },
-        { duration: 9, caption: oneForEach, controls: ["guess", ...POINT, ...ROWS, "order"] },
+        { duration: 11, caption: oneForEach, controls: ["guess", ...POINT, ...ROWS, "order"] },
       ],
     },
     {
@@ -181,8 +187,9 @@ export const scene = defineScene<Params, Model>({
       controls: [...POINT, ...ROWS],
       formula,
       beats: [
-        { duration: 3, to: { spot: 1 }, caption: notInResult },
-        { duration: 11, caption: notInResult },
+        { duration: 2, to: { spot: 1 }, caption: triesAgain },
+        { duration: 5, to: { search: 1 }, ease: linear, caption: triesAgain },
+        { duration: 13, caption: notInResult },
       ],
     },
     {
@@ -192,27 +199,39 @@ export const scene = defineScene<Params, Model>({
       formula,
       beats: [
         { duration: 3, to: { spot: 0, room: 1 }, caption: TO_ROWS },
-        { duration: 11, to: { fold: 1 }, ease: linear, caption: TO_ROWS },
-        { duration: 7, caption: relationAgain, controls: [...POINT, ...ROWS, "fold"] },
-        { duration: 7, caption: twice, controls: [...POINT, ...ROWS, "fold"] },
+        // The first line goes slowly.
+        { duration: 4, to: { fold: 0.19 }, ease: linear, caption: TO_ROWS },
+        { duration: 9, to: { fold: 1 }, ease: linear, caption: TO_ROWS },
+        { duration: 10, caption: relationAgain, controls: [...POINT, ...ROWS, "fold"] },
+        {
+          duration: 1.5,
+          to: { repeat: 1 },
+          caption: moreThanOnce,
+          controls: [...POINT, ...ROWS, "fold"],
+        },
+        { duration: 11, caption: moreThanOnce, controls: [...POINT, ...ROWS, "fold"] },
       ],
     },
     {
       id: "grid",
       title: "The same join as a grid",
-      controls: POINT,
+      controls: [...POINT, ...ROWS],
       formula,
       beats: [
+        { duration: 1, to: { repeat: 0 }, caption: BACK },
         { duration: 4, to: { fold: 0 }, ease: linear, caption: BACK },
-        { duration: 9, to: { grid: 1, room: 0 }, ease: linear, caption: BEND },
-        { duration: 8, caption: sameThing, controls: [...POINT, "grid"] },
-        { duration: 5, to: { every: 1 }, caption: everyPair },
-        { duration: 5, to: { grid: 0 }, ease: linear, caption: KNOT },
-        { duration: 5, caption: KNOT },
-        { duration: 5, to: { grid: 1, every: 0 }, ease: linear, caption: FREE_CHOICE },
+        { duration: 6, to: { grid: 0.45, room: 0 }, ease: linear, caption: TO_COLUMNS },
+        { duration: 5, caption: TO_COLUMNS },
+        { duration: 6, to: { grid: 1 }, ease: linear, caption: BEND },
+        { duration: 13, caption: sameThing, controls: [...POINT, ...ROWS, "grid"] },
+        { duration: 2, to: { every: 1 }, caption: everyPair },
+        { duration: 8, caption: everyPair },
+        { duration: 5, to: { grid: 0 }, ease: linear, caption: crossing },
+        { duration: 7, caption: crossing },
+        { duration: 5, to: { grid: 1, every: 0 }, ease: linear, caption: BEND_AGAIN },
         {
-          duration: 8,
-          caption: FREE_CHOICE,
+          duration: 12,
+          caption: COMPARE,
           controls: [...POINT, "grid", "every", "oslo", "order", ...ROWS],
         },
       ],

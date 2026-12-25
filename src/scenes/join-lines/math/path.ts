@@ -5,7 +5,7 @@
  * Pure: no graphics, no DOM. A place is x to the right and y down, in
  * hundredths of the picture height.
  */
-import { mix, unit } from "../../math/motion";
+import { mix, unit } from "../../../math/motion";
 
 export type Place = readonly [x: number, y: number];
 
@@ -23,7 +23,7 @@ export function shifted(place: Place, dx: number, dy: number): Place {
 type Controls = readonly [Place, Place, Place, Place];
 
 /** The point where the column of `a` crosses the row of `b`. */
-export function corner(a: Place, b: Place): Place {
+function corner(a: Place, b: Place): Place {
   return [a[0], b[1]];
 }
 
@@ -67,12 +67,18 @@ function blend(p: readonly Place[], q: readonly Place[], k: number): readonly Pl
   return p.map((point, i) => between(point, q[i] ?? point, k));
 }
 
-/** The outline of a strip around a path, `reach` above and below it. */
-export function strip(path: readonly Place[], reach: number): readonly Place[] {
-  return [
-    ...path.map((point) => shifted(point, 0, -reach)),
-    ...path.map((point) => shifted(point, 0, reach)).reverse(),
-  ];
+/** The outline of a strip around a path, `reach` away from it on both sides. */
+export function strip(points: readonly Place[], reach: number): readonly Place[] {
+  const side = (sign: number): Place[] =>
+    points.map((point, i) => {
+      // The direction of the path here, from the point before to the point after.
+      const [x0, y0] = points[Math.max(i - 1, 0)] ?? point;
+      const [x1, y1] = points[Math.min(i + 1, points.length - 1)] ?? point;
+      const length = Math.max(Math.hypot(x1 - x0, y1 - y0), 1e-9);
+      const k = (sign * reach) / length;
+      return shifted(point, -(y1 - y0) * k, (x1 - x0) * k);
+    });
+  return [...side(-1), ...side(1).reverse()];
 }
 
 function bezier([a, b, c, d]: Controls, k: number): Place {
