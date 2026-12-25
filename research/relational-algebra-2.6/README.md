@@ -14,8 +14,8 @@ date: 2026-12-25
 | 2. Select | One flat table. Rows that fail go dim and stay visible | Indirect, measured | Not open |
 | 3. Project | The same table. Columns leave, then equal rows meet and become one. Then dots that fall onto one axis, as the reason | Table: argument (in one test, animated tables did not help). Dots: indirect, measured | Not open |
 | 4. Product | A flat grid, values at the edges, no heights | Argument and practice. The grid was not tested | Not open |
-| 5. Join | Lines for "who is the partner", grid for "which pairs pass". New: one box for each id | Lines and grid: indirect, measured. Boxes: argument | **Open: add the boxes or not** |
-| 6. Set operators | Two lines on one shared axis | Measured for sets, with one result against it | **Open: lines or circles** |
+| 5. Join | Lines for "who is the partner", grid for "which pairs pass". New: one box for each id | Lines and grid: indirect, measured. Boxes: argument, and one indirect, measured result that a third picture helps only a little | **Open: add the boxes or not** |
+| 6. Set operators | Two lines on one shared axis | Indirect, measured: tests with 3 to 7 sets, not with two sets or the difference. One result against it | **Open: lines or circles** |
 | 7. Rename and self-join | One table on both edges of the grid. The diagonal is a row with itself | Argument for the grid. The error is measured | **Open: grid or lines** |
 | 8. Composition and equivalence | A tree of operators with the number of rows on each edge, and one pair that breaks | Argument and practice | Not open |
 
@@ -25,13 +25,14 @@ these ideas are reasons with indirect evidence, not proof.
 
 What the research changed:
 
-- Select: the rows that fail stay visible.
+- Select: one flat table, not a cut through points. The rows that fail stay visible.
+- Project: the table comes first. The planned shadow comes second, as the reason.
 - Join: the picture with one box for each id. It explains the number of rows.
 - Set operators: "Which pilots never flew OS1?" is a usual error and gets its own
   picture.
 - Self-join: many errors, and no picture was planned for the rename.
-- Equivalence: a pair of expressions that is almost equivalent, and one changed value
-  that breaks it.
+- Equivalence: a tree of operators in place of two grids. Also a pair of expressions
+  that is almost equivalent, and one changed value that breaks it.
 
 What stays, because the research found reasons for it and nothing strong against it
 (this is not a proof): lines for partners, the grid for all pairs, no circles for
@@ -135,8 +136,9 @@ columns, and each row that stays.
   such as `base = "Oslo"`: names have no order.
 - Water through filters. It was better than SQL text (Young 1993), but in another
   test plain "and" and "or" text was better than this picture
-  ([Chui 1999](https://cdn.aaai.org/MAICS/1999/MAICS99-008.pdf), 24 students). Passes
-  for the question "what do and / or do".
+  ([Chui 1999](https://cdn.aaai.org/MAICS/1999/MAICS99-008.pdf), 24 students). Fails
+  as the picture of a select: it shows what "and" and "or" do, but not the row and its
+  values.
 
 **Evidence.**
 
@@ -217,7 +219,7 @@ copied.
 - A missing join condition leaves pairs in the result that do not belong together:
   21% of the semantic errors that were found in four exams
   ([Brass 2004](https://users.informatik.uni-halle.de/~brass/sem04_2/semerr3.pdf),
-  measured, 386 students, SQL).
+  measured, 18 to 153 people in each exam, some took more than one, SQL).
 
 **Candidates.**
 
@@ -272,9 +274,10 @@ The same: the values in a kept pair. A row can be in no pair, one pair or many.
   `<`.
 - One box for each id: pilots on the left, flights on the right, every left with
   every right inside. Passes for the question "why this many rows": 1 × 2, 1 × 1,
-  1 × 0. It works only for `=`. It is the definition of a join in
+  1 × 0. It works only for `=`. The paper about
   [Pig Latin](https://www.csd.uwo.ca/~hlutfiyy/610/papers/piglatin-sigmod08.pdf)
-  (practice, part). The boxes are the blocks of the sorted grid without the empty area,
+  defines a join in this way, in words: group both tables by the key, then make all
+  pairs in each group (part). No source was opened that draws it with boxes. The boxes are the blocks of the sorted grid without the empty area,
   so the pictures can change into each other.
 - Two circles. Fails: a join makes pairs, it does not cut a set.
 - A direct move from two tables to the result, as in
@@ -299,6 +302,9 @@ The same: the values in a kept pair. A row can be in no pair, one pair or many.
   correct answers on the test, with an online tutorial (text and exercises) 89%
   ([Folland 2016](https://ntnu.no/ojs/index.php/nikt/article/download/5477/4950/20870),
   9 and 8 students, no pre-test, no significance test reported).
+- Argument, our own, for the boxes: in a box, every left goes with every right. So a box
+  gives left × right rows, and the sum over the boxes is the number of rows of the join:
+  2 + 1 + 0 + 1 + 2 = 6.
 - Measured, indirect, against a third picture: more than two representations were only
   a little better than two, g = 0.118 (see `learning-rules.md` in the skill). Here the
   boxes come after the grid and not next to it.
@@ -378,18 +384,19 @@ Difference has a direction.
 
 **Evidence.**
 
-- Measured: lines on one axis were faster and had fewer errors than all three kinds of
+- Measured, indirect: lines on one axis were faster and had fewer errors than all three kinds of
   closed curves: 16.8 s and 10.6%, against 19.8 s and 13.5% for the best kind (Euler
   diagrams without shading) and 24.5 s and 20.3% for the worst kind (Venn diagrams)
   ([Chapman 2014](https://kar.kent.ac.uk/38993/1/diagrams2014%20Visualizing%20DataREVISED.pdf),
   424 people, 3 to 7 sets, questions about intersection, subset and no overlap). Two
   sets and the difference were not tested.
-- Measured: students who drew the sets finished more examples with lines, 11.9 against
+- Measured, indirect: students who drew the sets finished more examples with lines, 11.9 against
   9.2 ([Gottfried 2015](https://josis.org/index.php/josis/article/download/58/58), 26
   students).
-- Measured, against: for "how many are in exactly this combination of sets", circles
+- Measured, indirect, against: for "how many are in exactly this combination of sets", circles
   *with printed numbers* were more accurate than lines without numbers, 76.6% against
-  71.3%. For the size of one set there was no clear difference
+  71.3%. For the size of one set the accuracy did not clearly differ, and the lines were
+  faster, 24.1 s against 31.0 s
   ([Stapleton 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6438608), 185 people). So
   print the count next to the lines.
 
@@ -484,7 +491,8 @@ another place. The same: the result, if the move is allowed.
 **Candidates.**
 
 - Before the search: the grid two times, with 30 pairs and with 12 pairs, and the same 3
-  rows as the result.
+  rows as the result. Fails: it shows the pairs of the join, but not the operators and
+  their order, and the order is what changes.
 - A tree with the number of rows on each edge. Passes.
 - Two formulas below each other. Fails: the structure is not visible.
 - Two result tables side by side. Fails alone: it shows that they are the same here. It

@@ -106,15 +106,18 @@ Then compare the candidates that pass:
 - Does a rule in `references/learning-rules.md` speak against it? Name the rule.
 
 End each candidate with one verdict: "Passes.", "Passes for the question ..." or
-"Fails: ...".
+"Fails: ...". This is also true for "Before the search". If the same picture is in the
+list again, the verdict there is enough.
 
 The recommendation needs a reason from the structure or a measured result.
 "Practice" alone is not enough. That nobody has tested a picture is not a point
 against it. If a measured result and the structure rule disagree, show both to the
 owner.
 
-An idea is **open** if two or more candidates pass, or if the recommended picture is
-new. "New" means: no source that you opened draws this idea this way.
+An idea is **open** if two or more candidates pass for the same question, or if the
+recommended picture is new. "Passes." means for each question of the idea. Candidates
+that pass for different questions, and that are all in the recommendation, do not make
+the idea open. "New" means: no source that you opened draws this idea this way.
 
 Use the same color for the same object and the same motion for the same operation as
 in the earlier scenes and research files.
@@ -176,7 +179,8 @@ question, and against what? Does the source also have a result that speaks again
 Is the sentence stronger than the source? It also compares the result table with the
 parts below it, and it calculates each number of the example data again with a script.
 
-Correct what fails. If a correction changes a verdict, go back to step 4.
+Correct what fails. If a correction changes a verdict, go back to step 4. Then check
+the changed sentences one more time: a correction can bring a new error.
 
 Do not skip this step. In the first research, 33 of 165 findings needed a correction.
 After that, a check of the finished text still found 12 claims that did not agree with

@@ -51,6 +51,9 @@ function headProblems(path: string, text: string): readonly string[] {
       `${path}: no scene id found. The first block between "---" lines needs the line "scenes: [first-id, second-id]": one line, no quotes, at least one id.`,
     );
   }
+  for (const id of scenesOf(text).filter((id) => !/^[a-z0-9-]+$/.test(id))) {
+    problems.push(`${path}: the scene id ${id} can have only a-z, 0-9 and "-", without quotes.`);
+  }
   return problems;
 }
 
@@ -68,6 +71,11 @@ function ideaProblems(path: string, text: string): readonly string[] {
       ];
     }),
   );
+  for (const line of text.match(/^#+ (?:Idea )?\d.*$/gim) ?? []) {
+    if (!/^## Idea \d+: /.test(line)) {
+      problems.push(`${path}: write the heading "${line.trim()}" as "## Idea <number>: <name>".`);
+    }
+  }
   if (ideas.length === 0 || fields.some((field) => count(start, field) > 0)) {
     problems.push(`${path}: the first idea needs the heading "## Idea 1: <name>".`);
   }
@@ -138,12 +146,27 @@ describe("the check of the research files", () => {
 
   it.each(["### Idea 2: Two", "## 2. Two"])("finds the wrong heading %s", (heading) => {
     const problems = problemsOf(head + idea("## Idea 1: One") + idea(heading));
-    expect(problems).toHaveLength(fields.length);
+    expect(problems).toHaveLength(fields.length + 1);
     expect(problems[0]).toContain("2 times");
   });
 
+  it.each(["### Idea 2: Two", "## Idea 2 - Two", "## 2. Two"])(
+    "finds the wrong heading %s of an idea without fields",
+    (heading) => {
+      const problems = problemsOf(`${head + idea("## Idea 1: One")}${heading}\n\nNo picture.\n`);
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toContain(`"${heading}"`);
+    },
+  );
+
+  it.each(['["first"]', "[<id of the scene>]"])("finds the wrong scene id in %s", (list) => {
+    const problems = researchProblems([], { [path]: good.replace("[first, second]", list) });
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("without quotes");
+  });
+
   it("finds a wrong first heading", () => {
-    expect(problemsOf(head + idea("### Idea 1: One") + idea("## Idea 2: Two"))).toHaveLength(1);
+    expect(problemsOf(head + idea("### Idea 1: One") + idea("## Idea 2: Two"))).toHaveLength(2);
   });
 
   it("finds a file without ideas and without scenes", () => {
