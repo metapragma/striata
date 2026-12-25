@@ -1,0 +1,19 @@
+import { createContext, type RefObject, use } from "react";
+
+/** The page elements of a stage, for the parts that are inside its canvas. */
+export interface StageElements {
+  /** The element that holds the canvas. */
+  readonly container: RefObject<HTMLDivElement | null>;
+  /** The layer over the canvas that holds text labels. */
+  readonly labels: RefObject<HTMLDivElement | null>;
+}
+
+export const StageContext = createContext<StageElements | null>(null);
+
+export function useStage(): StageElements {
+  const elements = use(StageContext);
+  if (elements === null) {
+    throw new Error("This part works only inside a Stage.");
+  }
+  return elements;
+}

@@ -1,0 +1,13 @@
+{
+  // The pure code, checked a second time without browser types. A math or
+  // timeline file that touches the page (document, window, timers) fails here.
+  // The import restrictions for the same files are in biome.json.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.pure.tsbuildinfo",
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src/math/**/*.ts", "src/timeline/**/*.ts", "src/**/math.ts", "src/**/math/**/*.ts"],
+  "exclude": ["src/**/*.test.ts"]
+}
