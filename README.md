@@ -83,11 +83,12 @@ whole beat.
 
 ```
 src/
-  math/        Shared pure mathematics. No graphics, no browser.
+  math/        Shared pure mathematics. No graphics, no browser. examples/ has the data that
+               more than one scene shows, so the same tuples and numbers come back.
   timeline/    Pure: steps, interpolation, takeover, playback state.
   scenes/      One folder for each scene, the scene types, and the manifest.
   stage/       The 3D stage. The only place that uses three.js and React Three Fiber.
-               Also the page elements that lie on the picture: text and click areas.
+               Also the page elements that lie on the picture: text, lines and click areas.
   ui/          Page parts: formula (KaTeX), caption, transport, controls.
   player/      The state of one playing scene (Zustand) and the clock.
   storage/     The only place that saves data. Browser storage is behind an interface.
@@ -121,10 +122,10 @@ The tools enforce the borders:
 5. `scene.ts`: the id, the title, the source, the parameters, and the steps.
 6. Add one entry to `src/scenes/manifest.ts`.
 
-Optional parts, as in `src/scenes/product-join/`:
+Optional parts, as in `src/scenes/product-join/` and `src/scenes/join-lines/`:
 
-- `overlay.tsx`: text and click areas on the picture, made with `Tag`, `Hit`
-  and `Turn` from `src/stage/overlay.tsx`. The model gives their places in
+- `overlay.tsx`: text, lines and click areas on the picture, made with `Tag`,
+  `Lines`, `Hit` and `Turn` from `src/stage/overlay.tsx`. The model gives their places in
   hundredths of the picture height, from the middle of the picture. A click
   sets values through `useControl` from `src/ui/control.ts`.
 - `stage: { frame, camera, formula }` in `scene.ts`. With `camera: "scene"` the

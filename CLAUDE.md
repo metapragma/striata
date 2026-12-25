@@ -8,7 +8,7 @@ Read `README.md` first: it gives the idea, the structure, and the commands.
   and all numbers that the scene shows come from `model(params)`.
 - `view.tsx` draws the model and calculates nothing. `Math` is blocked in the
   `.tsx` files of a scene. If the view needs a number, add it to the model.
-- `overlay.tsx` draws the text and the click areas on the picture. It also
+- `overlay.tsx` draws the text, the lines and the click areas on the picture. It also
   calculates nothing: the model gives each place, each text and the values
   that a click sets.
 - A value from the person reaches the scene only through a control of a

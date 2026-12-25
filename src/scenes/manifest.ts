@@ -24,6 +24,11 @@ export const manifest: readonly SceneEntry[] = [
     title: "Product and join: every pair, then the pairs that match",
     load: () => import("./product-join/scene").then((module) => module.scene),
   },
+  {
+    id: "join-with-lines",
+    title: "Join with lines: one line for each match",
+    load: () => import("./join-lines/scene").then((module) => module.scene),
+  },
 ];
 
 export function findEntry(id: string): SceneEntry | undefined {

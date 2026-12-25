@@ -196,6 +196,28 @@ input[type="range"] {
   cursor: grabbing;
 }
 
+/* Lines and dots on the picture. One unit of the drawing is 1 cqh, and its origin is the middle of the picture. */
+.lines {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 50cqh);
+  width: 100cqh;
+  height: 100cqh;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lines circle {
+  fill: var(--bg);
+}
+
+.lines .full {
+  fill: currentColor;
+}
+
 .tag {
   position: absolute;
   white-space: nowrap;

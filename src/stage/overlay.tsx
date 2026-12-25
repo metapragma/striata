@@ -1,6 +1,7 @@
 /**
- * Page elements that lie on the picture of a scene: text at a point, an area
- * for a click, and a surface for a drag that turns the camera.
+ * Page elements that lie on the picture of a scene: text at a point, lines
+ * between points, an area for a click, and a surface for a drag that turns the
+ * camera.
  *
  * A place in the picture is a pair of numbers from the middle of the picture,
  * x to the right and y down, in hundredths of the picture height. A scene
@@ -36,6 +37,70 @@ export function Tag({ at: place, anchor = "middle", strength = 1, className, chi
     >
       {children}
     </span>
+  );
+}
+
+export interface LineItem {
+  readonly key: string;
+  /** The corners of the line, from its start to its end. A curve is a line with many corners. */
+  readonly points: readonly Place[];
+  /** In hundredths of the picture height. */
+  readonly width: number;
+  /** From 0 (not visible) to 1. */
+  readonly strength: number;
+  /** Gives the line its color, for example `tone-sym-3`. */
+  readonly className: string;
+}
+
+export interface DotItem {
+  readonly key: string;
+  readonly at: Place;
+  /** In hundredths of the picture height. */
+  readonly radius: number;
+  readonly strength: number;
+  /** True: only the outline of the dot. */
+  readonly hollow: boolean;
+  readonly className: string;
+}
+
+/** The width of the outline of a hollow dot. */
+const OUTLINE = 0.4;
+
+/**
+ * Lines and dots at places in the picture, for a flat drawing such as a graph.
+ * They are drawn in the order of the lists, and the dots lie on the lines.
+ * Put this part before the text, so that the text lies on the lines.
+ */
+export function Lines({
+  lines,
+  dots,
+}: {
+  readonly lines: readonly LineItem[];
+  readonly dots: readonly DotItem[];
+}) {
+  return (
+    <svg className="lines" viewBox="-50 -50 100 100" aria-hidden="true">
+      {lines.map((line) => (
+        <polyline
+          key={line.key}
+          className={line.className}
+          points={line.points.map(([x, y]) => `${x},${y}`).join(" ")}
+          strokeWidth={line.width}
+          opacity={line.strength}
+        />
+      ))}
+      {dots.map((dot) => (
+        <circle
+          key={dot.key}
+          className={`${dot.className}${dot.hollow ? "" : " full"}`}
+          cx={dot.at[0]}
+          cy={dot.at[1]}
+          r={dot.radius}
+          strokeWidth={OUTLINE}
+          opacity={dot.strength}
+        />
+      ))}
+    </svg>
   );
 }
 
