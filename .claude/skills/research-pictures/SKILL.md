@@ -11,7 +11,11 @@ picture for each open idea.
 
 The goal is the picture that teaches the idea best. It is not the picture that
 most people use. **"Common" tells you where to look. It is never a reason to
-choose.** A common picture can be wrong: circles for a join are the example.
+choose.** A common picture can be wrong: two circles for a join are the example.
+
+`research/relational-algebra-2.6/README.md` is the example of a finished file. It is
+called "the first research" below. That run had no limits, so it is longer than you
+need.
 
 ## 1. Split the section into ideas
 
@@ -19,12 +23,14 @@ The unit is the idea, not the topic. For each idea, write:
 
 - the idea in one sentence,
 - its objects, its operations, and what stays the same,
-- the picture that you would draw now, before any search. At the end, this shows
-  what the research changed.
+- the picture that you would draw now, before any search. Save it as the first
+  candidate: "Before the search: ...". At the end, this shows what the research
+  changed.
 
 One idea answers one question. If one step causes the other, keep both in one
-idea. Two ideas that people confuse get a note: draw them on the same data, one
-after the other. An idea that needs no picture gets the answer "no picture".
+idea. If people confuse two ideas, draw them on the same data and show them side
+by side. An idea that needs no picture gets the recommendation "no picture", with
+the reason.
 
 ## 2. Read what is known already
 
@@ -36,11 +42,12 @@ after the other. An idea that needs no picture gets the answer "no picture".
 ## 3. Research from three sides
 
 Start three agents in parallel, if you can start agents. Otherwise do the three
-parts one after the other. Give each agent the ideas from step 1, the rules of
-evidence below, and a limit: at most 15 findings and 40 opened pages.
+parts one after the other. Give each agent the ideas from step 1 without your own
+first picture, the rules of evidence below, and a limit: at most 15 findings and
+40 opened pages.
 
 For one small idea, do all of it yourself, with one limit for the three parts
-together: at most 12 findings and 20 opened pages. The check in step 4 is extra.
+together: at most 12 findings and 20 opened pages.
 
 **A. Learners.** What do learners get wrong in this topic, with numbers? Which
 pictures were tested with learners, and what was the result? Look for results
@@ -54,9 +61,9 @@ the usual picture.
 **C. Structure.** Describe each idea without the words of its topic: sets on a
 line, all pairs, groups with the same key, a tree, a state that changes in time.
 Then search how *other* fields draw this structure, and what was tested there.
-After that, make your own candidates, and attack the best one: find the case
-where the picture breaks, and count or calculate it. This side found the most
-new pictures in the first run. Do not leave it out.
+After that, make your own candidates. Attack your best one and the most common one
+in the same way: find the case where the picture breaks, and count or calculate it.
+In the first research, this side found the most new pictures. Do not leave it out.
 
 ### Rules of evidence
 
@@ -64,32 +71,20 @@ new pictures in the first run. Do not leave it out.
   give a summary of a page and not the page itself: ask for exact quotes.
 - Give each finding one label:
   - **measured**: people were tested. Give the number of people, the result,
-    and the main weakness.
+    what it was compared with, and the main weakness.
   - **practice**: somebody draws it this way. This shows that it exists, not that
     it works.
   - **calculated**: a proof or your own calculation. Give the method.
   - **argument**: a reason, from a source or from you. Say which.
-- Say if you read the full text, a part, or only the abstract.
-- If you find nothing, write "no study found". Do not fill the gap.
+- Say if you read only a part or only the abstract.
+- If you find nothing, write "no study found". Do not write "no study exists".
 - A test with experts, with text, or with other data is indirect evidence. Say so.
 - Do not copy text or figures from a book or a page into the repository.
-- Do not put a name, an address or a project name into a search.
+- Do not put private data into a search or a URL: no name or address of a person
+  who works on this project, and no name of this project. The author or the title
+  of a published source is allowed.
 
-## 4. Check
-
-Give the findings that a recommendation depends on to one agent that did not
-write them. It opens each source again and tries to refute the claim: is the
-number there, does the source say this, is the claim stronger than the source?
-Correct or remove what fails. In the first run, 33 of 165 findings needed a
-correction, so do not skip this step.
-
-If you work alone, open these sources again yourself. Ask for the exact quote, the
-unit of each number, and the conditions of the test. Write in the file that the
-check was not independent.
-
-If you can run code, check each number of the example data with a script.
-
-## 5. Filter with the structure rule
+## 4. Filter with the structure rule
 
 Decide in this order:
 
@@ -108,30 +103,42 @@ Then compare the candidates that pass:
 - What does it suggest that is false: an order, a distance, a size, a direction?
 - Does the example show a rare case as if it were the normal case?
 - Can it change into the next picture without a jump?
+- Does a rule in `references/learning-rules.md` speak against it? Name the rule.
 
-The visual language is the same in all scenes: one color for one object, one
-motion for one operation. The style is close to 3Blue1Brown.
+End each candidate with one verdict: "Passes.", "Passes for the question ..." or
+"Fails: ...".
 
-## 6. Sketch
+The recommendation needs a reason from the structure or a measured result.
+"Practice" alone is not enough. That nobody has tested a picture is not a point
+against it. If a measured result and the structure rule disagree, show both to the
+owner.
 
-An idea is open if two candidates pass the filter, or if the recommended picture is
-new. Draw the best two candidates of each open idea on the same small example data,
-as SVG files next to the research file. Use the colors that are in
-`src/design/tokens.css` now, not the colors of an older sketch. A script writes the
-SVG and takes the numbers from the data. The script is scratch work: do not commit
-it. Then render the sketches with Playwright and look at them.
+An idea is **open** if two or more candidates pass, or if the recommended picture is
+new. "New" means: no source that you opened draws this idea this way.
 
-If only one candidate passes the filter, draw one and write why the others
-failed. Do not add a weak second sketch only to have two.
+Use the same color for the same object and the same motion for the same operation as
+in the earlier scenes and research files.
+
+## 5. Sketch
+
+Draw the best two candidates of each open idea on the same small example data, as
+SVG files next to the research file. If only one candidate passes, draw this one. Do
+not add a weak second sketch only to have two. An idea that is not open needs no
+sketch, if words make the picture clear.
+
+Use the colors that are in `src/design/tokens.css` now, not the colors of an older
+sketch. A script writes the SVG and takes the numbers from the data. The script is
+scratch work: do not commit it. Then render the sketches with a scratch script
+(`chromium` from `@playwright/test`) and look at them. If there is no browser, start
+it with `executablePath` and the path of an installed Chromium.
 
 A model that looks at a sketch can find a defect, such as text that overlaps. It
 cannot tell you which sketch teaches better.
 
-## 7. Write the research file
+## 6. Write the research file
 
-One folder for each section: `research/<short name of the section>/README.md`.
-Use `research/relational-algebra-2.6/README.md` as the example. The file starts
-with:
+One folder for each section: `research/<short name of the section>/README.md`. The
+file starts with:
 
 ```
 ---
@@ -141,27 +148,53 @@ date: <year-month-day>
 ---
 ```
 
-If you do not know the pages, write "pages not recorded". Do not guess.
+If you do not know the pages, write "pages not recorded". Do not guess. Write at
+least one scene id, in one line and without quotes. If the scene does not exist yet,
+choose its id now, for example `hash-join`. A planned id can change until the scene
+is merged.
 
-List the ids of the planned scenes too. Then one part for each idea, with the
-heading `## Idea <number>: <name>` and these six fields, each at the start of a
-line:
+Then write, in this order:
 
-`**Idea.**` `**Structure.**` `**Usual errors.**` `**Candidates.**`
-`**Evidence.**` `**Recommendation.**`
-
-Start the file with the result: the recommended picture for each idea, which ideas
-are open, and what the research changed.
+1. The result as a table: the idea, the recommended picture, the strength of the
+   evidence, the choice ("Not open" or "Open: A or B"). The strength must agree with
+   the field "Evidence" of the idea.
+2. What the research changed.
+3. The example data in full, as small tables. It must be our own data, not the data
+   of the book.
+4. One part for each idea, with the heading `## Idea <number>: <name>` and these six
+   fields, each at the start of a line: `**Idea.**` `**Structure.**`
+   `**Usual errors.**` `**Candidates.**` `**Evidence.**` `**Recommendation.**`
 
 The test `src/scenes/research.test.ts` fails if a scene has no research file or if a
 field is missing. The test cannot see if the research is good.
 
+## 7. Check the finished file
+
+Give the finished file to one agent that did not write it. It opens each linked source
+again and tries to refute each claim. Is the number there? Is it the number for this
+question, and against what? Does the source also have a result that speaks against us?
+Is the sentence stronger than the source? It also compares the result table with the
+parts below it, and it calculates each number of the example data again with a script.
+
+Correct what fails. If a correction changes a verdict, go back to step 4.
+
+Do not skip this step. In the first research, 33 of 165 findings needed a correction.
+After that, a check of the finished text still found 12 claims that did not agree with
+their source, because the text was shortened.
+
+If you work alone, open the sources again yourself, and write in the file that the
+check was not independent.
+
 ## 8. Let the owner choose
 
-Show the two sketches of each open idea, the recommendation, and the strength of
-the evidence in one line. Say plainly if the evidence is only an argument. Do not
-start the scene before the choice.
+Show the result table with all ideas. For each open idea, show the sketches, the
+recommendation, and the strength of the evidence in one line. Say plainly if the
+evidence is only an argument. For each idea that is not open, say in one line why the
+other candidates failed, so that the owner can open it again. Do not start the scene
+before the choice.
 
-After the choice, add one line to `research/choices.md`: the date, the idea, the
-sketches, the choice, and the reason. The repository is public, so write no names and
-no private details. If a choice shows that a rule in this file is wrong, propose a change of the rule.
+After the choice, write it into the column "Choice" of the research file. Then add one
+line to `research/choices.md`: the date, the section and the idea, the candidates, the
+choice, and the reason. The repository is public, so write no names and no private
+details. If a choice shows that a rule in this file is wrong, propose a change of the
+rule.

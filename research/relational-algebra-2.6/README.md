@@ -6,41 +6,75 @@ date: 2026-12-25
 
 # Relational algebra: how to draw each idea
 
-The example data is our own: `pilot(id, name, base, hours)` with 5 rows and
-`flies(id, code, day)` with 6 rows. Only one pilot, Chen, has no flight.
-
 ## Result
 
 | Idea | Recommended picture | Strength of the evidence | Choice |
 | --- | --- | --- | --- |
 | 1. Relation in, relation out | A table with free order. Each operator is a box with the same kind of table at each opening | Argument | Not open |
 | 2. Select | One flat table. Rows that fail go dim and stay visible | Indirect, measured | Not open |
-| 3. Project | The same table. Columns leave, then equal rows meet and become one | Indirect, measured | Not open |
-| 4. Product | A flat grid, values at the edges, no heights | Indirect, measured | Not open |
-| 5. Join | Lines for "who is the partner", grid for "which pairs pass". New: one box for each id | Indirect, measured | **Open: add the boxes or not** |
-| 6. Set operators | Two lines on one shared axis | Measured, for sets | **Open: lines or circles** |
-| 7. Rename and self-join | One table on both edges of the grid. The diagonal is a row with itself | Argument, but the error is measured | **Open: grid or lines** |
-| 8. Composition and equivalence | A tree of operators with the number of rows on each edge, and one pair that breaks | Practice and argument | Not open |
+| 3. Project | The same table. Columns leave, then equal rows meet and become one. Then dots that fall onto one axis, as the reason | Table: argument (in one test, animated tables did not help). Dots: indirect, measured | Not open |
+| 4. Product | A flat grid, values at the edges, no heights | Argument and practice. The grid was not tested | Not open |
+| 5. Join | Lines for "who is the partner", grid for "which pairs pass". New: one box for each id | Lines and grid: indirect, measured. Boxes: argument | **Open: add the boxes or not** |
+| 6. Set operators | Two lines on one shared axis | Measured for sets, with one result against it | **Open: lines or circles** |
+| 7. Rename and self-join | One table on both edges of the grid. The diagonal is a row with itself | Argument for the grid. The error is measured | **Open: grid or lines** |
+| 8. Composition and equivalence | A tree of operators with the number of rows on each edge, and one pair that breaks | Argument and practice | Not open |
 
 **No study was found that compares two pictures of a join with learners.** The
 same is true for the product, for select and for project. The recommendations for
 these ideas are reasons with indirect evidence, not proof.
 
-What the research found that the first plan did not have:
+What the research changed:
 
-- "Which pilots never flew OS1?" is a usual error with its own picture (idea 6).
-- The self-join is the hardest query type in the largest data set. The first
-  plan gave rename "no picture of its own" (idea 7).
-- The picture with one box for each id. It explains the number of rows (idea 5).
-- A pair of expressions that is almost equivalent, and the smallest change that
-  breaks it (idea 8).
+- Select: the rows that fail stay visible.
+- Join: the picture with one box for each id. It explains the number of rows.
+- Set operators: "Which pilots never flew OS1?" is a usual error and gets its own
+  picture.
+- Self-join: many errors, and no picture was planned for the rename.
+- Equivalence: a pair of expressions that is almost equivalent, and one changed value
+  that breaks it.
 
-What the research confirmed: no posts or heights for a join, lines for partners,
-the grid for all pairs, no circles for joins.
+What stays, because the research found reasons for it and nothing strong against it
+(this is not a proof): lines for partners, the grid for all pairs, no circles for
+joins. The heights on the grid go out.
 
 Common, and rejected: circles for a join, animations that jump from two tables to
 the result, a tree of choices for a product. Common, and good: the operator tree
 and the flat grid.
+
+### Example data
+
+The data is our own.
+
+`pilot`
+
+| id | name | base | hours |
+| --- | --- | --- | --- |
+| 10 | Ada | Oslo | 5200 |
+| 20 | Bo | Lima | 3100 |
+| 30 | Chen | Lima | 2800 |
+| 40 | Dara | Oslo | 4400 |
+| 50 | Eli | Kyiv | 6100 |
+
+`flies`, where `id` is the id of the pilot
+
+| id | code | day |
+| --- | --- | --- |
+| 10 | OS1 | Mon |
+| 10 | OS2 | Fri |
+| 20 | LM7 | Mon |
+| 40 | OS1 | Fri |
+| 50 | KV3 | Tue |
+| 50 | KV4 | Fri |
+
+### How to read this file
+
+- Two draft scenes existed before this research: `product-and-join`, a grid with posts
+  that show the ids as heights, and `join-with-lines`. "Before the search" is the
+  picture in these drafts or in the first plan. For a new section, the research comes
+  first.
+- The sources were read with a tool that gives text and quotes, not the pictures of a
+  page. "(part)" means that only a part was read.
+- A second reader opened the sources again and corrected the claims.
 
 ## Idea 1: Relation in, relation out
 
@@ -52,21 +86,26 @@ thing at each opening of an operator.
 
 **Usual errors.** People think of a set as a pile of things, also after they know
 the definition ([Fischbein 1998](https://link.springer.com/article/10.1023/A:1003421206945),
-measured, abstract only). People read a meaning into the last place of a list
+measured, abstract only, number of people not found). The place in a picture can
+support a wrong belief: students called humans "most highly evolved" more often at the
+end of a tree diagram than in the center, 52% against 20%. For a honeybee at the same
+places almost nobody did
 ([Phillips 2010](https://escholarship.org/content/qt74g030v7/qt74g030v7.pdf?t=op2lmi),
-measured, evolutionary trees). No study was found about closure itself.
+measured, 112 students, not about tables). No study was found about closure itself.
 
 **Candidates.**
 
+- Before the search: the result of an operator goes onto the stage as a table again.
 - A table whose rows can be shuffled. An equal row falls onto the row that is
   there. Passes.
 - Points in a space, one axis for each attribute. Exact, but distance and order
-  suggest a meaning that names do not have, and it stops at three attributes.
-  Codd ([1970](https://web.eecs.umich.edu/~michjc/eecs584/Papers/codd_1970.pdf))
-  and Date ([2011](https://www.oreilly.com/library/view/sql-and-relational/9781449319724/ch03s05.html))
-  both warn that the table picture is only a picture.
+  suggest a meaning that names do not have, and it stops at three attributes. Fails as
+  the general picture. Codd ([1970](https://web.eecs.umich.edu/~michjc/eecs584/Papers/codd_1970.pdf),
+  part) and Date ([2011](https://www.oreilly.com/library/view/sql-and-relational/9781449319724/ch03s05.html),
+  part) both warn that the table is only a picture of a relation.
 
-**Evidence.** Argument only.
+**Evidence.** Argument, our own: the shuffle does the one thing that must change
+nothing.
 
 **Recommendation.** The table, with a "shuffle" that changes nothing. An operator
 is a box with one or two openings below and one above, all of the same shape. The
@@ -89,28 +128,33 @@ columns, and each row that stays.
 
 **Candidates.**
 
+- Before the search: a horizontal cut through points, with hours as the height.
 - One table. A row meets the condition with its real values, such as
   `5200 > 4000`. Rows that fail go dim. Passes.
-- A cut through points on an axis. Correct for `<` and `>`. Weak for a condition
-  on names.
+- The cut through points. Correct for `<` and `>`. Fails for a condition on names,
+  such as `base = "Oslo"`: names have no order.
 - Water through filters. It was better than SQL text (Young 1993), but in another
   test plain "and" and "or" text was better than this picture
-  ([Chui 1999](https://cdn.aaai.org/MAICS/1999/MAICS99-008.pdf), 24 students).
+  ([Chui 1999](https://cdn.aaai.org/MAICS/1999/MAICS99-008.pdf), 24 students). Passes
+  for the question "what do and / or do".
 
 **Evidence.**
 
-- Measured: marking the rows first, then removing them, helped people to see what
-  changed ([Khan 2017](http://www.vldb.org/pvldb/vol10/p661-khan.pdf), 50 people in
+- Measured, indirect: marking the rows first, then removing them, helped people to see
+  what changed ([Khan 2017](http://www.vldb.org/pvldb/vol10/p661-khan.pdf), 50 people in
   each group). The comparison was with no middle step at all.
-- Measured: students rated a display that also shows the rows that are _not_ in
-  the answer 4.6 of 5 ([Abouzied 2012](https://scispace.com/pdf/dataplay-interactive-tweaking-and-example-driven-correction-24rd03z5b3.pdf),
-  13 students, a rating and not a test of learning).
-- Practice: some courses repeat that select deletes nothing from the stored table
-  ([Duke](https://courses.cs.duke.edu/spring20/compsci316/Lectures/02-relational-notes.pdf)).
+- Measured, a rating and not a test of learning: people found a display that also shows
+  the rows that are *not* in the answer very useful, mean 4.6. The paper does not give
+  the maximum of the scale
+  ([Abouzied 2012](https://scispace.com/pdf/dataplay-interactive-tweaking-and-example-driven-correction-24rd03z5b3.pdf),
+  13 people).
+- Practice: one course repeats that select deletes nothing from the stored table
+  ([Duke](https://courses.cs.duke.edu/spring20/compsci316/Lectures/02-relational-notes.pdf), part).
 
 **Recommendation.** The table. Copies of the rows that pass form the new relation.
 The old table stays, with its failed rows dim. For "and" and "or", show the truth
-of each part. Play idea 3 directly after it, on the same table.
+of each part. Use the same table for idea 3, and show the two results next to each
+other at the end.
 
 ## Idea 3: Project
 
@@ -130,20 +174,30 @@ The same: the values that stay.
 
 **Candidates.**
 
+- Before the search: a shadow. Points in space fall along the dropped axis.
 - The table: columns leave, equal rows come together, are equal for a moment, then
-  become one. Passes.
-- A shadow: points fall onto one axis. It shows _why_ rows become equal. But
-  nobody can see how many points lie under one shadow
-  ([Wilke](https://clauswilke.com/dataviz/overlapping-points.html), argument).
+  become one. Passes for the question "what happens".
+- The shadow, with two axes. It shows *why* rows become equal. But nobody can see how
+  many points lie under one shadow
+  ([Wilke](https://clauswilke.com/dataviz/overlapping-points.html), argument, part).
+  Passes for the question "why do rows become one".
 
-**Evidence.** Measured, indirect: rows as dots that move and collapse helped people
-to explain a surprising result, 68% against 47%. The same steps with animated tables
-did not, 49% against 51% ([Pu 2021](https://xiaoyingpu.github.io/files/pu2021datamation.pdf),
-702 and 560 people, hundreds of rows, one example).
+**Evidence.**
+
+- Measured, indirect, for the dots: rows as dots that move and collapse helped people
+  to explain a surprising result, 68% against 47%
+  ([Pu 2021](https://xiaoyingpu.github.io/files/pu2021datamation.pdf), 702 people, 100
+  rows, one example).
+- Measured, indirect, against the table: the same steps with animated tables did not
+  help, 49% against 51% (the same paper, 560 people). With 5 rows the result can be
+  different. That is a guess.
+- Argument, our own, for the table: the person has just seen select on it, and the two
+  must be compared.
 
 **Recommendation.** First the table, with a label such as "5 rows, 3 values". Then
-the shadow as the reason: dots for name and base fall onto the axis of base. Ask
-"how many rows?" before the merge.
+the shadow as the reason: dots for name and base fall onto the axis of base. Do not
+leave out the second part, because the evidence is for the dots. Ask "how many rows?"
+before the merge.
 
 ## Idea 4: Product
 
@@ -154,31 +208,39 @@ copied.
 
 **Usual errors.**
 
-- "Every one with every one" is hard without an array. 21% of children solved a
-  problem of this kind, and 53% solved a problem with visible rows and columns
+- "Every one with every one" is hard. 21% of children solved a word problem of this
+  kind. 54% solved a problem with equal groups, and 53% a problem about lines of
+  chairs. No grid was shown, so this does not test the grid. Of the 19 children who
+  solved it with a drawing, 18 drew an array or lines of groups
   ([Outhred 1995](https://www2.merga.net.au/documents/RP_Outhred_1995.pdf),
   measured, 115 children).
 - A missing join condition leaves pairs in the result that do not belong together:
   21% of the semantic errors that were found in four exams
   ([Brass 2004](https://users.informatik.uni-halle.de/~brass/sem04_2/semerr3.pdf),
-  measured, SQL).
+  measured, 386 students, SQL).
 
 **Candidates.**
 
+- Before the search: the grid, and later the same grid with posts for the two ids.
 - A flat grid. The rows are at the edges, a cell is a pair. Passes.
-- A tree of choices. The pairs of one flight are spread over all branches. For
+- A tree of choices. Fails: the pairs of one flight are spread over all branches. For
   counting combinations, trees gave the lowest learning result of five formats
   ([Kolloffel 2008](https://ris.utwente.nl/ws/portalfiles/portal/6813460/Kolloffel08effects.pdf),
   measured, 120 students).
-- All lines between two lists. Correct, but 30 lines are not readable.
-- Posts on the grid that show the two ids as heights. The height repeats a value
+- All lines between two lists. Correct, but fails for 30 lines: nobody can read them.
+- Posts on the grid that show the two ids as heights. Fails: the height repeats a value
   that is already at the edge, and it suggests that an id is an amount.
 
-**Evidence.** Practice: three independent sources use the flat grid,
-[R for Data Science](https://r4ds.hadley.nz/joins),
-[Okcan and Riedewald 2011](https://www.khoury.northeastern.edu/home/mirek/papers/2011-SIGMOD-ParallelJoins.pdf),
-and [Jach 2011](https://www.thejach.com/view/2011/10/joins_as_matrices). None of
-them uses heights. No study was found that tests the grid for a product of tables.
+**Evidence.**
+
+- Argument, our own: one cell is one pair, and each pair has exactly one cell. A new
+  row adds a full line. So the picture has the structure of the product.
+- Practice: three sources use the flat grid, [R for Data Science](https://r4ds.hadley.nz/joins),
+  [Okcan and Riedewald 2011](https://www.khoury.northeastern.edu/home/mirek/papers/2011-SIGMOD-ParallelJoins.pdf),
+  and [Jach 2011](https://www.thejach.com/view/2011/10/joins_as_matrices), who writes
+  about the algorithm of the second. None of them uses heights. This shows only that
+  the picture exists.
+- No study was found that tests the grid for a product of tables.
 
 **Recommendation.** The flat grid. First one pilot meets all flights, then all
 pilots at the same time. Ask for the number of pairs before the grid fills.
@@ -196,26 +258,28 @@ The same: the values in a kept pair. A row can be in no pair, one pair or many.
 - A comparison of keys where it is not needed: 23% of the answers (Miedema 2023,
   measured, SQL).
 - The picture of two circles. Its best-known author wrote in the same post that it
-  does not fit ([Atwood 2007](https://blog.codinghorror.com/a-visual-explanation-of-sql-joins/)).
+  "didn't quite match" and that a cross join cannot be drawn with it, but he used it for
+  the other joins ([Atwood 2007](https://blog.codinghorror.com/a-visual-explanation-of-sql-joins/)).
   Nobody can say what one point in the overlap is
-  ([Makhotkin](https://kb.databasedesignbook.com/posts/sql-joins/), argument).
+  ([Makhotkin](https://kb.databasedesignbook.com/posts/sql-joins/), argument, part).
 
 **Candidates.**
 
-- Lines from row to row. Best for "who is the partner of this row" and "who has no
-  partner". Weak for all pairs. Passes for one question.
-- The flat grid. Best for "which pairs pass" and for any condition, also `<`.
-  Passes for one question.
+- Before the search: the grid with posts and a test in each cell, and the lines.
+- Lines from row to row. Passes for the questions "who is the partner of this row" and
+  "who has no partner". Weak for all pairs.
+- The flat grid. Passes for the question "which pairs pass", for any condition, also
+  `<`.
 - One box for each id: pilots on the left, flights on the right, every left with
-  every right inside. Best for "why this many rows": 1 × 2, 1 × 1, 1 × 0. It works
-  only for `=`. Passes for one question. It is the definition of a join in
+  every right inside. Passes for the question "why this many rows": 1 × 2, 1 × 1,
+  1 × 0. It works only for `=`. It is the definition of a join in
   [Pig Latin](https://www.csd.uwo.ca/~hlutfiyy/610/papers/piglatin-sigmod08.pdf)
-  (practice). The boxes are the blocks of the sorted grid without the empty area,
+  (practice, part). The boxes are the blocks of the sorted grid without the empty area,
   so the pictures can change into each other.
 - Two circles. Fails: a join makes pairs, it does not cut a set.
 - A direct move from two tables to the result, as in
-  [tidyexplain](https://github.com/gadenbuie/tidyexplain). Fails: the pairs that do
-  not pass are never seen.
+  [tidyexplain](https://github.com/gadenbuie/tidyexplain) (its text and code were read,
+  the animations were not seen). Fails: the pairs that do not pass are not shown.
 - A row as a point in space, see below. Fails as the main picture.
 
 ![Lines, grid, and one box for each id](join.svg)
@@ -227,43 +291,52 @@ The same: the values in a kept pair. A row can be in no pair, one pair or many.
   a path (99% against 70%)
   ([Ghoniem 2004](https://datavis2020.github.io/pdfs/ghoniem2004.pdf), 36 people, 20
   nodes). These are networks, not tables.
-- Measured, indirect: lines were faster than equal colors to find the parts that
-  belong together ([Steinberger 2011](https://sci.utah.edu/~vdl/papers/2011_infovis_context-preserving-links.pdf),
+- Measured, indirect: people counted the marked parts of an image faster when lines
+  also connected them (4.0 to 4.2 s) than with marks alone (4.9 s). The errors did not
+  clearly differ ([Steinberger 2011](https://sci.utah.edu/~vdl/papers/2011_infovis_context-preserving-links.pdf),
   18 people).
-- Measured, result of zero: a step-by-step animation of SQL gave the same test score
-  as an ordinary course ([Folland 2016](https://ntnu.no/ojs/index.php/nikt/article/download/5477/4950/20870),
-  17 students).
-- No study compares circles, lines, a grid or boxes for a join.
+- Measured, no difference found: with a step-by-step animation of SQL, students had 90%
+  correct answers on the test, with an online tutorial (text and exercises) 89%
+  ([Folland 2016](https://ntnu.no/ojs/index.php/nikt/article/download/5477/4950/20870),
+  9 and 8 students, no pre-test, no significance test reported).
+- Measured, indirect, against a third picture: more than two representations were only
+  a little better than two, g = 0.118 (see `learning-rules.md` in the skill). Here the
+  boxes come after the grid and not next to it.
+- No study was found that compares circles, lines, a grid or boxes for a join.
 
 **Recommendation.** Keep the lines and the grid, and change one into the other. Take
-out the posts. Add the boxes at the end, as the answer to "why 6 rows?". Two gaps in
-the scene: show the join once without its condition (30 rows), and once with a
-condition that is not `=`.
+the posts out of the draft. Add the boxes at the end, as the answer to "why 6 rows?".
+Two gaps in the draft scenes: show the join once without its condition (30 rows), and
+once with a condition that is not `=`.
 
 ### Tested: a row as a point in space
 
-The idea: the axes are name, id and code. `pilot` does not know the code, so each
-pilot is a rod along the code axis. Each flight is a rod along the name axis. Where
-two rods meet is a row of the join.
+The idea: use only id, name and code, and leave out base, hours and day. The axes are
+name, id and code. `pilot` does not know the code, so each pilot is a rod along the
+code axis. Each flight is a rod along the name axis. Where two rods meet is a row of
+the join.
 
-It is exact. This is a known result ([Laštovička 2026](https://arxiv.org/pdf/2603.15099v1)),
-and a check with 20,000 random pairs of small tables agrees. The idea is also not
-new: [Jaffray 2024](https://buttondown.com/jaffray/archive/the-geometry-of-sql/)
+It is exact. This is a known result ([Laštovička 2026](https://arxiv.org/pdf/2603.15099v1),
+part). Calculated: a script made 20,000 random pairs of small tables and compared the
+natural join with the points where the rods meet. They were equal each time. The idea is
+also not new: [Jaffray 2024](https://buttondown.com/jaffray/archive/the-geometry-of-sql/)
 describes it in words and says that he cannot draw it.
 
 It fails as the main picture:
 
-- On a flat screen, rods cross that do not meet. The view below has 6 real and 8
-  false crossings. From above there are 24 false ones, and the picture is only the
-  grid again. Without false crossings, the box must be tall and seen from the side.
-  Then it is a stack of floors, one for each id: the boxes above, but harder to read.
+- On a flat screen, rods cross that do not meet. The turned view below has 6 real and 8
+  false crossings. From above, 24 pairs of rods cross and do not meet, and the picture is
+  almost the grid again. Without false crossings, the box must be tall and seen from the
+  side. Then it is a stack of floors, one for each id: the boxes above, but harder to
+  read.
 - It works for the natural join. The section defines ⋈ with any condition on a
-  product, and the product of these tables needs four axes, because each table has
-  its own id.
+  product. Also with these short tables the product needs four axes: name, code and two
+  ids.
 - It stops at three attributes.
-- The step "a missing value is free, so the point becomes a line" is hard. Five of
-  five calculus students first drew it wrong
-  ([Dorko 2019](https://files.eric.ed.gov/fulltext/EJ1239071.pdf), measured, small).
+- The step "a missing value is free, so the point becomes a line" can be hard. In a
+  similar task, five of five calculus students first drew y = x in space as a line and
+  not as a plane. But four of the five drew z = 4 correctly at once
+  ([Dorko 2019](https://files.eric.ed.gov/fulltext/EJ1239071.pdf), measured, part).
 
 What stays from it: the shadow in idea 3.
 
@@ -285,38 +358,45 @@ Difference has a direction.
 - Union where intersection is needed (Silva 2022, measured, logs).
 - The problem with two uses of difference needed 7.5 attempts, the simple problems
   1.6 to 1.8 ([Miao 2019](https://arxiv.org/pdf/1904.04467), measured, about 170
-  students, relational algebra).
+  students, relational algebra, part).
 - Difference is described without its direction: 9 of 79 future teachers gave a wrong
   definition, typically the difference in both directions
-  ([Doruk 2020](https://dergipark.org.tr/tr/download/article-file/1335593), measured).
+  ([Doruk 2020](https://dergipark.org.tr/tr/download/article-file/1335593), measured,
+  part).
 
 **Candidates.**
 
+- Before the search: two shadows on one shared axis, the axis of the flight codes.
 - Two parallel lines above one axis of rows, in the order "only first, both, only
   second". The three operators are three ways to read the same picture. Passes.
-- Two circles with the rows inside. Correct for sets. But the area has no meaning,
-  and the reader knows the circles from joins, where they are wrong.
-- Two stacked tables that slide onto each other. Good for union. The part that is in
-  only one set is not visible as one thing.
+- Two circles with the rows inside. The area has no meaning, and many readers know the
+  circles from joins, where they are wrong. Passes for two sets.
+- Two stacked tables that slide onto each other. Passes for the question "what is a
+  union". The part that is in only one set is not visible as one thing.
 
 ![Two lines on one axis, and two circles](sets.svg)
 
 **Evidence.**
 
-- Measured: lines on one axis were faster and had fewer errors than circles, 16.8 s
-  and 10.6% against 24.5 s and 20.3% ([Chapman 2014](https://kar.kent.ac.uk/38993/1/diagrams2014%20Visualizing%20DataREVISED.pdf),
+- Measured: lines on one axis were faster and had fewer errors than all three kinds of
+  closed curves: 16.8 s and 10.6%, against 19.8 s and 13.5% for the best kind (Euler
+  diagrams without shading) and 24.5 s and 20.3% for the worst kind (Venn diagrams)
+  ([Chapman 2014](https://kar.kent.ac.uk/38993/1/diagrams2014%20Visualizing%20DataREVISED.pdf),
   424 people, 3 to 7 sets, questions about intersection, subset and no overlap). Two
   sets and the difference were not tested.
 - Measured: students who drew the sets finished more examples with lines, 11.9 against
   9.2 ([Gottfried 2015](https://josis.org/index.php/josis/article/download/58/58), 26
   students).
-- Measured, against: for "how many are in both", circles _with printed numbers_ were
-  more accurate, 83.7% against 81.3% ([Stapleton 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6438608),
-  185 people).
+- Measured, against: for "how many are in exactly this combination of sets", circles
+  *with printed numbers* were more accurate than lines without numbers, 76.6% against
+  71.3%. For the size of one set there was no clear difference
+  ([Stapleton 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6438608), 185 people). So
+  print the count next to the lines.
 
-**Recommendation.** The two lines, with whole rows on the axis. Then give the
-difference its own step: "Which pilots never flew OS1?" The filter gives Ada, Bo and
-Eli. The correct answer is Bo, Chen and Eli. Let the person answer first.
+**Recommendation.** The two lines, with whole rows on the axis and the count next to
+each result. Then give the difference its own step: "Which pilots never flew OS1?" The
+filter gives Ada, Bo and Eli. The correct answer is Bo, Chen and Eli. Let the person
+answer first.
 
 ![The wrong filter and the correct difference](never.svg)
 
@@ -329,26 +409,28 @@ two times, and each use needs a name.
 Operations: name, make pairs, test. The same: the relation. A row meets itself, and
 each pair of two rows comes two times.
 
-**Usual errors.** This is the hardest idea of the section in the data.
+**Usual errors.**
 
 - The self-join had the most failed attempts of seven query types, 98%, and the
-  fewest syntax errors among them ([Ahadi 2016](https://opus.cloud1.lib.uts.edu.au/bitstream/10453/41087/1/SIGCSE2016.pdf),
+  smallest part of syntax errors among them ([Ahadi 2016](https://opus.cloud1.lib.uts.edu.au/bitstream/10453/41087/1/SIGCSE2016.pdf),
   measured, about 2,300 students, SQL). The spread is small: the simplest type
   had 89%.
 - 65% of the wrong final answers miss a condition
   ([Taipalus 2020](https://jyx.jyu.fi/bitstreams/c64cad6d-9c84-439e-b2ff-4fb16c545481/download),
-  measured, SQL).
+  measured, 987 students, 750 self-join queries, SQL).
 - Students use the table one time and then cannot make pairs of its rows
   ([Miedema 2021](https://scholarlypublications.universiteitleiden.nl/access/item%3A3250273/view),
   measured, 21 students who thought aloud).
 
 **Candidates.**
 
+- Before the search: no picture for the rename. The product of pilot with itself was a
+  grid with the hours as heights, without a word about the diagonal.
 - The grid with the same table on both edges. The diagonal is a row with itself. The
   two sides of the diagonal are the same pairs. `p.id <> q.id` clears the diagonal,
   `p.id < q.id` also clears one side. Passes.
-- Two copies of the table with lines. It shows the partners, but "with itself" and
-  "two times" are only lines among other lines.
+- Two copies of the table with lines. "With itself" and "two times" are only lines
+  among other lines. Passes for the question "who has the same base".
 - One table with lines from row to row. Fails: it hides that there are two uses,
   which is the error.
 
@@ -356,26 +438,34 @@ each pair of two rows comes two times.
 
 **Evidence.**
 
-- Measured, indirect: when a query used one thing two times, two separate icons gave
-  10 of 10 correct and one shared node 7.5 ([Badre 1996](https://www.academia.edu/2746961/Interfaces_to_Databases_IDS_3_),
-  32 students). Two complete systems were compared.
+- Argument, our own: the grid shows each of the 25 pairs one time, so the two extra
+  groups, the diagonal and the second half, are visible as areas.
+- Measured, indirect: when a query used one thing two times, a system with a different
+  icon for each use scored 10, and a system with numbered copies of the same form
+  scored 7.5 ([Badre 1996](https://www.academia.edu/2746961/Interfaces_to_Databases_IDS_3_),
+  32 students, the maximum score is not stated). The authors say that most users were
+  still confused by the copies, in spite of the numbers. Two complete systems were
+  compared.
 - Measured, indirect: copies that are marked only with a color were bad. A clear line
   between the copies helped for some questions
   ([Henry 2008](https://www.lri.fr/~anab/publications/Henry-InfoVis2008.pdf), 12
   experts).
 - Practice: the Stanford course repairs the result in the same two steps, first
-  "not equal", then "less than" ([Widom, transcript](https://people.inf.elte.hu/branyi/ab_anyagok_video/Stanford%20Dbclass/05-02-relational-algebra-2.srt)).
+  "not equal", then "less than"
+  ([Widom, transcript](https://people.inf.elte.hu/branyi/ab_anyagok_video/Stanford%20Dbclass/05-02-relational-algebra-2.srt),
+  part).
 - No study was found that tests the grid for a self-join.
 
 **Recommendation.** The grid, as its own part of a scene. Show that the two copies come
-out of one table, and keep a visible link between them. Ask for the number of rows of
-`p.base = q.base` first. The answer is 9, and most people will not count the diagonal
-(this is a guess).
+out of one table, and keep a visible link between them. The names p and q are not
+enough: the two edges must also look different, for example filled cards for p and
+outlined cards for q, in the same color. Ask for the number of rows of `p.base = q.base`
+first. The answer is 9, and most people will not count the diagonal (this is a guess).
 
 ## Idea 8: Composition and equivalent expressions
 
 **Idea.** Operators make a tree. Two different trees are equivalent if they give the
-same relation on _every_ database.
+same relation on *every* database.
 
 **Structure.** Objects: trees, relations on the edges. Operation: move an operator to
 another place. The same: the result, if the move is allowed.
@@ -386,34 +476,42 @@ another place. The same: the result, if the move is allowed.
   one task).
 - A wrong expression can look right on the example data. Of 170 wrong answers, 59
   looked right on 1,000 rows. The smallest data that shows the error had 3.5 rows on
-  average (Miao 2019, measured).
+  average (Miao 2019, measured, 141 students).
 - Some mathematics students decide "equivalent" after one value
   ([Aziza 2026](https://www.igpme.org/pub/RR_PME49/pdf/PME49_RR_206_Aziza_M.pdf),
   measured, 13 students, algebra).
 
 **Candidates.**
 
+- Before the search: the grid two times, with 30 pairs and with 12 pairs, and the same 3
+  rows as the result.
 - A tree with the number of rows on each edge. Passes.
-- Two formulas below each other. The structure is not visible.
-- Two result tables side by side. It shows that they are the same here. It does not
-  show why, and not "on every database".
+- Two formulas below each other. Fails: the structure is not visible.
+- Two result tables side by side. Fails alone: it shows that they are the same here. It
+  does not show why, and not "on every database".
 
 ![Two equivalent trees, and a pair that breaks](equivalence.svg)
 
 **Evidence.**
 
-- Practice: the five courses that were opened for this idea use the operator tree. The picture of a
-  select that moves below a join is also standard
-  ([CMU 15-445](https://15445.courses.cs.cmu.edu/fall2020/notes/14-optimization1.pdf)).
+- Argument, our own: a node is an operator and an edge is a relation. To move a node is
+  to rewrite the expression, so the picture has the structure of the idea.
+- Practice: the five courses that were opened for this idea use the operator tree
+  (Stanford, SDU, Duke, Virginia, CMU). The picture of a select that moves below a join
+  is also standard
+  ([CMU 15-445](https://15445.courses.cs.cmu.edu/fall2020/notes/14-optimization1.pdf),
+  part). This shows only that the picture exists.
 - Measured, indirect: a game in which pupils move the parts of an expression gave a
   little more understanding of equivalence, g = 0.16
   ([Chan 2021](https://files.eric.ed.gov/fulltext/ED618090.pdf), 475 pupils, school
   algebra).
 - Measured, weak: students who could see a very small database that breaks their query
   scored higher on hard problems (Miao 2019). They chose the tool freely.
+- Calculated: a script compared "σ after ⋈" with "σ before ⋈" on 20,000 random pairs of
+  small tables. They were equal each time.
 
 **Recommendation.** The tree. σ slides below ⋈, the work goes from 30 pairs to 12, and
-the 3 rows at the top do not change. Then the pair that is almost equivalent: Π base
-of the difference, and the difference of the two Π base. On our data both give Lima.
-Change the hours of Dara from 4400 to 3900 and they differ. Let the person find such a
-change.
+the 3 rows at the top do not change. Then the pair that is almost equivalent, with
+high = σ hours > 4000 (pilot): Π base (pilot − high), and Π base (pilot) − Π base (high).
+On our data both give Lima. Change the hours of Dara from 4400 to 3900: the first gives
+Lima and Oslo, the second only Lima. Let the person find such a change.

@@ -23,30 +23,30 @@
 <text x="570" y="221.78" fill="#58c4dd" font-size="17" text-anchor="middle">KV4</text>
 <text x="644" y="222" fill="#f6f3ea" font-size="19" text-anchor="start">4</text>
 <text x="150" y="280" fill="#f6f3ea" font-size="19" text-anchor="end">mon ∩ fri</text>
-<rect x="190" y="258" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.28"/>
-<text x="234" y="279.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.28">LM7</text>
+<rect x="190" y="258" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.5"/>
+<text x="234" y="279.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.5">LM7</text>
 <rect x="302" y="258" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#f6f3ea" stroke-width="2.5"/>
 <text x="346" y="279.78" fill="#58c4dd" font-size="17" text-anchor="middle">OS1</text>
-<rect x="414" y="258" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.28"/>
-<text x="458" y="279.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.28">OS2</text>
-<rect x="526" y="258" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.28"/>
-<text x="570" y="279.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.28">KV4</text>
+<rect x="414" y="258" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.5"/>
+<text x="458" y="279.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.5">OS2</text>
+<rect x="526" y="258" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.5"/>
+<text x="570" y="279.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.5">KV4</text>
 <text x="644" y="280" fill="#f6f3ea" font-size="19" text-anchor="start">1</text>
 <text x="150" y="338" fill="#f6f3ea" font-size="19" text-anchor="end">mon − fri</text>
 <rect x="190" y="316" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#f6f3ea" stroke-width="2.5"/>
 <text x="234" y="337.78" fill="#58c4dd" font-size="17" text-anchor="middle">LM7</text>
-<rect x="302" y="316" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.28"/>
-<text x="346" y="337.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.28">OS1</text>
-<rect x="414" y="316" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.28"/>
-<text x="458" y="337.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.28">OS2</text>
-<rect x="526" y="316" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.28"/>
-<text x="570" y="337.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.28">KV4</text>
+<rect x="302" y="316" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.5"/>
+<text x="346" y="337.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.5">OS1</text>
+<rect x="414" y="316" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.5"/>
+<text x="458" y="337.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.5">OS2</text>
+<rect x="526" y="316" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.5"/>
+<text x="570" y="337.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.5">KV4</text>
 <text x="644" y="338" fill="#f6f3ea" font-size="19" text-anchor="start">1</text>
 <text x="150" y="396" fill="#f6f3ea" font-size="19" text-anchor="end">fri − mon</text>
-<rect x="190" y="374" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.28"/>
-<text x="234" y="395.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.28">LM7</text>
-<rect x="302" y="374" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.28"/>
-<text x="346" y="395.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.28">OS1</text>
+<rect x="190" y="374" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.5"/>
+<text x="234" y="395.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.5">LM7</text>
+<rect x="302" y="374" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.5"/>
+<text x="346" y="395.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.5">OS1</text>
 <rect x="414" y="374" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#f6f3ea" stroke-width="2.5"/>
 <text x="458" y="395.78" fill="#58c4dd" font-size="17" text-anchor="middle">OS2</text>
 <rect x="526" y="374" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#f6f3ea" stroke-width="2.5"/>
@@ -68,7 +68,7 @@
 <text x="1122" y="235.78" fill="#58c4dd" font-size="17" text-anchor="middle">OS2</text>
 <rect x="1078" y="274" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4"/>
 <text x="1122" y="295.78" fill="#58c4dd" font-size="17" text-anchor="middle">KV4</text>
-<text x="980" y="440" fill="#8d8d93" font-size="17" text-anchor="middle">Correct for sets, but the area says nothing,</text>
+<text x="980" y="440" fill="#8d8d93" font-size="17" text-anchor="middle">Correct for two sets, but the area says nothing,</text>
 <text x="980" y="464" fill="#8d8d93" font-size="17" text-anchor="middle">and many pages use it for joins, where it is wrong.</text>
 <text x="630" y="530" fill="#f6f3ea" font-size="18" text-anchor="middle">mon ← codes flown on Monday. fri ← codes flown on Friday. White outline = in the result.</text>
 </svg>

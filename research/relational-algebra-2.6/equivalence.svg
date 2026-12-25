@@ -26,7 +26,7 @@
 <text x="900" y="178" fill="#f0608f" font-size="24" text-anchor="middle">⋈</text>
 <text x="936" y="176" fill="#3fbf8f" font-size="18" text-anchor="start">12 pairs</text>
 <line x1="882" y1="187" x2="810" y2="226" stroke="#8d8d93" stroke-width="2" stroke-linecap="round"/>
-<text x="834" y="212.5" fill="#f6f3ea" font-size="17" text-anchor="end">2 rows</text>
+<text x="822" y="204" fill="#f6f3ea" font-size="17" text-anchor="end">2 rows</text>
 <circle cx="810" cy="250" r="24" fill="#000" stroke="#f0608f" stroke-width="2"/>
 <text x="810" y="258" fill="#f0608f" font-size="24" text-anchor="middle">σ</text>
 <text x="774" y="256" fill="#8d8d93" font-size="16" text-anchor="end">base = Oslo</text>
