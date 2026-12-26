@@ -14,9 +14,9 @@ date: 2026-12-25
 | 2. Select | One flat table. Rows that fail go dim and stay visible | Indirect, measured | Not open |
 | 3. Project | The same table. Columns leave, then equal rows meet and become one. Then dots that fall onto one axis, as the reason | Table: argument (in one test, animated tables did not help). Dots: indirect, measured | Not open |
 | 4. Product | A flat grid, values at the edges, no heights | Argument and practice. The grid was not tested | Not open |
-| 5. Join | Lines for "who is the partner", grid for "which pairs pass". New: one box for each id | Lines and grid: indirect, measured. Boxes: argument, and one indirect, measured result that a third picture helps only a little | **Open: add the boxes or not** |
-| 6. Set operators | Two lines on one shared axis | Indirect, measured: tests with 3 to 7 sets, not with two sets or the difference. One result against it | **Open: lines or circles** |
-| 7. Rename and self-join | One table on both edges of the grid. The diagonal is a row with itself | Argument for the grid. The error is measured | **Open: grid or lines** |
+| 5. Join | Lines for "who is the partner", grid for "which pairs pass". New: one box for each id | Lines and grid: indirect, measured. Boxes: argument, and one indirect, measured result that a third picture helps only a little | **Chosen: add the boxes** |
+| 6. Set operators | Two lines on one shared axis | Indirect, measured: tests with 3 to 7 sets, not with two sets or the difference. One result against it | **Chosen: lines** |
+| 7. Rename and self-join | One table on both edges of the grid. The diagonal is a row with itself | Argument for the grid. The error is measured | **Chosen: grid** |
 | 8. Composition and equivalence | A tree of operators with the number of rows on each edge, and one pair that breaks | Argument and practice | Not open |
 
 **No study was found that compares two pictures of a join with learners.** The
