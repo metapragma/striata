@@ -105,9 +105,8 @@ input[type="range"] {
 }
 
 /*
- * A scene player. On a wide window the words and the controls are at the
- * right of the picture, so that the picture and its controls fit in the
- * window together. On a narrow window they are below it.
+ * A scene player. The picture, the words and the playback part are in the window
+ * together. How this is done depends on the shape of the window.
  */
 .player {
   max-width: 110rem;
@@ -121,9 +120,13 @@ input[type="range"] {
   min-width: 0;
 }
 
-@media (min-width: 68rem) {
+/*
+ * Two columns: the picture with the playback part, and the words beside it.
+ * Also for a low window, such as a phone on its side.
+ */
+@media (min-width: 60rem), (min-width: 40rem) and (max-height: 40rem) {
   .player {
-    grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+    grid-template-columns: minmax(0, 1fr) clamp(16rem, 32%, 24rem);
     column-gap: var(--space-4);
     align-items: start;
   }
@@ -143,11 +146,11 @@ input[type="range"] {
 }
 
 /*
- * With one column, the words and the controls come directly after the picture,
- * and the playback part comes last. The question of a scene is then in the
- * window of a phone.
+ * One column: the picture stays at the top of the window, the playback part
+ * stays at the bottom, and the words and the controls scroll between them. A
+ * person who moves a control must see the picture change.
  */
-@media (max-width: 67.99rem) {
+@media (max-width: 39.99rem), (max-width: 59.99rem) and (min-height: 40.01rem) {
   .player {
     display: flex;
     flex-direction: column;
@@ -157,24 +160,21 @@ input[type="range"] {
     display: contents;
   }
 
-  /* On a low window the picture gets smaller, so that the caption is in the window too. */
   .player-picture > .stage {
     flex: none;
     align-self: center;
     width: min(100%, max(20rem, calc((100dvh - 26rem) * 16 / 9)));
+    position: sticky;
+    top: 0;
+    z-index: 1;
   }
 
   .player-picture > .transport {
     order: 1;
-  }
-}
-
-/* A person who moves a control must see the picture change. A low window has no room for this. */
-@media (max-width: 67.99rem) and (min-height: 40rem) {
-  .player-picture > .stage {
     position: sticky;
-    top: 0;
+    bottom: 0;
     z-index: 1;
+    background: var(--bg);
   }
 }
 
@@ -384,12 +384,12 @@ input[type="range"] {
 }
 
 /*
- * In the wide layout the controls are below the text. The text keeps the room
+ * With two columns the controls are below the text. The text keeps the room
  * of its longest caption and its tallest formula, so the controls do not move
  * when the text changes. A second click at the same place then hits the same
  * control.
  */
-@media (min-width: 68rem) {
+@media (min-width: 60rem), (min-width: 40rem) and (max-height: 40rem) {
   .caption {
     min-height: 7lh;
   }
@@ -456,6 +456,17 @@ input[type="range"] {
   color: var(--muted);
   font-size: var(--text-s);
   font-variant-numeric: tabular-nums;
+}
+
+/* On a phone, the playback part takes little of the height. "Previous step" and "Next step" stay. */
+@media (max-width: 39.99rem) {
+  .transport .steps {
+    display: none;
+  }
+
+  .transport button {
+    padding-inline: var(--space-2);
+  }
 }
 
 .scrubber {

@@ -156,7 +156,8 @@ depend on the topic:
 - Each control is offered at some moment. Each click area does something.
 - No text of the picture lies on another text or is cut. The controls keep their
   place when the words change.
-- The page fits on a tablet and on a phone.
+- On a tablet and on a phone, the picture, the caption and the playback part are
+  in the window together.
 - The same moment always gives the same picture, and a link opens it.
 
 They cannot see if a picture is true, or if it explains the concept. Write the

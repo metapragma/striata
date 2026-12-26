@@ -372,6 +372,7 @@ test("each scene fits on a tablet and on a phone", async ({ page }) => {
     await test.step(scene.id, async () => {
       for (const { width, height } of [
         { width: 1024, height: 768 },
+        { width: 768, height: 1024 },
         // A phone of 390 x 844. The browser uses a part of the height.
         { width: 390, height: 780 },
       ]) {
@@ -381,18 +382,30 @@ test("each scene fits on a tablet and on a phone", async ({ page }) => {
           await seek(page, t);
           const faults = await page.evaluate(() => {
             const found: string[] = [];
+            // The time slider can be below the window, and its use scrolls the page to it.
+            window.scrollTo(0, 0);
             if (document.documentElement.scrollWidth > document.documentElement.clientWidth) {
               found.push("the page is wider than the window");
             }
             const boxOf = (selector: string) =>
-              document.querySelector(selector)?.getBoundingClientRect();
-            const bottom = (box: DOMRect | undefined) => box?.bottom ?? Number.POSITIVE_INFINITY;
-            if (bottom(boxOf('[data-testid="caption"]')) > window.innerHeight) {
-              found.push("the caption is below the window");
+              document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect(0, 1e6);
+            const [picture, caption] = [
+              boxOf('[data-testid="stage"]'),
+              boxOf('[data-testid="caption"]'),
+            ];
+            const playback = boxOf(".transport");
+            if (playback.bottom > window.innerHeight) {
+              found.push("the playback part is not in the window");
             }
+            // With one column, the words scroll between the picture and the playback part.
+            const oneColumn = caption.top >= picture.bottom;
+            if (caption.bottom > (oneColumn ? playback.top : window.innerHeight)) {
+              found.push("the caption is not in the window");
+            }
+            const room = window.innerHeight - (oneColumn ? picture.height + playback.height : 0);
             const ask = document.querySelector('[data-testid="ask"]');
-            if (ask !== null && bottom(boxOf(".ask-row")) > window.innerHeight) {
-              found.push("the field for the answer is below the window");
+            if (ask !== null && boxOf(".ask-row").bottom - caption.top > room) {
+              found.push("the question and its field are not in the window together");
             }
             // The formula shows one time: in the picture, or below the caption.
             const formulas = [...document.querySelectorAll('[data-testid="formula"]')];
