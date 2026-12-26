@@ -1,0 +1,102 @@
+/**
+ * Checks that every scene must pass, whatever it explains. They run for each
+ * scene in the manifest, so a new scene gets them without a change here.
+ */
+import { fc, test } from "@fast-check/vitest";
+import { describe, expect, it } from "vitest";
+import type { Overrides } from "../timeline/takeover";
+import { loadScene, manifest } from "./manifest";
+import type { Frame, Scene, SceneControl } from "./types";
+
+const NONE: Overrides = {};
+/** The time between two moments that a test looks at. */
+const EVERY = 0.25;
+
+const scenes: readonly Scene[] = await Promise.all(manifest.map(loadScene));
+
+function momentsOf(scene: Scene): number[] {
+  return Array.from({ length: Math.floor(scene.duration / EVERY) + 1 }, (_, i) => i * EVERY);
+}
+
+/** The moments at which a check fails, with the words of the scene there. */
+function wrong(
+  scene: Scene,
+  check: (frame: Frame) => boolean,
+  overrides: Overrides = NONE,
+): string[] {
+  return momentsOf(scene)
+    .map((t) => ({ t, frame: scene.frame(t, overrides) }))
+    .filter(({ frame }) => !check(frame))
+    .map(({ t, frame }) => `${t} s: ${frame.caption}`);
+}
+
+/** A value that the person can set with a control. */
+function settingOf(control: SceneControl): fc.Arbitrary<number> {
+  switch (control.kind) {
+    case "slider": {
+      const { min, max, step } = control;
+      return fc.nat(Math.floor((max - min) / step)).map((n) => min + n * step);
+    }
+    case "toggle":
+      return fc.nat(1);
+    case "choice":
+      return fc.nat(control.options.length - 1);
+    case "answer":
+    case "direct":
+      return fc.integer({ min: control.min, max: control.max });
+  }
+}
+
+/** The person has used some of the controls. */
+function overridesOf(scene: Scene): fc.Arbitrary<Overrides> {
+  const settings = scene.controls.map((control) => [control.key, settingOf(control)] as const);
+  return fc
+    .record(Object.fromEntries(settings), { requiredKeys: [] })
+    .map((values) => values as Overrides);
+}
+
+/** Words for a person: sentences, without the names of missing values. */
+function isText({ caption, formula }: Frame): boolean {
+  return (
+    /^\S.*[.?!]$/s.test(caption) &&
+    !/undefined|NaN|null|Infinity/.test(`${caption} ${formula ?? ""}`)
+  );
+}
+
+describe.each(scenes.map((scene) => [scene.id, scene] as const))("the scene %s", (_, scene) => {
+  it("has full sentences at each moment", () => {
+    expect(wrong(scene, isText)).toEqual([]);
+  });
+
+  test.prop([fc.double({ min: 0, max: 1, noNaN: true }), overridesOf(scene)])(
+    "has full sentences for each value of the person",
+    (share, overrides) => {
+      const frame = scene.frame(share * scene.duration, overrides);
+      expect(isText(frame), `${frame.caption} | ${frame.formula}`).toBe(true);
+    },
+  );
+
+  it("asks each question one time", () => {
+    const asked = momentsOf(scene).map((t) => scene.frame(t, NONE).question?.key ?? null);
+    const starts = asked.filter((key, i) => key !== null && key !== asked[i - 1]);
+    expect(new Set(starts).size).toBe(starts.length);
+  });
+
+  it("keeps an answer without a gap after its question", () => {
+    // The page drops a value at a moment that does not offer its control. So an answer goes one
+    // time, and the scene does not offer its control again after that.
+    const moments = momentsOf(scene).map((t) => ({ t, frame: scene.frame(t, NONE) }));
+    for (const { key } of scene.controls.filter(({ kind }) => kind === "answer")) {
+      const offered = moments.filter(({ frame }) => frame.controls.includes(key));
+      const [first, last] = [offered[0]?.t ?? 0, offered.at(-1)?.t ?? 0];
+      expect(offered, key).toHaveLength((last - first) / EVERY + 1);
+      expect(offered[0]?.frame.question?.key, "the control starts with the question").toBe(key);
+      expect(offered.at(-1)?.frame.question, "the answer stays after the question").toBeNull();
+    }
+  });
+
+  it("offers each of its controls at some moment", () => {
+    const offered = new Set(momentsOf(scene).flatMap((t) => scene.frame(t, NONE).controls));
+    expect(scene.controls.map(({ key }) => key).filter((key) => !offered.has(key))).toEqual([]);
+  });
+});
