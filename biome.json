@@ -9,7 +9,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!!**/dist", "!!**/books", "!pnpm-lock.yaml"]
+    "includes": ["**", "!!**/dist", "!!**/books", "!pnpm-lock.yaml", "!.claude", "!research"]
   },
   "formatter": {
     "indentStyle": "space",
