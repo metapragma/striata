@@ -29,8 +29,6 @@ export interface Tokens {
   readonly color: Readonly<Record<ColorToken, string>>;
   /** Width of lines in the scene, in CSS pixels. */
   readonly lineWidth: number;
-  /** From 0 to 1. 0: every face of a box has the flat token color. 1: the sides are darker than the top. */
-  readonly faceShade: number;
 }
 
 let probe: CanvasRenderingContext2D | null = null;
@@ -60,11 +58,9 @@ function readTokens(): Tokens {
     COLOR_TOKENS.map((name) => [name, cssColorToHex(style.getPropertyValue(`--${name}`))]),
   ) as Record<ColorToken, string>;
   const lineWidth = Number.parseFloat(style.getPropertyValue("--line-width"));
-  const faceShade = Number.parseFloat(style.getPropertyValue("--face-shade"));
   return {
     color,
     lineWidth: Number.isFinite(lineWidth) ? lineWidth : 2,
-    faceShade: Number.isFinite(faceShade) ? Math.min(Math.max(faceShade, 0), 1) : 0,
   };
 }
 

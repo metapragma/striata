@@ -12,6 +12,9 @@ import type {
   Words,
 } from "./types";
 
+/** For a scene that makes its beats with a function, and for its tests. */
+export type { Beat, Frame } from "./types";
+
 const DEFAULT_STAGE: StageOptions = { frame: "axes", camera: "free" };
 
 /** What the page shows during one part of the timeline: a plain step, or one beat of a step. */

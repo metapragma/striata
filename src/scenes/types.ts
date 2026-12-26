@@ -128,14 +128,15 @@ export interface StageOptions {
   readonly frame: "axes" | "none";
   /**
    * "free": a camera with perspective that the person turns freely.
-   * "scene": a camera without perspective. The scene directs it with the
-   * `Camera` part, so the camera is a part of the model.
+   * "flat": a fixed camera without perspective, for a flat picture. One unit is
+   * one hundredth of the picture height. See `src/math/drawing.ts`.
    */
-  readonly camera: "free" | "scene";
+  readonly camera: "free" | "flat";
   /**
    * Where the formula shows. "words": below the caption. "picture": large, at
-   * the top right of the picture. The scene must leave room for it there. On a
-   * phone, it is below the caption in both cases, because it is too small in the picture.
+   * the top of the picture, in the middle. The scene must leave room for it
+   * there. On a phone, it is below the caption in both cases, because it is too
+   * small in the picture.
    * Default: "words".
    */
   readonly formula?: "words" | "picture";
@@ -161,7 +162,7 @@ export interface SceneDefinition<P extends Values, M> {
   readonly model: (params: P) => M;
   /** Draws the 3D part of the model and nothing else. Lives in `view.tsx`. */
   readonly View: ComponentType<{ readonly model: M }>;
-  /** Draws the page elements that lie on the picture: text, and areas for a click. Lives in `overlay.tsx`. */
+  /** Draws the page elements that lie on the picture: text, lines, and areas for a click. Lives in `overlay.tsx`. */
   readonly Overlay?: ComponentType<{ readonly model: M }>;
 }
 

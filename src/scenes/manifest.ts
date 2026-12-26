@@ -20,9 +20,9 @@ export const manifest: readonly SceneEntry[] = [
     load: () => import("./placeholder-rotation/scene").then((module) => module.scene),
   },
   {
-    id: "product-and-join",
-    title: "Product and join: every pair, then the pairs that match",
-    load: () => import("./product-join/scene").then((module) => module.scene),
+    id: "placeholder-squares",
+    title: "Placeholder: odd numbers make a square",
+    load: () => import("./placeholder-squares/scene").then((module) => module.scene),
   },
 ];
 

@@ -1144,10 +1144,10 @@ describe("stage", () => {
   });
 
   it("gives the stage of the definition", () => {
-    const own = defineScene(picture({ stage: { frame: "none", camera: "scene" } }));
-    expect(own.stage).toEqual({ frame: "none", camera: "scene" });
-    const mixed = defineScene(picture({ stage: { frame: "axes", camera: "scene" } }));
-    expect(mixed.stage).toEqual({ frame: "axes", camera: "scene" });
+    const own = defineScene(picture({ stage: { frame: "none", camera: "flat" } }));
+    expect(own.stage).toEqual({ frame: "none", camera: "flat" });
+    const mixed = defineScene(picture({ stage: { frame: "axes", camera: "flat" } }));
+    expect(mixed.stage).toEqual({ frame: "axes", camera: "flat" });
   });
 });
 

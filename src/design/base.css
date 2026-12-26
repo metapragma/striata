@@ -142,11 +142,39 @@ input[type="range"] {
   }
 }
 
-/* On a low window with one column, the picture gets smaller, so that the caption is in the window too. */
+/*
+ * With one column, the words and the controls come directly after the picture,
+ * and the playback part comes last. The question of a scene is then in the
+ * window of a phone.
+ */
 @media (max-width: 67.99rem) {
+  .player {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .player-picture {
+    display: contents;
+  }
+
+  /* On a low window the picture gets smaller, so that the caption is in the window too. */
   .player-picture > .stage {
+    flex: none;
+    align-self: center;
     width: min(100%, max(20rem, calc((100dvh - 26rem) * 16 / 9)));
-    justify-self: center;
+  }
+
+  .player-picture > .transport {
+    order: 1;
+  }
+}
+
+/* A person who moves a control must see the picture change. A low window has no room for this. */
+@media (max-width: 67.99rem) and (min-height: 40rem) {
+  .player-picture > .stage {
+    position: sticky;
+    top: 0;
+    z-index: 1;
   }
 }
 
@@ -165,7 +193,7 @@ input[type="range"] {
  * areas for a click. All sizes are in cqh, so the layer grows and shrinks
  * with the picture.
  */
-/* The layer itself takes no input, so a scene without a drag surface keeps the camera of the stage. */
+/* The layer itself takes no input. Only the areas for a click do. */
 .stage-overlay {
   position: absolute;
   inset: 0;
@@ -178,22 +206,31 @@ input[type="range"] {
   line-height: 1;
 }
 
-.turn {
+/* Lines and dots on the picture. One unit of the drawing is 1 cqh, and its origin is the middle of the picture. */
+.lines {
   position: absolute;
-  inset: 0;
-  pointer-events: auto;
-  /* A drag must not select text: the browser would then drag the selection and stop the next turn. */
-  -webkit-user-select: none;
-  user-select: none;
+  top: 0;
+  left: calc(50% - 50cqh);
+  width: 100cqh;
+  height: 100cqh;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.turn-on {
-  cursor: grab;
-  touch-action: none;
+.lines circle {
+  fill: var(--bg);
 }
 
-.turn-on:active {
-  cursor: grabbing;
+.lines .full {
+  fill: currentColor;
+}
+
+.lines .plate {
+  fill: var(--bg);
+  stroke: var(--border);
 }
 
 .tag {
@@ -237,13 +274,6 @@ input[type="range"] {
 /* The one comparison that a step is about. */
 .tag-big {
   font-size: 8cqh;
-}
-
-/* A number at an object. Its ground hides what is behind it. */
-.tag-mark {
-  padding: 0.3cqh 0.5cqh;
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
-  border-radius: 0.6cqh;
 }
 
 .tag-note {
@@ -305,6 +335,12 @@ input[type="range"] {
   box-shadow: inset 0 0 0 0.5cqh var(--sym-2);
 }
 
+/* An area along a line is too thin for a mark inside it. */
+.hit-line:focus-visible {
+  background: color-mix(in srgb, var(--fg) 55%, transparent);
+  box-shadow: none;
+}
+
 /* The layer for labels: page text at points of the scene. It lies on the picture and takes no input. */
 .stage-labels {
   position: absolute;
@@ -322,6 +358,8 @@ input[type="range"] {
 
 .narration {
   display: grid;
+  /* A long formula must not make the column wider than the window. It gets smaller letters. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   /* Room for a caption and a formula, so that the layout does not move between steps. */
   min-height: 7rem;
@@ -361,12 +399,12 @@ input[type="range"] {
   }
 }
 
-/* The formula in the picture: at the top right, where the scene leaves room for it. */
+/* The formula in the picture: at the top, in the middle, where the scene leaves room for it. */
 .picture-formula {
   position: absolute;
-  top: 3cqh;
-  right: 4cqh;
-  width: 86cqh;
+  top: 2.5cqh;
+  left: calc(50% - 60cqh);
+  width: 120cqh;
 }
 
 .picture-formula .formula {

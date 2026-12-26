@@ -7,7 +7,7 @@
  */
 import { OrbitControls } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
-import { type ReactNode, useEffect, useMemo, useRef } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { NoToneMapping, SRGBColorSpace } from "three";
 import { StageContext, type StageElements } from "./context";
 import { Ground } from "./Ground";
@@ -25,10 +25,10 @@ interface StageProps {
   readonly frame?: "axes" | "none";
   /**
    * "free": a camera with perspective that the person turns freely.
-   * "scene": a camera without perspective that the scene directs with the `Camera` part.
+   * "flat": a fixed camera without perspective that looks straight down. See `FlatCamera`.
    */
-  readonly camera?: "free" | "scene";
-  /** Page elements that lie on the picture: text, and areas for a click. */
+  readonly camera?: "free" | "flat";
+  /** Page elements that lie on the picture: text, lines, and areas for a click. */
   readonly overlay?: ReactNode;
   readonly children: ReactNode;
 }
@@ -43,7 +43,7 @@ export function Stage({
   const container = useRef<HTMLDivElement>(null);
   const labels = useRef<HTMLDivElement>(null);
   const elements = useMemo((): StageElements => ({ container, labels }), []);
-  const directed = camera === "scene";
+  const flat = camera === "flat";
 
   return (
     <div className="stage" ref={container} data-testid="stage" data-camera={camera}>
@@ -52,11 +52,11 @@ export function Stage({
         // During playback, draw on each frame: drawing on demand then misses each second frame.
         frameloop={animating ? "always" : "demand"}
         dpr={[1, 2]}
-        orthographic={directed}
-        // Mathematical convention: z points up. The `Camera` part of a scene replaces the pose.
+        orthographic={flat}
+        // The free camera follows the mathematical convention: z points up.
         camera={
-          directed
-            ? { position: [0, 0, 100], up: [0, 1, 0], zoom: 50, near: 0.1, far: 1000 }
+          flat
+            ? { position: [0, 0, 10], up: [0, 1, 0], near: 0.1, far: 100 }
             : { position: [6.5, -7.5, 5], up: [0, 0, 1], fov: 35, near: 0.1, far: 100 }
         }
         // No tone mapping: a token color reaches the screen unchanged.
@@ -68,7 +68,9 @@ export function Stage({
           {children}
           <RedrawAfterContextRestore />
           {/* Damping would make the camera depend on history, not only on state. */}
-          {!directed && (
+          {flat ? (
+            <FlatCamera />
+          ) : (
             <OrbitControls makeDefault target={LOOK_AT} enableDamping={false} enablePan={false} />
           )}
         </StageContext>
@@ -77,6 +79,27 @@ export function Stage({
       {overlay !== null && <div className="stage-overlay">{overlay}</div>}
     </div>
   );
+}
+
+/** The height of a flat picture, in units of the scene. */
+const FLAT_HEIGHT = 100;
+
+/**
+ * The camera of a flat picture. It looks straight down at the origin, with x to
+ * the right and y up. One unit of the scene is one hundredth of the picture
+ * height, as in the page elements that lie on the picture.
+ */
+function FlatCamera() {
+  const camera = useThree((state) => state.camera);
+  const pixels = useThree((state) => state.size.height);
+  const invalidate = useThree((state) => state.invalidate);
+  useLayoutEffect(() => {
+    // Without perspective, the zoom is the number of pixels for one unit.
+    camera.zoom = pixels / FLAT_HEIGHT;
+    camera.updateProjectionMatrix();
+    invalidate();
+  }, [camera, pixels, invalidate]);
+  return null;
 }
 
 /**

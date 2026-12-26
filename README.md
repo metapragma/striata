@@ -6,9 +6,9 @@ A scene is a directed explanation: it plays in steps, each step with a sentence
 and a formula. You can stop it, go to any moment, turn the camera, and take
 control of a parameter. The app runs in the browser only. There is no server.
 
-Status: one placeholder scene and one real scene, "Product and join" (the
-Cartesian product and the join of relational algebra). The visual style is in
-the tokens of `src/design/tokens.css`.
+Status: the parts for scenes, and two placeholder scenes that prove that the
+parts work together: one in 3D and one flat. The visual style is in the tokens
+of `src/design/tokens.css`.
 
 ## Commands
 
@@ -84,10 +84,12 @@ whole beat.
 ```
 src/
   math/        Shared pure mathematics. No graphics, no browser.
+               `math/drawing.ts` has the parts of a flat picture.
   timeline/    Pure: steps, interpolation, takeover, playback state.
   scenes/      One folder for each scene, the scene types, and the manifest.
+               `every-scene.test.ts` runs for every scene in the manifest.
   stage/       The 3D stage. The only place that uses three.js and React Three Fiber.
-               Also the page elements that lie on the picture: text and click areas.
+               Also the page elements that lie on the picture: text, lines and click areas.
   ui/          Page parts: formula (KaTeX), caption, transport, controls.
   player/      The state of one playing scene (Zustand) and the clock.
   storage/     The only place that saves data. Browser storage is behind an interface.
@@ -112,36 +114,53 @@ The tools enforce the borders:
 
 ## Add a scene
 
-1. Copy `src/scenes/placeholder-rotation/` to a new folder.
+1. Copy a placeholder scene from `src/scenes/` to a new folder:
+   `placeholder-rotation` for a 3D picture, `placeholder-squares` for a flat
+   picture.
 2. `math.ts`: the parameter type, the model type, and `model(params)`. Write
-   property tests in `math.test.ts`.
-3. `view.tsx`: draw the model with the parts from `src/stage`.
-4. `symbols.ts`: give each quantity a color token. Use the same token in the
+   property tests in `math.test.ts`. If the file gets too long, put more pure
+   files in a folder `math/`.
+3. `symbols.ts`: give each quantity a color token. Use the same token in the
    view and in the formulas. Color is the link between a symbol and its shape.
+4. `view.tsx`: draw the model with the parts from `src/stage`. The page parts
+   that lie on the picture are in `overlay.tsx`.
 5. `scene.ts`: the id, the title, the source, the parameters, and the steps.
 6. Add one entry to `src/scenes/manifest.ts`.
 
-Optional parts, as in `src/scenes/product-join/`:
+For a flat picture, the model gives a `Drawing` (see `src/math/drawing.ts`):
+boxes, lines, dots, text, and areas for a click. All of them use the same places:
+x to the right and y down, from the middle of the picture, in hundredths of the
+picture height. `DrawingBoxes` and `DrawingPage` from `src/stage/Drawing.tsx`
+draw it, so the scene has no drawing code of its own.
 
-- `overlay.tsx`: text and click areas on the picture, made with `Tag`, `Hit`
-  and `Turn` from `src/stage/overlay.tsx`. The model gives their places in
-  hundredths of the picture height, from the middle of the picture. A click
-  sets values through `useControl` from `src/ui/control.ts`.
-- `stage: { frame, camera, formula }` in `scene.ts`. With `camera: "scene"` the
-  camera has no perspective and is a part of the model: the view places it with
-  the `Camera` part, and the model can calculate where a point is in the picture
-  (`src/math/camera.ts`). With `formula: "picture"` the formula is at the top
-  right of the picture. Keep that place free. On a phone, it is below the
-  caption.
-- `clear` for a box of `Boxes`: from 0 (solid) to 1 (not visible). Use it to
-  show what a step is about: the other boxes become like glass.
-- A folder `math/` for more pure files, if `math.ts` gets too long.
+The option `stage: { frame, camera, formula }` in `scene.ts`:
+
+- `camera: "free"` has perspective, and the person turns it. `camera: "flat"` is
+  fixed and looks straight down.
+- With `formula: "picture"` the formula is at the top of the picture, in the
+  middle. Keep that place free. On a phone, it is below the caption.
 
 The scene id is permanent. Links and saved progress use it. It does not depend
 on the folder name. A step id is used one time in a scene and has no `:`,
 because a link can name a step.
 
-The browser tests run for the new scene without a change.
+## What each scene must pass
+
+`src/scenes/every-scene.test.ts` and `e2e/scenes.spec.ts` run for every scene in
+the manifest, without a change for a new scene. They check the rules that do not
+depend on the topic:
+
+- The words are full sentences at each moment and for each value of the person.
+- A question is asked one time, waits for an answer, and the scene goes on. The
+  answer stays after the question, and it does not go away and come back.
+- Each control is offered at some moment. Each click area does something.
+- No text of the picture lies on another text or is cut. The controls keep their
+  place when the words change.
+- The page fits on a tablet and on a phone.
+- The same moment always gives the same picture, and a link opens it.
+
+They cannot see if a picture is true, or if it explains the concept. Write the
+tests for the truth in `math.test.ts`, and look at the screenshots.
 
 ## Links
 
