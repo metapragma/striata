@@ -1,6 +1,6 @@
 ---
 section: Database System Concepts, 7th edition, section 2.6, pages 48 to 58
-scenes: [product-and-join, join-with-lines]
+scenes: [product-and-join]
 date: 2026-12-25
 ---
 

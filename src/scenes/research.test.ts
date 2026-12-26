@@ -8,8 +8,8 @@ import { manifest } from "./manifest";
  * not read the fields, and it cannot prove that the research is good.
  */
 
-/** Scenes that explain no idea from a book. Do not add a real scene here. */
-const withoutResearch: readonly string[] = ["placeholder-rotation"];
+/** A placeholder explains no idea from a book. Do not use this start for a real scene. */
+const placeholder = /^placeholder-/;
 
 const fields = [
   "Idea",
@@ -86,7 +86,7 @@ function researchProblems(sceneIds: readonly string[], research: Files): readonl
   const covered = new Set(Object.values(research).flatMap(scenesOf));
   return [
     ...sceneIds
-      .filter((id) => !covered.has(id) && !withoutResearch.includes(id))
+      .filter((id) => !covered.has(id) && !placeholder.test(id))
       .map(
         (id) =>
           `No file research/<section>/README.md has the scene "${id}" in its line "scenes: [...]". If there is no research yet, follow .claude/skills/research-pictures/SKILL.md.`,
@@ -125,6 +125,12 @@ describe("the check of the research files", () => {
     const problems = researchProblems(["first", "third"], { [path]: good });
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain('"third"');
+  });
+
+  it("needs no research file for a placeholder, and only for a placeholder", () => {
+    const problems = researchProblems(["placeholder-one", "my-placeholder-two"], { [path]: good });
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('"my-placeholder-two"');
   });
 
   it("does not accept an id that is only in the text of the file", () => {
