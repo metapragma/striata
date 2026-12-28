@@ -28,6 +28,8 @@
     "check": "pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run e2e"
   },
   "dependencies": {
+    "@fontsource-variable/hanken-grotesk": "^6.0.1",
+    "@fontsource-variable/newsreader": "^6.0.1",
     "@react-three/drei": "~10.7.9",
     "@react-three/fiber": "~9.8.2",
     "katex": "^0.19.1",

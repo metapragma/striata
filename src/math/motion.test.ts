@@ -2,7 +2,7 @@ import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
 import { expectClose } from "../test/approx";
 import { anyNumber, between, real } from "../test/arbitraries";
-import { clamp, mix, smooth, staggered, unit } from "./motion";
+import { clamp, mix, mixAll, smooth, smoother, staggered, unit, within } from "./motion";
 
 /** Two numbers, the smaller one first. */
 function ordered(numbers: fc.Arbitrary<number>): fc.Arbitrary<readonly [number, number]> {
@@ -58,6 +58,27 @@ describe("unit", () => {
   });
 });
 
+describe("mixAll", () => {
+  const places = fc.record({
+    at: fc.tuple(real(), real()),
+    sizes: fc.array(real(), { minLength: 2, maxLength: 2 }),
+    anchor: fc.constantFrom("start", "end"),
+  });
+
+  test.prop([places, places, between(0, 1)])(
+    "moves each number, and keeps everything else",
+    (a, b, k) => {
+      const now = mixAll(a, b, k);
+      expect(now).toEqual({
+        at: [mix(a.at[0], b.at[0], k), mix(a.at[1], b.at[1], k)],
+        sizes: a.sizes.map((size, i) => mix(size, b.sizes[i] ?? 0, k)),
+        anchor: a.anchor,
+      });
+      expect(mixAll(a, b, 0)).toEqual(a);
+    },
+  );
+});
+
 describe("smooth", () => {
   it("is 0 at 0, 1 at 1 and 0.5 at 0.5", () => {
     expect(smooth(0)).toBe(0);
@@ -94,6 +115,36 @@ describe("smooth", () => {
       if (k > 0.5 && k < 1) {
         expect(smooth(k)).toBeGreaterThan(k);
       }
+    },
+  );
+});
+
+describe("smoother", () => {
+  test.prop([ordered(nearUnit)])("goes from 0 to 1 and never falls", ([low, high]) => {
+    expect([smoother(-1), smoother(0), smoother(1), smoother(2)]).toEqual([0, 0, 1, 1]);
+    expect(smoother(low)).toBeLessThanOrEqual(smoother(high) + 1e-12);
+  });
+
+  test.prop([between(0, 1)])("has a softer start than `smooth`, and the same soft end", (k) => {
+    expectClose(smoother(k) + smoother(1 - k), 1);
+    if (k > 0.001 && k < 0.499) {
+      expect(smoother(k)).toBeLessThan(smooth(k));
+    }
+  });
+});
+
+describe("within", () => {
+  const part = fc
+    .tuple(between(0, 5), between(0.1, 3))
+    .map(([from, length]) => [from, from + length]);
+
+  test.prop([real(10), part])(
+    "is 0 before the part, 1 after it, and even in it",
+    (k, [from = 0, to = 1]) => {
+      const share = within(k, from, to);
+      expect(within(from, from, to)).toBe(0);
+      expect(within(to, from, to)).toBe(1);
+      expectClose(mix(from, to, share) + 1, clamp(k, from, to) + 1);
     },
   );
 });

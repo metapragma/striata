@@ -16,6 +16,8 @@ export default defineConfig({
     environment: "node",
     include: ["src/**/*.test.ts"],
     setupFiles: ["./vitest.setup.ts"],
+    // A test reads a condition in the style sheet of the page. Without this, the sheet is empty.
+    css: { include: /base\.css/ },
     // The unit tests are for pure code and share no state, so the files do not
     // need separate workers. This makes the run several times faster.
     isolate: false,

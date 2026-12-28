@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
 import { Color, type InstancedMesh, Matrix4 } from "three";
-import { useTokens } from "../design/tokens";
 import type { Vec3 } from "../math/vec3";
 
 export interface BoxItem {
@@ -10,8 +9,6 @@ export interface BoxItem {
   readonly size: Vec3;
   /** A color as "#rrggbb", usually from the tokens. */
   readonly color: string;
-  /** From 0 to 1. 0 or absent: the full color. 1: the color of the background. */
-  readonly fade?: number;
 }
 
 interface BoxesProps {
@@ -27,7 +24,6 @@ const BLOCK = 256;
  * color reaches the screen unchanged.
  */
 export function Boxes({ items }: BoxesProps) {
-  const { color } = useTokens();
   const mesh = useRef<InstancedMesh>(null);
   const capacity = Math.max(BLOCK, Math.ceil(items.length / BLOCK) * BLOCK);
 
@@ -39,20 +35,19 @@ export function Boxes({ items }: BoxesProps) {
     }
     const matrix = new Matrix4();
     const tone = new Color();
-    const ground = new Color(color.bg);
     items.forEach((item, index) => {
       const [x, y, z] = item.center;
       const [sx, sy, sz] = item.size;
       matrix.makeScale(sx, sy, sz).setPosition(x, y, z);
       target.setMatrixAt(index, matrix);
-      target.setColorAt(index, tone.set(item.color).lerp(ground, item.fade ?? 0));
+      target.setColorAt(index, tone.set(item.color));
     });
     target.count = items.length;
     target.instanceMatrix.needsUpdate = true;
     if (target.instanceColor !== null) {
       target.instanceColor.needsUpdate = true;
     }
-  }, [items, color.bg, capacity]);
+  }, [items, capacity]);
 
   return (
     <instancedMesh

@@ -3,7 +3,7 @@ import { memo, useLayoutEffect, useMemo, useRef } from "react";
 import "katex/dist/katex.min.css";
 
 /** The one HTML extension that a formula can use: a symbol color class. See `tex.ts`. */
-const SYMBOL_CLASS = /^sym-[1-9]$/;
+const SYMBOL_CLASS = /^sym-[1-3]$/;
 
 function trust(context: TrustContext): boolean {
   return context.command === "\\htmlClass" && SYMBOL_CLASS.test(context.class);

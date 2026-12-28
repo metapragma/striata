@@ -72,6 +72,19 @@ const inside = between(0, 0.99);
 const nearBorders = fc.oneof(between(0, 1), between(0, 0.01), between(0.99, 1));
 
 describe("compile", () => {
+  test.prop([fc.array(fc.integer({ min: 1, max: 900 }), { minLength: 1, maxLength: 60 })])(
+    "a step after many steps in hundredths of a second starts exactly at a hundredth",
+    (hundredths) => {
+      const list = hundredths.map((n, i) => ({ id: `${i}`, duration: n / 100 }));
+      let sum = 0;
+      const ends = hundredths.map((n) => {
+        sum += n;
+        return sum / 100;
+      });
+      expect(compile({ a: 0 }, list).segments.map(({ end }) => end)).toEqual(ends);
+    },
+  );
+
   test.prop([initial, steps])("the duration is the sum of the step durations", (start, list) => {
     const timeline = compile(start, list);
     const sum = list.reduce((total, step) => total + step.duration, 0);

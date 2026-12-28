@@ -40,6 +40,7 @@ export function Transport({ scene, store }: TransportProps) {
                 aria-current={index === stepIndex ? "step" : undefined}
                 data-step-id={step.id}
                 data-start={step.start}
+                data-end={step.end}
                 onClick={() => seek(step.start)}
               >
                 {index + 1}

@@ -1,6 +1,6 @@
 import { createContext, type RefObject, use } from "react";
 
-/** The page elements of a stage, for the parts that are inside its canvas. */
+/** The page elements of a stage, for the parts that are in its canvas or on it. */
 export interface StageElements {
   /** The element that holds the canvas. */
   readonly container: RefObject<HTMLDivElement | null>;

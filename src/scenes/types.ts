@@ -140,6 +140,23 @@ export interface StageOptions {
    * Default: "words".
    */
   readonly formula?: "words" | "picture";
+  /**
+   * Where the caption shows. "words": beside the picture. "picture": as one
+   * large sentence at the upper left of the picture, with at most about 35
+   * letters. The scene must leave room for it there, and it cannot have the
+   * formula in the picture too. The picture is then as wide as the page. On a
+   * phone, the caption is below the picture in both cases.
+   * A caption of a "picture" scene comes softly, in the first quarter of a second
+   * of its beat. A link to a step opens the scene after that time.
+   * Default: "words".
+   */
+  readonly caption?: "words" | "picture";
+  /**
+   * True: on a phone the picture is 4 wide and 5 high, so x goes from -40 to
+   * 40. The model gives a second drawing for this form, and `DrawingBoxes` and
+   * `DrawingPage` get it as `tall`. Only for a flat picture.
+   */
+  readonly tall?: boolean;
 }
 
 /**
@@ -160,8 +177,12 @@ export interface SceneDefinition<P extends Values, M> {
   readonly stage?: StageOptions;
   /** Pure math: parameters in, model out. Lives in `math.ts`. */
   readonly model: (params: P) => M;
-  /** Draws the 3D part of the model and nothing else. Lives in `view.tsx`. */
-  readonly View: ComponentType<{ readonly model: M }>;
+  /**
+   * Draws the 3D part of the model, or the boxes of a flat drawing, and nothing
+   * else. Lives in `view.tsx`. A scene without it has only page elements in its
+   * picture. Then the page makes no canvas, and it needs no WebGL.
+   */
+  readonly View?: ComponentType<{ readonly model: M }>;
   /** Draws the page elements that lie on the picture: text, lines, and areas for a click. Lives in `overlay.tsx`. */
   readonly Overlay?: ComponentType<{ readonly model: M }>;
 }
@@ -179,8 +200,13 @@ export interface Frame {
   readonly stepIndex: number;
   readonly params: Values;
   readonly caption: string;
+  /**
+   * The part of the caption that is new: all of it, or the letters from `from` on
+   * if its first words were there before. Its strength goes from 0 to 1.
+   */
+  readonly fresh: { readonly from: number; readonly strength: number };
   readonly formula: string | null;
-  readonly view: ReactElement;
+  readonly view: ReactElement | null;
   readonly overlay: ReactElement | null;
   /** The keys of the controls that the person can use at this moment. */
   readonly controls: readonly string[];
@@ -201,7 +227,10 @@ export interface Scene {
   readonly duration: number;
   readonly steps: readonly {
     readonly id: string;
+    /** The first moment of the step at which all of its caption shows. A link and the buttons go to it. */
     readonly start: number;
+    /** The time at which the next step begins. */
+    readonly end: number;
     readonly title: string | null;
   }[];
   readonly controls: readonly SceneControl[];
@@ -211,6 +240,13 @@ export interface Scene {
    */
   readonly kept: readonly string[];
   readonly stage: StageOptions;
+  /** True: the picture has a part on the canvas. See `View` in `SceneDefinition`. */
+  readonly canvas: boolean;
+  /**
+   * True: the person needs more than the picture, because the scene has a formula
+   * or a control that is not in the picture. The page keeps room for it in the window.
+   */
+  readonly more: boolean;
   /**
    * The picture as a pure function of time and of the values that the person
    * controls. The same arguments always give the same frame.

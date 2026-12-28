@@ -9,11 +9,16 @@ import { OrbitControls } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { NoToneMapping, SRGBColorSpace } from "three";
+import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { StageContext, type StageElements } from "./context";
 import { Ground } from "./Ground";
+import { usePhone } from "./phone";
 
-/** The point that the free camera looks at and turns about. */
-const LOOK_AT: [number, number, number] = [0, 0, 1.2];
+/**
+ * The point that the free camera looks at and turns about. It is above the
+ * origin, so that a caption at the top of the picture is over the z axis.
+ */
+const LOOK_AT: [number, number, number] = [0, 0, 1.6];
 
 interface StageProps {
   /**
@@ -28,8 +33,11 @@ interface StageProps {
    * "flat": a fixed camera without perspective that looks straight down. See `FlatCamera`.
    */
   readonly camera?: "free" | "flat";
+  /** True: on a phone the picture is 4 wide and 5 high. */
+  readonly tall?: boolean;
   /** Page elements that lie on the picture: text, lines, and areas for a click. */
   readonly overlay?: ReactNode;
+  /** What the canvas shows. Null: the picture is only the overlay, and there is no canvas. */
   readonly children: ReactNode;
 }
 
@@ -37,6 +45,7 @@ export function Stage({
   animating = false,
   frame = "axes",
   camera = "free",
+  tall = false,
   overlay = null,
   children,
 }: StageProps) {
@@ -44,40 +53,66 @@ export function Stage({
   const labels = useRef<HTMLDivElement>(null);
   const elements = useMemo((): StageElements => ({ container, labels }), []);
   const flat = camera === "flat";
+  const phone = usePhone();
+
+  const canvas = children !== null && (
+    <Canvas
+      // The picture depends on state, not on the clock. At rest, draw only after a change.
+      // During playback, draw on each frame: drawing on demand then misses each second frame.
+      frameloop={animating ? "always" : "demand"}
+      dpr={[1, 2]}
+      orthographic={flat}
+      // The free camera follows the mathematical convention: z points up.
+      camera={
+        flat
+          ? { position: [0, 0, 10], up: [0, 1, 0], near: 0.1, far: 100 }
+          : { position: [7.6, -8.8, 6.2], up: [0, 0, 1], fov: 35, near: 0.1, far: 100 }
+      }
+      // No tone mapping: a token color reaches the screen unchanged.
+      gl={{ antialias: true, toneMapping: NoToneMapping, outputColorSpace: SRGBColorSpace }}
+      // A finger turns the free camera. On a flat picture, it scrolls the page.
+      style={{ touchAction: flat ? "auto" : "none" }}
+    >
+      <StageContext value={elements}>
+        {frame === "axes" && <Ground />}
+        {children}
+        <RedrawAfterContextRestore />
+        {/* Damping would make the camera depend on history, not only on state. */}
+        {flat ? (
+          <FlatCamera />
+        ) : (
+          <OrbitControls makeDefault target={LOOK_AT} enableDamping={false} enablePan={false} />
+        )}
+      </StageContext>
+    </Canvas>
+  );
 
   return (
-    <div className="stage" ref={container} data-testid="stage" data-camera={camera}>
-      <Canvas
-        // The picture depends on state, not on the clock. At rest, draw only after a change.
-        // During playback, draw on each frame: drawing on demand then misses each second frame.
-        frameloop={animating ? "always" : "demand"}
-        dpr={[1, 2]}
-        orthographic={flat}
-        // The free camera follows the mathematical convention: z points up.
-        camera={
-          flat
-            ? { position: [0, 0, 10], up: [0, 1, 0], near: 0.1, far: 100 }
-            : { position: [6.5, -7.5, 5], up: [0, 0, 1], fov: 35, near: 0.1, far: 100 }
-        }
-        // No tone mapping: a token color reaches the screen unchanged.
-        gl={{ antialias: true, toneMapping: NoToneMapping, outputColorSpace: SRGBColorSpace }}
-        style={{ touchAction: "none" }}
-      >
-        <StageContext value={elements}>
-          {frame === "axes" && <Ground />}
-          {children}
-          <RedrawAfterContextRestore />
-          {/* Damping would make the camera depend on history, not only on state. */}
-          {flat ? (
-            <FlatCamera />
-          ) : (
-            <OrbitControls makeDefault target={LOOK_AT} enableDamping={false} enablePan={false} />
-          )}
-        </StageContext>
-      </Canvas>
+    <div
+      className="stage"
+      ref={container}
+      data-testid="stage"
+      data-camera={camera}
+      data-form={tall && phone ? "tall" : "wide"}
+    >
+      {/* Without WebGL, the canvas throws an error. The words, the text of the picture and the playback part stay. */}
+      <ErrorBoundary fallback={(message) => <NoCanvas reason={message} />}>{canvas}</ErrorBoundary>
       <div className="stage-labels" ref={labels} />
-      {overlay !== null && <div className="stage-overlay">{overlay}</div>}
+      {overlay !== null && (
+        <StageContext value={elements}>
+          <div className="stage-overlay">{overlay}</div>
+        </StageContext>
+      )}
     </div>
+  );
+}
+
+function NoCanvas({ reason }: { readonly reason: string }) {
+  return (
+    <p className="message stage-message" role="alert">
+      This browser cannot draw a part of this picture. The part needs WebGL.
+      <span className="muted">{reason}</span>
+    </p>
   );
 }
 

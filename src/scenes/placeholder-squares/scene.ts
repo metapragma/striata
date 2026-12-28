@@ -6,19 +6,20 @@ import { symbols } from "./symbols";
 import { View } from "./view";
 
 const sum = (m: SquaresModel): string => colored(symbols.cell, m.odd.join(" + "));
-const square = (m: SquaresModel): string => `${colored(symbols.side, `${m.rows}`)}^2 = ${m.cells}`;
+const square = (m: SquaresModel): string =>
+  `${colored(symbols.side, `${m.rows}`)}^2 = ${colored(symbols.answer, `${m.cells}`)}`;
 
 /**
  * A placeholder. It is not from a book. It exists to prove that the parts for a
- * flat picture work together: beats, a question, each kind of control, text and
- * lines on the picture, areas for a click, and a formula in the picture. Copy
- * this folder for a new flat scene.
+ * flat picture work together: beats, a question, each kind of control, boxes, a
+ * soft surface, lines and text, areas for a click, a formula in the picture, and
+ * a second form of the picture for a phone. Copy this folder for a new flat scene.
  */
 export const scene = defineScene<SquaresParams, SquaresModel>({
   id: "placeholder-squares",
   title: "Placeholder: odd numbers make a square",
   source: null,
-  stage: { frame: "none", camera: "flat", formula: "picture" },
+  stage: { frame: "none", camera: "flat", formula: "picture", tall: true },
   params: {
     rows: {
       initial: 0,
@@ -59,7 +60,7 @@ export const scene = defineScene<SquaresParams, SquaresModel>({
         {
           duration: 6,
           ask: "guess",
-          caption: "The right half of each row turns up. How many cells does the square have?",
+          caption: "The rows turn into a square. How many cells does it have?",
           formula: sum,
         },
         {

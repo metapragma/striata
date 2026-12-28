@@ -1,4 +1,5 @@
 import { Line } from "@react-three/drei";
+import { useThree } from "@react-three/fiber";
 import { useMemo } from "react";
 import { useTokens } from "../design/tokens";
 import type { Vec3 } from "../math/vec3";
@@ -10,9 +11,13 @@ interface StrokeProps {
   readonly dashed?: boolean;
 }
 
-/** A line with a constant width on screen. */
+/** In pixels. A thinner line is hard to see. */
+const MIN_WIDTH = 1.5;
+
+/** A line. Its width depends only on the height of the picture, not on the distance to the camera. */
 export function Stroke({ points, color, dashed = false }: StrokeProps) {
   const { lineWidth } = useTokens();
+  const height = useThree((state) => state.size.height);
   const path = useMemo(
     () => points.map(([x, y, z]): [number, number, number] => [x, y, z]),
     [points],
@@ -25,7 +30,7 @@ export function Stroke({ points, color, dashed = false }: StrokeProps) {
     <Line
       points={path}
       color={color}
-      lineWidth={lineWidth}
+      lineWidth={Math.max(MIN_WIDTH, (lineWidth * height) / 100)}
       dashed={dashed}
       dashSize={0.12}
       gapSize={0.08}

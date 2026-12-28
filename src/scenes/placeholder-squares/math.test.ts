@@ -1,8 +1,10 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect } from "vitest";
-import type { Box, Place } from "../../math/drawing";
+import { type Box, wordsOf } from "../../math/drawing";
 import { expectClose } from "../../test/approx";
 import { between } from "../../test/arbitraries";
+import { areaOf } from "../../test/area";
+import { outsideOf } from "../../test/picture";
 import { model, ROWS, type SquaresParams } from "./math";
 
 const params: fc.Arbitrary<SquaresParams> = fc.record({
@@ -14,19 +16,12 @@ const params: fc.Arbitrary<SquaresParams> = fc.record({
   guess: fc.oneof(fc.constantFrom(-1, 0), fc.integer({ min: -1, max: 99 })),
 });
 
+/** The two forms of the picture. */
+const formsOf = (p: SquaresParams) => [model(p).drawing, model(p).tall];
+
 const range = (values: readonly number[]): number => Math.max(...values) - Math.min(...values);
 const column = ({ at }: Box<string>): number => at[0];
 const line = ({ at }: Box<string>): number => at[1];
-
-/** The area inside an outline, by the shoelace formula. */
-function areaOf(corners: readonly Place[]): number {
-  return Math.abs(
-    corners.reduce((total, [x0, y0], i) => {
-      const [x1, y1] = corners[(i + 1) % corners.length] ?? [x0, y0];
-      return total + (x0 * y1 - x1 * y0) / 2;
-    }, 0),
-  );
-}
 
 describe("the odd numbers", () => {
   test.prop([params])("have a sum that is a square", (p) => {
@@ -62,6 +57,35 @@ describe("the odd numbers", () => {
 });
 
 describe("the picture", () => {
+  test.prop([params])("shows the same in both forms, and stays inside of them", (p) => {
+    const [wide, tall] = formsOf(p);
+    const shown = (drawing: typeof wide) => ({
+      boxes: drawing?.boxes.map(({ tone }) => tone),
+      surfaces: drawing?.surfaces.map(({ key, light }) => [key, light]),
+      labels: drawing?.labels.map(({ key, parts }) => [key, parts]),
+      areas: drawing?.areas.map(({ set }) => set),
+    });
+    expect(shown(tall)).toEqual(shown(wide));
+    expect(outsideOf(model(p).drawing, 800 / 9)).toEqual([]);
+    expect(outsideOf(model(p).tall, 40)).toEqual([]);
+  });
+
+  test.prop([params])("has the numbers of the parts that it draws", (p) => {
+    for (const { boxes, surfaces, labels, areas, lines } of formsOf({ ...p, bend: 0, side: 1 })) {
+      const said = (key: string): number =>
+        Number(labels.filter((item) => item.key === key).map(wordsOf)[0]);
+      expect(said("cells")).toBe(boxes.length);
+      // The bar for the side has one part more than lines.
+      expect(surfaces.map(({ key }) => key)).toEqual(["side"]);
+      expect(said("length")).toBe(lines.length + 1);
+      areas.forEach(({ corners }, i) => {
+        const [top, bottom] = [Math.min, Math.max].map((end) => end(...corners.map(([, y]) => y)));
+        const inRow = boxes.filter((box) => line(box) > (top ?? 0) && line(box) < (bottom ?? 0));
+        expect(said(`odd-${i + 1}`)).toBe(inRow.length);
+      });
+    }
+  });
+
   test.prop([params])("points at the row of the click, and a second click takes it away", (p) => {
     const m = model(p);
     for (const area of m.drawing.areas) {
@@ -69,8 +93,9 @@ describe("the picture", () => {
       expect(next.picked === null).toBe(area.pressed);
       if (next.picked !== null) {
         expect(`Row ${next.picked.row}`).toBe(area.label);
-        expect(next.drawing.boxes.filter((box) => box.fade === 0)).toHaveLength(next.picked.cells);
-        expect(next.drawing.lines.some((item) => item.key === "picked")).toBe(true);
+        // Only this row is bright.
+        const bright = next.drawing.boxes.filter((box) => box.tone === "cell");
+        expect(bright).toHaveLength(next.picked.cells);
       }
     }
   });
@@ -87,14 +112,19 @@ describe("the picture", () => {
   });
 
   test.prop([params])("draws the side of the square as long as the square", (p) => {
-    const m = model({ ...p, bend: 1, side: 1 });
-    const side = m.drawing.lines.find((item) => item.key === "side");
-    const size = m.drawing.boxes[0]?.size[0] ?? 0;
-    const length = range(side?.points.map(([x]) => x) ?? []);
-    const square = range(m.drawing.boxes.map(column));
-    expect(length).toBeGreaterThan(square + size);
-    expect(length).toBeLessThan(square + 1.5 * size);
-    expect(model({ ...p, side: 0 }).drawing.lines.some((item) => item.key === "side")).toBe(false);
+    for (const { boxes, surfaces, lines } of formsOf({ ...p, bend: 1, side: 1 })) {
+      const side = surfaces.find((item) => item.key === "side");
+      const size = boxes[0]?.size[0] ?? 0;
+      const length = range(side?.outline.map(([x]) => x) ?? []);
+      const square = range(boxes.map(column));
+      expect(length).toBeGreaterThan(square + size);
+      expect(length).toBeLessThan(square + 1.5 * size);
+      // The lines divide the side into one part for each row of the square.
+      expect(lines).toHaveLength((ROWS[p.rows] ?? 0) - 1);
+    }
+    for (const { surfaces } of formsOf({ ...p, side: 0 })) {
+      expect(surfaces).toEqual([]);
+    }
   });
 
   test.prop([params])("shows the answer only if there is one", (p) => {

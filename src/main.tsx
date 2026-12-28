@@ -1,7 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./app/App";
-import { ErrorBoundary } from "./app/ErrorBoundary";
+import { App, ErrorPage } from "./app/App";
+import { ErrorBoundary } from "./ui/ErrorBoundary";
+import "./design/fonts.css";
 import "./design/tokens.css";
 import "./design/base.css";
 
@@ -12,7 +13,7 @@ if (root === null) {
 
 createRoot(root).render(
   <StrictMode>
-    <ErrorBoundary>
+    <ErrorBoundary fallback={(message) => <ErrorPage message={message} />}>
       <App />
     </ErrorBoundary>
   </StrictMode>,

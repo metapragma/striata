@@ -6,8 +6,10 @@ Read `README.md` first: it gives the idea, the structure, and the commands.
 
 - `math.ts` is pure. No imports from React, three.js, or the app. All geometry
   and all numbers that the scene shows come from `model(params)`.
-- `view.tsx` draws the model and calculates nothing. `Math` is blocked in the
-  `.tsx` files of a scene. If the view needs a number, add it to the model.
+- `view.tsx` draws the 3D part of the model, or the boxes of a flat drawing, and
+  calculates nothing. A flat scene without boxes has no `view.tsx`. `Math` is
+  blocked in the `.tsx` files of a scene. If the view needs a number, add it to
+  the model.
 - `overlay.tsx` draws the text, the lines and the click areas on the picture. It
   also calculates nothing: the model gives each place, each text and the values
   that a click sets. For a flat picture, the model gives a `Drawing`, and the
@@ -23,6 +25,11 @@ Read `README.md` first: it gives the idea, the structure, and the commands.
   there.
 - Colors come from the tokens in `src/design/tokens.css`. No color literals in
   a scene. One quantity has one token, in the picture and in the formula.
+- Follow "The look" in `README.md`. No codes and no legend: each mark is a name,
+  a number, a row, or a line between two equal numbers. At most two partner
+  colors. Cream (`sym-3`) is only for the answer.
+- An object that the scene talks about is bright. The others are quiet. Text on a
+  bright surface has the token `dark`.
 - The scene id never changes after the scene is merged.
 - Each step and each beat has a caption. Write captions as full sentences. A
   caption can show a number from the model, but it must not calculate.

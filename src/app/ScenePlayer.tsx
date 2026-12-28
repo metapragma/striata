@@ -9,7 +9,7 @@ import { Controls } from "../ui/Controls";
 import { Narration } from "../ui/Narration";
 import { Transport } from "../ui/Transport";
 import type { Link } from "./link";
-import { PictureFormula } from "./PictureFormula";
+import { PictureWords } from "./PictureWords";
 import { SceneOverlay } from "./SceneOverlay";
 import { SceneView } from "./SceneView";
 
@@ -40,16 +40,14 @@ export function ScenePlayer({ scene, link }: ScenePlayerProps) {
   // This component does not read the time. Each part below reads what it needs,
   // so that only those parts update while the scene plays.
   return (
-    <main className="page player" data-scene-id={scene.id}>
+    <main
+      className="page player"
+      data-scene-id={scene.id}
+      data-caption={scene.stage.caption ?? "words"}
+      data-more={scene.more}
+    >
       <header className="page-header">
         <h1>{scene.title}</h1>
-        {scene.source !== null && (
-          <p className="muted">
-            Source: {scene.source.book}, chapter {scene.source.chapter}
-            {scene.source.pages !== undefined &&
-              `, pages ${scene.source.pages[0]} to ${scene.source.pages[1]}`}
-          </p>
-        )}
         <a href="./">All scenes</a>
       </header>
       <div className="player-picture">
@@ -57,14 +55,15 @@ export function ScenePlayer({ scene, link }: ScenePlayerProps) {
           animating={playing}
           frame={scene.stage.frame}
           camera={scene.stage.camera}
+          tall={scene.stage.tall ?? false}
           overlay={
             <>
               <SceneOverlay scene={scene} store={store} />
-              {scene.stage.formula === "picture" && <PictureFormula scene={scene} store={store} />}
+              <PictureWords scene={scene} store={store} />
             </>
           }
         >
-          <SceneView scene={scene} store={store} />
+          {scene.canvas ? <SceneView scene={scene} store={store} /> : null}
         </Stage>
         <Transport scene={scene} store={store} />
       </div>
@@ -72,6 +71,13 @@ export function ScenePlayer({ scene, link }: ScenePlayerProps) {
         <Narration scene={scene} store={store} />
         <Controls scene={scene} store={store} />
       </div>
+      {scene.source !== null && (
+        <p className="source muted">
+          Source: {scene.source.book}, chapter {scene.source.chapter}
+          {scene.source.pages !== undefined &&
+            `, pages ${scene.source.pages[0]} to ${scene.source.pages[1]}`}
+        </p>
+      )}
     </main>
   );
 }

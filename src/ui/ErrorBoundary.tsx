@@ -1,6 +1,8 @@
 import { Component, type ReactNode } from "react";
 
 interface Props {
+  /** What shows in place of the part that has an error. It gets the message of the error. */
+  readonly fallback: (message: string) => ReactNode;
   readonly children: ReactNode;
 }
 
@@ -8,10 +10,7 @@ interface State {
   readonly message: string | null;
 }
 
-/**
- * Shows an error message in place of a blank page, for example when the
- * browser cannot start WebGL or when a scene throws an error.
- */
+/** Shows other words in place of a part of the page that throws an error. The rest of the page stays. */
 export class ErrorBoundary extends Component<Props, State> {
   override state: State = { message: null };
 
@@ -20,17 +19,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   override render(): ReactNode {
-    if (this.state.message === null) {
-      return this.props.children;
-    }
-    return (
-      <main className="page">
-        <h1>Something went wrong</h1>
-        <p className="message" role="alert">
-          {this.state.message}
-        </p>
-        <a href="./">All scenes</a>
-      </main>
-    );
+    const { message } = this.state;
+    return message === null ? this.props.children : this.props.fallback(message);
   }
 }
