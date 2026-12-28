@@ -17,6 +17,7 @@ interface NarrationProps {
 export function Narration({ scene, store }: NarrationProps) {
   const t = usePlayer(store, (player) => player.t);
   const overrides = usePlayer(store, (player) => player.overrides);
+  const playing = usePlayer(store, (player) => player.playing);
   const frame = scene.frame(t, overrides);
   const title = scene.steps[frame.stepIndex]?.title ?? null;
   const { caption, formula } = scene.stage;
@@ -38,7 +39,7 @@ export function Narration({ scene, store }: NarrationProps) {
         aria-live="polite"
         aria-atomic="true"
       >
-        <Caption frame={frame} />
+        <Caption frame={frame} playing={playing} />
       </p>
       <div className={formula === "picture" ? "phone-only" : undefined}>
         <Formula tex={frame.formula} />

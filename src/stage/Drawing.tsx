@@ -7,8 +7,8 @@ import { cssColor, quietForm, useTokens } from "../design/tokens";
 import type { Drawing, Label, Line, Surface } from "../math/drawing";
 import { useControl } from "../ui/control";
 import { Boxes } from "./Boxes";
+import { useStage } from "./context";
 import { Hit, Lines, Tag } from "./overlay";
-import { usePhone } from "./phone";
 import { colorOf, type Tones, Words } from "./Words";
 
 interface DrawingProps<Tone extends string> {
@@ -21,8 +21,15 @@ interface DrawingProps<Tone extends string> {
 
 /** The one form of the picture that this window shows. */
 function useShownForm<Tone extends string>({ drawing, tall }: DrawingProps<Tone>): Drawing<Tone> {
-  const phone = usePhone();
-  return phone && tall !== undefined ? tall : drawing;
+  const stage = useStage();
+  if (stage.tall !== (tall !== undefined)) {
+    throw new Error(
+      stage.tall
+        ? "The scene has the stage option `tall`, but it gives no second drawing as `tall`."
+        : "The scene gives a second drawing as `tall`, but it does not have the stage option `tall`.",
+    );
+  }
+  return stage.form === "tall" && tall !== undefined ? tall : drawing;
 }
 
 /** The filled boxes of a flat drawing. */
@@ -80,7 +87,12 @@ export function DrawingPage<Tone extends string>(props: DrawingProps<Tone>) {
             label={area.label}
             pressed={area.pressed}
             tabStop={area.tabStop}
-            onPress={() => control.set(area.set)}
+            onPress={() => {
+              const own = area.pressed && control.giveBack(Object.keys(area.set));
+              if (!own) {
+                control.set(area.set);
+              }
+            }}
           />
         ))}
       {texts(drawing.labels)}

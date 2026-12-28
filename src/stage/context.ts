@@ -6,6 +6,10 @@ export interface StageElements {
   readonly container: RefObject<HTMLDivElement | null>;
   /** The layer over the canvas that holds text labels. */
   readonly labels: RefObject<HTMLDivElement | null>;
+  /** The stage option `tall`: the picture has a second form for a phone. */
+  readonly tall: boolean;
+  /** The form that this window shows. */
+  readonly form: "wide" | "tall";
 }
 
 export const StageContext = createContext<StageElements | null>(null);

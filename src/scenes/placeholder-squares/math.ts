@@ -153,8 +153,10 @@ function barOf([x, y]: Place, count: number, step: number, end: number) {
   const [length, r] = [count * step, BAR.height / 2];
   const left = x - length / 2;
   const seams = Array.from({ length: count - 1 }, (_, i) => left + (i + 1) * step);
+  const whole = roundedBox([x, y], [length, BAR.height], [r, r, r, r]);
   return {
-    outline: cutOut(roundedBox([x, y], [length, BAR.height], [r, r, r, r]), left, end),
+    whole,
+    outline: cutOut(whole, left, end),
     seams: seams
       .filter((seam) => seam < end)
       .map(
@@ -189,7 +191,7 @@ function draw(form: Form, params: SquaresParams, count: number, pick: number): D
   const half = (count * step) / 2;
   const [left, right] = [middle[0] - half, middle[0] + half];
   const below = middle[1] + half + BAR.below + BAR.height / 2;
-  const { outline, seams } = barOf([middle[0], below], count, step, mix(left, right, grown));
+  const { outline, whole, seams } = barOf([middle[0], below], count, step, mix(left, right, grown));
 
   const labels: Label<Tone>[] = [
     ...rows.map((row) =>
@@ -238,7 +240,7 @@ function draw(form: Form, params: SquaresParams, count: number, pick: number): D
     ),
     surfaces:
       grown > 0
-        ? [{ key: "side", outline, tone: "side", light: pick === 0 ? 1 : 0, strength: 1 }]
+        ? [{ key: "side", outline, whole, tone: "side", light: pick === 0 ? 1 : 0, strength: 1 }]
         : [],
     lines: seams,
     dots: [],

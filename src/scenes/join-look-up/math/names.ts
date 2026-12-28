@@ -9,7 +9,7 @@ import { blend, type Side, type Text, type Tone, text } from "./tones";
 /** The names of the tables, and at the end the formula: pilot join flies. */
 export function drawNames(form: Form, at: Layout, { name }: Story) {
   const { formula, flightsName, seam } = form;
-  const strength = name.shown;
+  const strength = name.shown ? 1 : 0;
   const tableName = (
     key: string,
     place: Place,

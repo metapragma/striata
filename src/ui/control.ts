@@ -12,6 +12,8 @@ export interface ControlChannel {
    * scene does not offer its control at this moment.
    */
   set(values: Overrides): void;
+  /** Gives control of these values back to the steps. False: the person had none of them. */
+  giveBack(keys: readonly string[]): boolean;
   /** True if the person can use the control with this name at this moment. */
   offers(key: string): boolean;
 }

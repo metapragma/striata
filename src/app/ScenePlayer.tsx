@@ -71,6 +71,10 @@ export function ScenePlayer({ scene, link }: ScenePlayerProps) {
         <Narration scene={scene} store={store} />
         <Controls scene={scene} store={store} />
       </div>
+      {/* On a phone, the link of the header is here, because the title is below the words. */}
+      <a className="phone-only" href="./">
+        All scenes
+      </a>
       {scene.source !== null && (
         <p className="source muted">
           Source: {scene.source.book}, chapter {scene.source.chapter}

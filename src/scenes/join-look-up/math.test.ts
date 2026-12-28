@@ -30,6 +30,7 @@ const params: fc.Arbitrary<JoinParams> = fc
     note: fc.oneof(fc.nat(6), between(0, 6)),
     close: share,
     name: fc.oneof(fc.constantFrom(0, 1, 2), between(0, 2)),
+    free: fc.nat(1),
     pick: fc.nat(6),
   })
   // A copy starts only when the line of its flight has come to the pilot. The steps of a
@@ -39,7 +40,7 @@ const params: fc.Arbitrary<JoinParams> = fc
     copied: Math.round(p.copied * Math.floor(p.looked) * 1000) / 1000,
   }));
 
-const DONE = { focus: 2, large: 0, equal: 0, looked: 6, copied: 6, pick: 0 } as const;
+const DONE = { focus: 2, large: 0, equal: 0, looked: 6, copied: 6, free: 0, pick: 0 } as const;
 
 const index = fc.nat(FLIGHTS.length - 1);
 
@@ -497,5 +498,14 @@ describe("the steps", () => {
       expect(names.map(wordsOf)).toEqual(["pilot", "flies"]);
       expect(names.map(({ strength }) => strength)).toEqual([1, 1]);
     }
+  });
+
+  it("have no formula at the place of the long caption, from the first moment of that caption on", () => {
+    const start = scene.steps.find(({ id }) => id === "join")?.end ?? 0;
+    const hasFormula = (t: number): boolean =>
+      formsOf(scene.frame(t, {}).params as JoinParams).some(({ labels }) =>
+        labels.some(({ key }) => key === "join"),
+      );
+    expect([start - 0.01, start, start + 0.01].map(hasFormula)).toEqual([true, false, false]);
   });
 });

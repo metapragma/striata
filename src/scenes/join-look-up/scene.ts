@@ -50,6 +50,7 @@ export const scene = defineScene<JoinParams, JoinModel>({
     note: { initial: 0 },
     close: { initial: 0 },
     name: { initial: 0 },
+    free: { initial: 0, snap: true },
     pick: { initial: 0, snap: true, control: { kind: "direct", min: 0, max: FLIGHTS.length } },
   },
   steps: [
@@ -128,11 +129,11 @@ export const scene = defineScene<JoinParams, JoinModel>({
     },
     {
       id: "try",
-      title: "Look up a flight",
+      title: "Look up a pilot",
       controls: ["pick"],
       beats: [
         // The formula goes with the old caption, because the new caption needs its place.
-        move(0.25, { name: 2 }, explore),
+        move(0.25, { free: 1, name: 2 }, explore),
         rest(5.65, explore),
       ],
     },

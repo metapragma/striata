@@ -30,7 +30,7 @@ interface FormulaProps {
 }
 
 /** A formula is never drawn smaller than this part of its size. Below that, the box scrolls. */
-const SMALLEST = 0.6;
+const SMALLEST = 0.48;
 
 /** Makes the formula smaller when it is wider than its box, so that all of it is in view. */
 function fitToBox(box: HTMLElement): void {

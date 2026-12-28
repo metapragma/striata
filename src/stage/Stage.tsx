@@ -7,7 +7,7 @@
  */
 import { OrbitControls } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
-import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { NoToneMapping, SRGBColorSpace } from "three";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { StageContext, type StageElements } from "./context";
@@ -51,9 +51,10 @@ export function Stage({
 }: StageProps) {
   const container = useRef<HTMLDivElement>(null);
   const labels = useRef<HTMLDivElement>(null);
-  const elements = useMemo((): StageElements => ({ container, labels }), []);
+  const form = usePhone() && tall ? "tall" : "wide";
+  const elements = useMemo((): StageElements => ({ container, labels, tall, form }), [tall, form]);
   const flat = camera === "flat";
-  const phone = usePhone();
+  const [fault, setFault] = useState<string | null>(null);
 
   const canvas = children !== null && (
     <Canvas
@@ -88,30 +89,41 @@ export function Stage({
   );
 
   return (
-    <div
-      className="stage"
-      ref={container}
-      data-testid="stage"
-      data-camera={camera}
-      data-form={tall && phone ? "tall" : "wide"}
-    >
-      {/* Without WebGL, the canvas throws an error. The words, the text of the picture and the playback part stay. */}
-      <ErrorBoundary fallback={(message) => <NoCanvas reason={message} />}>{canvas}</ErrorBoundary>
-      <div className="stage-labels" ref={labels} />
-      {overlay !== null && (
-        <StageContext value={elements}>
-          <div className="stage-overlay">{overlay}</div>
-        </StageContext>
-      )}
-    </div>
+    <>
+      <div
+        className="stage"
+        ref={container}
+        data-testid="stage"
+        data-camera={camera}
+        data-form={form}
+      >
+        {/* Without WebGL, the canvas throws an error. The words, the text of the picture and the playback part stay. */}
+        <ErrorBoundary fallback={() => null} onError={setFault}>
+          {canvas}
+        </ErrorBoundary>
+        <div className="stage-labels" ref={labels} />
+        {overlay !== null && (
+          <StageContext value={elements}>
+            <div className="stage-overlay">{overlay}</div>
+          </StageContext>
+        )}
+      </div>
+      {fault !== null && <NoCanvas reason={fault} />}
+    </>
   );
 }
 
+/** In place of the canvas. It is below the picture, because the text of the picture still shows. */
 function NoCanvas({ reason }: { readonly reason: string }) {
+  const hasWebGL = useMemo(
+    () => document.createElement("canvas").getContext("webgl2") !== null,
+    [],
+  );
   return (
-    <p className="message stage-message" role="alert">
-      This browser cannot draw a part of this picture. The part needs WebGL.
-      <span className="muted">{reason}</span>
+    <p className="message" role="alert">
+      {hasWebGL
+        ? `A part of this picture has an error. ${reason}`
+        : "This browser cannot draw a part of this picture. The part needs WebGL."}
     </p>
   );
 }

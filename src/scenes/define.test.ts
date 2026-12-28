@@ -609,8 +609,33 @@ describe("a caption in the picture", () => {
     ]);
   });
 
-  it("is there at once for a person who uses a control", () => {
-    expect(freshAt(6, { x: 1 }).strength).toBe(1);
+  it("is the same with and without values of the person", () => {
+    expect(freshAt(6, { x: 1 }).strength).toBe(freshAt(6).strength);
+  });
+
+  it("compares the words with those that the page showed before, not with the old sentence of now", () => {
+    type Rows = { readonly row: number };
+    const row =
+      (words: string) =>
+      (params: Rows): string =>
+        `Row ${params.row}: ${words}.`;
+    const rows = defineScene<Rows, Rows>({
+      id: "rows",
+      title: "Rows",
+      source: null,
+      stage,
+      params: { row: { initial: 1, snap: true } },
+      steps: [
+        { id: "one", duration: 2, caption: row("look it up") },
+        { id: "two", duration: 2, to: { row: 2 }, caption: row("found") },
+      ],
+      model: (params) => params,
+      View: () => null,
+    });
+    expect(rows.frame(2, {})).toMatchObject({
+      caption: "Row 2: found.",
+      fresh: { from: "Row ".length, strength: 0 },
+    });
   });
 
   it("shows completely at the start of a step, for a link and for the buttons", () => {

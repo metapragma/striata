@@ -92,7 +92,10 @@ export interface Plate {
 export interface Part<Tone extends string> {
   readonly text: string;
   readonly tone: Paint<Tone>;
-  /** The dot of the first letter i has this color. So a name shows the color of its object. */
+  /**
+   * The dot of the first letter i has this color. So a name shows the color of its
+   * object. Only for a style in the picture font: `data` and `note` do not show it.
+   */
   readonly dot?: Paint<Tone>;
 }
 
@@ -157,6 +160,7 @@ export interface Area {
   readonly corners: readonly Place[];
   /** What a click does, in words. A screen reader reads it. */
   readonly label: string;
+  /** True: the picture shows the choice of this area now. A second click gives control back to the steps. */
   readonly pressed: boolean;
   /** False: the Tab key does not stop here. */
   readonly tabStop: boolean;

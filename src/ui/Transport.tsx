@@ -1,6 +1,6 @@
 import { type PlayerStore, usePlayer } from "../player/store";
 import type { Scene } from "../scenes/types";
-import { nextStop, previousStop } from "../timeline/stops";
+import { previousStop } from "../timeline/stops";
 import { formatNumber } from "./format";
 
 interface TransportProps {
@@ -28,7 +28,7 @@ export function Transport({ scene, store }: TransportProps) {
         <button type="button" className="primary" onClick={toggle}>
           {playing ? "Pause" : "Play"}
         </button>
-        <button type="button" onClick={() => seek(nextStop(starts, t, duration))}>
+        <button type="button" onClick={() => seek(starts[stepIndex + 1] ?? duration)}>
           Next step
         </button>
         <ol className="steps" aria-label="Steps">
