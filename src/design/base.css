@@ -383,8 +383,11 @@ input[type="range"]::-moz-range-thumb {
   gap: var(--space-2);
 }
 
+/* The time has a fixed room, so nothing moves when it gets one more digit. */
 .transport-status {
+  min-width: 6rem;
   margin-left: auto;
+  text-align: right;
   color: var(--muted);
   font-size: var(--text-s);
   font-variant-numeric: tabular-nums;
@@ -731,14 +734,33 @@ input[type="range"]::-moz-range-thumb {
     clip-path: inset(0 -100vmax);
   }
 
-  /* The playback part has one place at the bottom of the window, also when the words are short. */
+  /*
+   * The playback part has one place at the bottom of the window, also when the words
+   * are short. The buttons are on one line, and the slider and the time on the next
+   * one. So the time does not need room beside the list of steps.
+   */
   .player-picture > .transport {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     order: 1;
     position: sticky;
     bottom: 0;
     z-index: 1;
     margin-top: auto;
     background: var(--bg);
+  }
+
+  .transport-buttons {
+    display: contents;
+  }
+
+  .transport .scrubber {
+    flex: 1 1 calc(100% - 7rem);
+  }
+
+  .transport-status {
+    order: 1;
   }
 
   /* The playback part is always in the window, so the page does not scroll when the Tab key goes to it. */
@@ -826,19 +848,9 @@ input[type="range"]::-moz-range-thumb {
     display: none;
   }
 
-  /*
-   * The buttons for playback are on one line, and the slider and the time on the
-   * next one. "Previous step" and "Next step" stay, and the list of steps goes.
-   */
+  /* "Previous step" and "Next step" stay, and the list of steps goes. */
   .transport {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
     padding-block: var(--space-2);
-  }
-
-  .transport-buttons {
-    display: contents;
   }
 
   .transport button {
@@ -847,17 +859,6 @@ input[type="range"]::-moz-range-thumb {
 
   .transport .steps {
     display: none;
-  }
-
-  /* The time has a fixed room, so the slider keeps its length when the time gets one more digit. */
-  .transport-status {
-    order: 1;
-    min-width: 6rem;
-    text-align: right;
-  }
-
-  .transport .scrubber {
-    flex: 1 1 10rem;
   }
 }
 
