@@ -12,7 +12,7 @@ date: 2026-12-28
 | --- | --- | --- | --- |
 | 1. A mix can go wrong | One shirt with two prices that must agree. After the mix they do not agree | Argument | Not open |
 | 2. What "correct" means | The two orders "one after the other", with two different results, and both are right | Argument, and calculated | Not open |
-| 3. Conflict, and sliding apart | Two grooves, one for each price. A step fills its groove, and a number lies between two steps | Calculated that it is exact. Argument that it is clear | **Open: grooves or pages** |
+| 3. Conflict, and sliding apart | Two grooves, one for each price. A step fills its groove, and a number lies between two steps | Calculated that it is exact. Argument that it is clear | **Chosen: grooves** |
 | 4. The precedence graph | Each price says who is first. Each of these becomes an arrow between two people | Calculated that it is exact. Argument that it is clear | **Open: from grooves to arrows, or the graph alone** |
 | 5. The test is careful | The same stuck mix, with one word changed on two steps. Now the prices agree | Calculated, and one indirect, measured result | Not open |
 

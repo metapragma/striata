@@ -125,7 +125,7 @@ export const TALL: Form = {
     [20, 43.5],
   ],
   wordSize: 6.4,
-  note: [-39, 43.5],
+  note: [-36.7, 43.5],
   choices: null,
 };
 

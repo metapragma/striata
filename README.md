@@ -10,7 +10,8 @@ Status: the parts for scenes, and two placeholder scenes that prove that the
 parts work together: one in 3D and one flat. All scenes have one look. See
 "The look" below.
 
-`join-look-up` is a sample of a finished scene. No other part needs it.
+`join-look-up` and `serializable-mix` are samples of a finished scene. No other
+part needs them.
 
 ## Commands
 
@@ -73,8 +74,8 @@ counts only where its control is offered. When the time moves to a moment that
 does not offer the control, the value is dropped.
 
 A click area of a picture sets one or more values of `direct` controls, or the
-answer to the question of the moment. All values of one click stay together. A second click on an area with `pressed: true` gives
-control back to the steps.
+answer to the question of the moment. All values of one click stay together. A
+second click on an area with `pressed: true` gives control back to the steps.
 
 A beat with `ask` is a **question**: the scene shows the question and waits for
 the time of the beat. The person gives an answer or selects "Show me", and the
@@ -248,9 +249,9 @@ depend on the topic:
 - The text of the picture is clear against its ground, also the quiet text.
 - The caption shows one time, and so does the formula.
 - On a computer, a tablet and a phone, the picture, the caption, the field or the
-  buttons for an answer and the playback part are in the window together. Beside or below a wide
-  picture, the formula and the sliders are in the window too. In a very low window,
-  a scroll shows all words. No formula is wider than its place.
+  buttons for an answer and the playback part are in the window together. Beside
+  or below a wide picture, the formula and the sliders are in the window too. In
+  a very low window, a scroll shows all words. No formula is wider than its place.
 - A scene at rest shows all of its caption, also at the first moment of a step.
 - On a phone, the page does not scroll by itself: not during play, and not when
   the Tab key goes to the playback part.
