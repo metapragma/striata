@@ -15,7 +15,8 @@ Read `README.md` first: it gives the idea, the structure, and the commands.
   that a click sets. For a flat picture, the model gives a `Drawing`, and the
   parts in `src/stage/Drawing.tsx` draw it.
 - A value from the person reaches the scene only through a control of a
-  parameter. A click in the picture sets a `direct` control with `useControl`.
+  parameter. A click in the picture sets a `direct` control, or the answer that
+  the scene asks for, with `useControl`.
 - A discrete parameter (an index, a switch) has `snap: true`.
 - The picture is a function of `(t, overrides)` only. No `useFrame` animation,
   no timers, no local state that changes the picture, no random numbers.

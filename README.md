@@ -72,8 +72,8 @@ A step or a beat lists the controls that it offers. A value from the person
 counts only where its control is offered. When the time moves to a moment that
 does not offer the control, the value is dropped.
 
-A click area of a picture sets one or more values of `direct` controls. All values
-of one click stay together. A second click on an area with `pressed: true` gives
+A click area of a picture sets one or more values of `direct` controls, or the
+answer to the question of the moment. All values of one click stay together. A second click on an area with `pressed: true` gives
 control back to the steps.
 
 A beat with `ask` is a **question**: the scene shows the question and waits for
@@ -83,7 +83,9 @@ person gives control back.
 
 The person types the number. If the control has `options`, a word for each
 number, then the person presses a button instead. A click area of the picture can
-set the asked parameter too: this click is the answer, and the scene goes on.
+set the asked parameter too: this click is the answer, and the scene goes on. Such
+an area is there only while the scene asks. After an answer, the keyboard is at the
+button "Pause".
 
 A parameter with `snap: true` is a whole number with a discrete meaning, such as
 an index or a switch. It does not move smoothly. It has its new value for the
@@ -245,8 +247,8 @@ depend on the topic:
   the playback part keep their place when the words change.
 - The text of the picture is clear against its ground, also the quiet text.
 - The caption shows one time, and so does the formula.
-- On a computer, a tablet and a phone, the picture, the caption, the field for an
-  answer and the playback part are in the window together. Beside or below a wide
+- On a computer, a tablet and a phone, the picture, the caption, the field or the
+  buttons for an answer and the playback part are in the window together. Beside or below a wide
   picture, the formula and the sliders are in the window too. In a very low window,
   a scroll shows all words. No formula is wider than its place.
 - A scene at rest shows all of its caption, also at the first moment of a step.

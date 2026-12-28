@@ -7,7 +7,7 @@
 export type Person = "Ada" | "Ben";
 export type Where = "shop" | "web";
 
-export interface Step {
+interface Step {
   readonly person: Person;
   readonly where: Where;
 }
@@ -91,7 +91,7 @@ export function swapped(mix: Mix, i: number): Mix {
 }
 
 /** Who is first at a price. */
-export function firstAt(mix: Mix, where: Where): Person | null {
+function firstAt(mix: Mix, where: Where): Person | null {
   const id = mix.find((step) => STEPS[step].where === where);
   return id === undefined ? null : STEPS[id].person;
 }

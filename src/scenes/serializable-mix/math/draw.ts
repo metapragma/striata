@@ -38,7 +38,7 @@ const JAMMED = 0.2;
 const HALF = 0.327;
 
 /** The words on the clock at a time. The first time is 1. */
-export const clockAt = (time: number): string => `9:0${time}`;
+const clockAt = (time: number): string => `9:0${time}`;
 const TIMES_OF_CLOCK = Array.from({ length: TIMES }, (_, i) => i + 1);
 
 /** The possible answers to the two questions of the scene, in words. */
@@ -51,6 +51,8 @@ export const CHOICES = ["Yes, Ada first", "Yes, Ben first", "No, it is stuck"] a
 const thereAt = (time: number): number => smooth(within(5.3 - time, 0, 0.5));
 /** Its words are away before the edge of the picture cuts them. */
 const wordsAt = (time: number): number => smooth(within(4.95 - time, 0, 0.4));
+/** When one text goes and another one comes at the same place, the first one is away before the second one shows. */
+const afterOther = (strength: number): number => smooth(within(strength, 0.5, 1));
 /** The price after a step shows when the step has left the place of the price. */
 const madeAt = (time: number): number => smooth(within(4.14 - time, 0, 0.13));
 
@@ -124,7 +126,6 @@ function groove(form: Form, shot: Shot, where: Where) {
     const at = pushedTo + (jam * PUSHED * step) / 2;
     const waits = 1 - inside;
     const made = before === undefined ? 1 : madeAt(shot.at[before]);
-    const changes = work === BOTH_ADD || shot.adds > 0 ? changing : 1;
     return {
       ...numberAt(
         `${where} number ${i}`,
@@ -133,7 +134,7 @@ function groove(form: Form, shot: Shot, where: Where) {
         "text",
         mix(form.priceSize, form.numberSize, inside) * (1 + JAMMED * jam),
       ),
-      strength: made * mix(1, tells, waits) * (i === 0 ? 1 : changes),
+      strength: made * mix(1, tells, waits) * (i === 0 ? 1 : changing),
     };
   });
   // The price at the end of the groove now. None while a step is making the next one.
@@ -161,7 +162,8 @@ function groove(form: Form, shot: Shot, where: Where) {
       ...numbers,
       {
         ...numberAt(`${where} unknown`, place(price, across), "?", "muted", form.priceSize),
-        strength: 1 - goes,
+        // It comes when the last step has left its place.
+        strength: (1 - goes) * Math.min(...made),
       },
     ],
   };
@@ -198,7 +200,7 @@ export function draw(form: Form, shot: Shot): Drawing<Tone> {
     return [`${person} first,`, `then ${other}`].map((said, i) =>
       typeset<Tone>(`${person} first ${i}`, form.words[i] ?? [0, 0], said, orderTone, "name", {
         size: form.wordSize,
-        strength: shot.first[person],
+        strength: afterOther(shot.first[person]),
       }),
     );
   });
@@ -216,7 +218,7 @@ export function draw(form: Form, shot: Shot): Drawing<Tone> {
         ],
         width: 0.5,
         tone: orderTone,
-        strength: Math.max(shot.first.Ada, shot.first.Ben),
+        strength: afterOther(Math.max(shot.first.Ada, shot.first.Ben)),
       });
     }
   }
@@ -297,7 +299,7 @@ export function draw(form: Form, shot: Shot): Drawing<Tone> {
       ...NOTE_IDS.map((id) =>
         typeset<Tone>(`note ${id}`, form.note, NOTES[id], "text", "note", {
           anchor: "start",
-          strength: shot.notes[id],
+          strength: afterOther(shot.notes[id]),
         }),
       ),
     ]),

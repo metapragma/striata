@@ -10,7 +10,7 @@
 import type { Drawing } from "../../math/drawing";
 import { clamp, mixAll, smoother } from "../../math/motion";
 import { draw } from "./math/draw";
-import { FREE_SWAP, type Shot, shotsAfter } from "./math/film";
+import { FREE_SWAP, IN_THE_WAY, type Shot, shotsAfter } from "./math/film";
 import { TALL, WIDE } from "./math/form";
 import {
   ADA_FIRST,
@@ -56,6 +56,8 @@ export interface MixModel {
   readonly good: Ends;
   readonly stuck: Ends;
   readonly stuckAdds: Ends;
+  /** The number that stops a swap: in the good mix, and at each price of the stuck mix. */
+  readonly inTheWay: typeof IN_THE_WAY;
   /** What the person answered about the swaps. */
   readonly swap: "none" | "free" | "not free";
   /** Who can be first, by the answer of the person. */
@@ -91,6 +93,7 @@ export function model({ shot, swap, first }: MixParams): MixModel {
     adds: ADDS,
     addsToo: ADDS_TOO,
     ...ENDS,
+    inTheWay: IN_THE_WAY,
     swap: swap === 0 ? "none" : swap === FREE_SWAP ? "free" : "not free",
     first: FIRST[first] ?? null,
   };

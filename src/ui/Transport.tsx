@@ -1,6 +1,8 @@
+import { useRef } from "react";
 import { type PlayerStore, usePlayer } from "../player/store";
 import type { Scene } from "../scenes/types";
 import { previousStop } from "../timeline/stops";
+import { useFocusAfterRemoval } from "./focus";
 import { formatNumber } from "./format";
 
 /** A space as wide as a digit. With it, the time has the same width at each moment, so nothing beside it moves. */
@@ -18,6 +20,8 @@ export function Transport({ scene, store }: TransportProps) {
   const duration = usePlayer(store, (player) => player.duration);
   const playing = usePlayer(store, (player) => player.playing);
   const { toggle, seek, pause } = store.getState();
+  const play = useRef<HTMLButtonElement>(null);
+  useFocusAfterRemoval(play);
   const { steps } = scene;
   const { stepIndex } = scene.frame(t, overrides);
   const starts = steps.map((step) => step.start);
@@ -29,7 +33,7 @@ export function Transport({ scene, store }: TransportProps) {
         <button type="button" onClick={() => seek(previousStop(starts, t))}>
           Previous step
         </button>
-        <button type="button" className="primary" onClick={toggle}>
+        <button ref={play} type="button" className="primary" onClick={toggle}>
           {playing ? "Pause" : "Play"}
         </button>
         <button type="button" onClick={() => seek(starts[stepIndex + 1] ?? duration)}>

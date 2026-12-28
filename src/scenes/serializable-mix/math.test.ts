@@ -1,6 +1,7 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
 import { type Drawing, edgesOf, wordsOf } from "../../math/drawing";
+import { BASELINE } from "../../math/letters";
 import { real } from "../../test/arbitraries";
 import { type MixParams, model, type Tone } from "./math";
 import { APART, shotOf, shotsAfter } from "./math/film";
@@ -164,6 +165,15 @@ const wordsAt = (picture: Picture, key: string): string | undefined => {
   return found === undefined ? undefined : wordsOf(found);
 };
 
+/** The height of a digit in the large font, for the size 1. */
+const DIGITS = 0.654;
+
+/** The ends of a number along the time. In the tall form, a number has the height of its digits. */
+function inkOf(text: Drawing<Tone>["labels"][number], axis: 0 | 1): Span {
+  const baseline = text.at[1] + BASELINE.picture * text.size;
+  return axis === 0 ? edgesOf(text) : [baseline - DIGITS * text.size, baseline];
+}
+
 /** The price at the end of a groove, as the picture shows it. */
 const lastPrice = (picture: Picture, where: string): string | undefined =>
   [2, 1, 0].map((i) => wordsAt(picture, `${where} number ${i}`)).find((said) => said !== undefined);
@@ -185,16 +195,32 @@ describe("the picture", () => {
     }
   });
 
-  test.prop([params])("keeps each number beside the steps of its groove", (p) => {
-    const { drawing } = model(p);
-    for (const where of PLACES) {
-      const numbers = drawing.labels.filter(({ key }) => key.startsWith(`${where} number`));
-      for (const id of STEP_IDS.filter((step) => STEPS[step].where === where)) {
-        const step = spanOf(drawing, id, 0);
-        for (const number of step === null ? [] : numbers) {
-          expect(overlap(edgesOf(number), step ?? [0, 0]), `${p.shot} ${number.key}`).toBeLessThan(
-            0,
+  it("keeps each number and each question mark beside the steps of its groove", () => {
+    // 40 moments between two shots, in order: a fault can be there for a very short time.
+    for (let i = 0; i <= LAST * 40; i += 1) {
+      const { drawing, tall } = model({ shot: i / 40, swap: 0, first: 0 });
+      for (const [picture, axis] of [
+        [drawing, 0],
+        [tall, 1],
+      ] as const) {
+        for (const where of PLACES) {
+          const texts = picture.labels.filter(({ key }) =>
+            [`${where} number`, `${where} unknown`].some((start) => key.startsWith(start)),
           );
+          const boxes = texts.map((text) => [text.key, inkOf(text, axis)] as const);
+          const unknown = boxes.filter(([key]) => key === `${where} unknown`);
+          const steps = STEP_IDS.filter((id) => STEPS[id].where === where).flatMap((id) => {
+            const span = spanOf(picture, id, axis);
+            return span === null ? [] : [span];
+          });
+          for (const [key, box] of boxes) {
+            for (const other of [
+              ...steps,
+              ...unknown.filter(([name]) => name !== key).map(([, mark]) => mark),
+            ]) {
+              expect(overlap(box, other), `${i / 40} ${key}, axis ${axis}`).toBeLessThan(0);
+            }
+          }
         }
       }
     }

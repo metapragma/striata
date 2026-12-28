@@ -50,8 +50,10 @@ const chosen = ({ swap }: MixModel): string =>
     : swap === "none"
       ? "Look at each pair."
       : "Not that one. Look why.";
-const firstPair = "The first? The 80 is in the way.";
-const lastPair = "The last? The 80 is in the way, too.";
+const firstPair = ({ inTheWay }: MixModel): string =>
+  `The first? The ${inTheWay.good} is in the way.`;
+const lastPair = ({ inTheWay }: MixModel): string =>
+  `The last? The ${inTheWay.good} is in the way, too.`;
 const middle = "The middle: two different prices.";
 const swaps = "They swap. No number changes.";
 const oneByOne = "As if Ada went first, then Ben.";
@@ -65,8 +67,8 @@ const reply = ({ first }: MixModel): string =>
     : first === null
       ? "It cannot. Look why."
       : `${first} cannot be first. Look why.`;
-const web = "Ada first? The 30 is in the way.";
-const shop = "Ben first? The 80 is in the way.";
+const web = ({ inTheWay }: MixModel): string => `Ada first? The ${inTheWay.web} is in the way.`;
+const shop = ({ inTheWay }: MixModel): string => `Ben first? The ${inTheWay.shop} is in the way.`;
 const nobody = "No order fits both. It is stuck.";
 const twoPrices = ({ stuck: { shop, web } }: MixModel): string =>
   `And again two prices: ${shop} and ${web}.`;
@@ -182,7 +184,7 @@ export const scene = defineScene<MixParams, MixModel>({
           rest(0.7, neighbours),
           go(0.6, "which swap", which),
         ].map((beat) => ({ ...beat, controls: [] })),
-        { ...rest(8, which), ask: "swap" as const },
+        { ...rest(12, which), ask: "swap" as const },
         go(0.4, "chosen", chosen),
         rest(1.2, chosen),
         ...tries("first pair", firstPair),
@@ -209,7 +211,7 @@ export const scene = defineScene<MixParams, MixModel>({
             controls: [],
           }),
         ),
-        { ...rest(9, can), ask: "first" as const },
+        { ...rest(12, can), ask: "first" as const },
         go(0.4, "why", reply),
         rest(1.4, reply),
         ...tries("web", web),

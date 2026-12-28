@@ -5,27 +5,41 @@
 import {
   ADA_FIRST,
   BEN_FIRST,
+  BOTH_ADD,
+  endsOf,
   GOOD,
+  HALVES,
   inConflict,
   type Mix,
   type Person,
+  pricesOf,
+  START,
   STEP_IDS,
   STUCK,
   type StepId,
   swapped,
+  type Where,
   WRONG,
 } from "./mix";
 
 export type OfSteps = Readonly<Record<StepId, number>>;
 
+/** The number between the two steps on a price: the first step made it, and the second one needs it. */
+const between = (mix: Mix, where: Where): number => pricesOf(mix, where, HALVES)[1] ?? START;
+export const IN_THE_WAY = {
+  good: between(GOOD, "shop"),
+  shop: between(STUCK, "shop"),
+  web: between(STUCK, "web"),
+} as const;
+
 export const NOTES = {
   step: "A step reads a price and writes it in one go.",
-  ada80: "Before Ada, Ben would find 60, not 80.",
+  benFinds: `Before Ada, Ben would find ${START}, not ${IN_THE_WAY.good}.`,
   conflict: "Two people, one price: a conflict.",
-  same: "Ben still finds 80. Ada still finds 60.",
-  ben30: "Before Ben, Ada would find 60, not 30.",
+  same: `Ben still finds ${IN_THE_WAY.good}. Ada still finds ${START}.`,
+  adaFinds: `Before Ben, Ada would find ${START}, not ${IN_THE_WAY.web}.`,
   orders: "Shop says Ada first. Web says Ben first.",
-  still: "Still stuck, but any order gives 90.",
+  still: `Still stuck, but any order gives ${endsOf(STUCK, BOTH_ADD).shop}.`,
 } as const;
 export type NoteId = keyof typeof NOTES;
 export const NOTE_IDS = Object.keys(NOTES) as readonly NoteId[];
@@ -188,7 +202,7 @@ function film(swap: number): readonly (readonly [string, Shot])[] {
     ["pair 3", pair(GOOD, 2)],
     ["which swap", whole(GOOD, { swaps: 1 })],
     ["chosen", swap === 0 ? whole(GOOD) : pair(GOOD, swap - 1)],
-    ...tries("first pair", GOOD, "benShop", "ada80"),
+    ...tries("first pair", GOOD, "benShop", "benFinds"),
     ...tries("last pair", GOOD, "benWeb", "conflict"),
     ["this swap", pair(GOOD, FREE_SWAP - 1)],
     ["apart", whole(APART, { light: lightOn(same), notes: note("same") })],
@@ -198,8 +212,8 @@ function film(swap: number): readonly (readonly [string, Shot])[] {
     ...comes("stuck", STUCK, { known: 0 }),
     ["can it", whole(STUCK, { known: 0, choices: 1 })],
     ["why", whole(STUCK, { known: 0 })],
-    ...tries("web", STUCK, "adaWeb", "ben30", { known: 0 }),
-    ...tries("shop", STUCK, "benShop", "ada80", { known: 0 }),
+    ...tries("web", STUCK, "adaWeb", "adaFinds", { known: 0 }),
+    ...tries("shop", STUCK, "benShop", "benFinds", { known: 0 }),
     ["nobody", whole(STUCK, { known: 0, notes: note("orders") })],
     ["prices", whole(STUCK)],
 

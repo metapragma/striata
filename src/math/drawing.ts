@@ -167,7 +167,7 @@ export interface Area {
   readonly pressed?: boolean;
   /** False: the Tab key does not stop here. */
   readonly tabStop: boolean;
-  /** The names of parameters with a `direct` control, and their new values. */
+  /** The names of parameters with a `direct` control, or of the answer that the scene asks for, and their new values. */
   readonly set: Readonly<Record<string, number>>;
 }
 
