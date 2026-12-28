@@ -15,6 +15,11 @@ export interface SceneEntry {
 
 export const manifest: readonly SceneEntry[] = [
   {
+    id: "join-look-up",
+    title: "Join: look it up",
+    load: () => import("./join-look-up/scene").then((module) => module.scene),
+  },
+  {
     id: "placeholder-rotation",
     title: "Placeholder: rotate a vector",
     load: () => import("./placeholder-rotation/scene").then((module) => module.scene),

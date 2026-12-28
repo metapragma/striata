@@ -10,6 +10,8 @@ Status: the parts for scenes, and two placeholder scenes that prove that the
 parts work together: one in 3D and one flat. All scenes have one look. See
 "The look" below.
 
+`join-look-up` is a sample of a finished scene. No other part needs it.
+
 ## Commands
 
 Use Node 26 (see `.node-version`) and pnpm. Node 22 (22.12 or later) and
