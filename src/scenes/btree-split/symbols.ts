@@ -10,6 +10,6 @@ export const tones = {
   text: "fg",
   dark: "dark",
   muted: "muted",
-  ground: "bg",
+  page: "region",
   empty: "ghost",
 } as const satisfies Record<Tone, ColorToken>;

@@ -1,191 +1,192 @@
-/** The shots of the scene, in order. The timeline goes from shot to shot. */
-import { CAPTION, LABEL_STYLES, type Place } from "../../../math/drawing";
+/** The shots of the scene, in order, for one form of the picture. The timeline goes from shot to shot. */
+import type { Place } from "../../../math/drawing";
 import { asCards } from "./cards";
-import { type Coming, FINAL, START, STORY } from "./pilots";
+import { after, FINAL, FIRST, LAST, MIDDLE, START, STORY } from "./pilots";
+import type { Form } from "./places";
 import type { Shot, Word } from "./shot";
-import { type Light, type Standing, sizesOf, stand } from "./stand";
-import { floorsOf, type Page, pathTo, ROOM } from "./tree";
+import { holeAt, type Light, layoutOf, type Standing, stand } from "./stand";
+import { countOn, floorsOf, isTooFull, type Page, pagesOfRows, ROOM, signsOf } from "./tree";
+
+type Words = Readonly<Record<string, Word>>;
+/** The shots by their names, in order. */
+export type Film = ReadonlyMap<string, Shot>;
+
+/** The number of pages to read for each row, from the top page to the page of the row. */
+const pagesToRead = (tree: Page): number => floorsOf(tree).length + 1;
+export const READ = pagesToRead(FINAL);
+
+/** The last sign that is not larger than the id, and the first one that is larger. */
+function signsBeside(tree: Page, id: number): readonly number[] {
+  const signs = signsOf(tree);
+  const right = signs.filter((sign) => sign <= id).length;
+  return signs.slice(Math.max(right - 1, 0), right + 1);
+}
+
+/** The rows of the page that has this row. */
+const rowsWith = (tree: Page, id: number): readonly number[] =>
+  pagesOfRows(tree).find(({ rows }) => rows.includes(id))?.rows ?? [];
 
 const ALL: Light = { rows: () => true, signs: () => true };
 
-const note = (text: string): Readonly<Record<string, Word>> => ({
-  [`note ${text}`]: {
-    at: [CAPTION[0], 44],
-    text,
-    tone: "text",
-    style: "note",
-    size: LABEL_STYLES.note.size,
-    anchor: "start",
-    strength: 1,
-  },
+/** Only these signs are bright, and no row. */
+const signsOnly = (signs: (sign: number) => boolean): Light => ({ rows: () => false, signs });
+
+/** The light while this row comes: the signs that it goes between are bright. The row brings its own light. */
+const lightOn = (tree: Page, id: number): Light =>
+  signsOnly((sign) => signsBeside(tree, id).includes(sign));
+
+/** These rows are bright, and the sign that is new. */
+const lightIn = (rows: readonly number[], own?: number): Light => ({
+  rows: (id) => rows.includes(id),
+  signs: (sign) => sign === own,
 });
 
-/** The page of rows with this id is bright, and nothing else. */
-const pageOf = (tree: Page, ids: readonly number[], signs: readonly number[] = []): Light => {
-  const rows = new Set(ids.flatMap((id) => pageRows(tree, id)));
-  return { rows: (id) => rows.has(id), signs: (sign) => signs.includes(sign) };
-};
+const word = (at: Place, text: string, size: number, more: Partial<Word> = {}): Word => ({
+  at,
+  text,
+  tone: "text",
+  style: "note",
+  size,
+  anchor: "start",
+  strength: 1,
+  ...more,
+});
 
-function pageRows(tree: Page, id: number): readonly number[] {
-  const page = pathTo(tree, id).at(-1);
-  return page?.kind === "rows" ? page.rows : [];
+/** A short text below the picture. */
+function noteOf({ note }: Form, ...sentences: readonly string[]): Words {
+  const lines = note.line === null ? [sentences.join(" ")] : sentences;
+  return Object.fromEntries(
+    lines.map((text, i) => [
+      `note ${text}`,
+      word([note.at[0], note.at[1] + i * (note.line ?? 0)], text, note.size),
+    ]),
+  );
 }
 
-/** The two halves of the first page of signs say what the sign means. */
-function halves(tree: Page, sign: number): Readonly<Record<string, Word>> {
-  const { size, left } = sizesOf(tree);
-  const y = size.top - 3.2 - size.signs / 2 + 1.15;
-  const word = (at: Place, text: string): Word => ({
-    at,
-    text,
-    tone: "text",
-    style: "note",
-    size: LABEL_STYLES.note.size,
-    anchor: "middle",
-    strength: 1,
-  });
+/** The two sides of the first sign say what the sign means. */
+function halvesOf(form: Form, tree: Page, sign: number): Words {
+  const { size, left, floor, signWidth, holeWidth } = layoutOf(form, tree);
+  const middle = left(1) - size.gap / 2;
+  const half = (from: number, to: number, text: string): Word =>
+    word([(from + to) / 2, floor(0) + 0.32 * form.halves], text, form.halves, { anchor: "middle" });
   return {
-    less: word([left(0) + size.width / 2 - 2, y], `less than ${sign}`),
-    more: word([left(1) + size.width / 2 - 9, y], `${sign} or more`),
+    less: half(left(0), middle - signWidth / 2, `less than ${sign}`),
+    more: half(
+      middle + signWidth / 2,
+      holeAt(left(1) + size.width, holeWidth, 1),
+      `${sign} or more`,
+    ),
   };
 }
 
-const shots: Shot[] = [];
-const names = new Map<string, number>();
-function add(name: string, shot: Shot, ...words: Readonly<Record<string, Word>>[]): void {
-  names.set(name, shots.length);
-  shots.push({ ...shot, words: Object.assign({}, ...words) });
-}
-
-let tree = START;
-const momentsOf = (id: Coming) => STORY.get(id) ?? [];
-
-/** The page is cut, but the sign over the cut is not there yet. */
-function withoutSign(standing: Standing, sign: number): Shot {
-  const { signs, posts, ...shot } = stand({ ...standing, over: sign });
-  const others = <Item>(parts: Readonly<Record<string, Item>>) =>
-    Object.fromEntries(Object.entries(parts).filter(([key]) => key !== `${sign}`));
-  return { ...shot, signs: others(signs), posts: others(posts), order: "aside" };
-}
-
-/** One row comes. */
-function comes(id: Coming): void {
-  const [placed, ...cuts] = momentsOf(id);
-  if (placed === undefined) {
-    return;
-  }
-  const page = pageOf(tree, [id]);
-  add(`${id} comes`, stand({ tree, light: page, coming: id }));
-  const full: Standing = { tree: placed.tree, light: pageOf(placed.tree, [id]) };
-  add(`${id} is in`, { ...stand(full), order: "room" });
-  for (const { tree: after, number } of cuts) {
-    const light = pageOf(after, [id, number], [number]);
-    add(`${id} cuts`, withoutSign({ tree: after, light, cutFrom: full }, number));
-    add(`${id} is done`, stand({ tree: after, light, fresh: number }));
-  }
-  tree = momentsOf(id).at(-1)?.tree ?? tree;
-}
-
-// ---------- one page, and the first cut
-add("page", stand({ tree, light: ALL }));
-add("50 comes", stand({ tree, light: ALL, coming: 50 }));
-{
-  const [placed, cut] = momentsOf(50);
-  if (placed !== undefined && cut !== undefined) {
-    const full: Standing = { tree: placed.tree, light: ALL };
-    add("50 is too many", { ...stand(full), order: "room" });
-    const apart = withoutSign({ tree: cut.tree, light: ALL, cutFrom: full }, cut.number);
-    add("first cut", { ...apart, pages: {}, holes: {} });
-    add("place for signs", withoutSign({ tree: cut.tree, light: ALL }, cut.number));
-    const sign = stand({ tree: cut.tree, light: ALL, fresh: cut.number });
-    const words = [
-      halves(cut.tree, cut.number),
-      note("Row 40 stays. The sign only repeats its number."),
-    ];
-    add("first sign", sign, ...words);
-    tree = cut.tree;
-  }
-}
-
-// ---------- more rows
-for (const id of [60, 70, 35, 80, 25, 5, 45, 15] as const) {
-  comes(id);
-}
-add(
-  "signs are full",
-  stand({ tree, light: { rows: () => false, signs: () => true } }),
-  note(`The signs are on a page, too. It has room for ${ROOM}.`),
-);
-
-// ---------- the page of signs is too full
-{
-  const [placed, cut, cutSigns] = momentsOf(55);
-  if (placed !== undefined && cut !== undefined && cutSigns !== undefined) {
-    const near = note("55 is between 40 and 70.");
-    add("55 comes", stand({ tree, light: pageOf(tree, [55], [40, 70]), coming: 55 }), near);
-    const full: Standing = { tree: placed.tree, light: pageOf(placed.tree, [55]) };
-    add("55 is in", { ...stand(full), order: "room" }, near);
-    const near5 = pageOf(cut.tree, [50, 55], [cut.number]);
-    add("55 cuts", withoutSign({ tree: cut.tree, light: near5, cutFrom: full }, cut.number));
-    const five: Standing = { tree: cut.tree, light: near5, over: cut.number };
-    add("fifth sign", stand({ ...five, fresh: cut.number }));
-    const signs: Light = { rows: () => false, signs: () => true };
-    add("question", stand({ ...five, light: signs }));
-    const only: Light = { rows: () => false, signs: (sign) => sign === cutSigns.number };
-    add("middle sign", stand({ ...five, light: only }));
-    const up = stand({ tree: cutSigns.tree, light: only, cutFrom: { ...five, light: only } });
-    add("cut signs", up, note("The sign moves, and no copy stays. Only a row must stay."));
-    add(
-      "higher",
-      up,
-      note(
-        `To find a row, you now read ${floorsOf(tree).length + 2} pages, not ${floorsOf(tree).length + 1}. It is the same for each row.`,
-      ),
-    );
-    tree = cutSigns.tree;
-  }
-}
-
-// ---------- the tree of the book
-const floors = floorsOf(FINAL).length + 1;
-const answer = (strength: number): Readonly<Record<string, Word>> => ({
-  answer: {
-    at: [CAPTION[0], 43.78],
-    text: `${floors}`,
-    tone: "answer",
-    style: "giant",
-    size: LABEL_STYLES.giant.size,
-    anchor: "start",
-    strength,
-  },
-  "answer word": {
-    at: [-56, 43.78],
-    text: "pages",
-    tone: "text",
-    style: "title",
-    size: LABEL_STYLES.title.size,
-    anchor: "start",
-    strength,
-  },
-});
-add("book", asCards(FINAL, null));
-add("way", asCards(FINAL, 55), answer(1));
-
-export const SHOTS: readonly Shot[] = shots;
-
-/** The number of a shot, for the timeline. */
-export function shotOf(name: string): number {
-  const found = names.get(name);
-  if (found === undefined) {
-    throw new Error(`The scene has no shot "${name}".`);
-  }
-  return found;
-}
-
-/** The shot in which the person looks for a row. */
-export const lookFor = (id: number): Shot => ({
-  ...asCards(FINAL, id),
-  words: { ...answer(1) },
+/** The answer of the scene: how many pages the computer reads to find a row. */
+const answerOf = ({ answer }: Form): Words => ({
+  answer: word(answer.at, `${READ}`, answer.size, { tone: "answer", style: "giant" }),
+  "answer word": word([answer.word, answer.at[1]], "pages", answer.wordSize, { style: "title" }),
 });
 
-export const READ = floors;
+/** The words of the shots by their names. The other shots have no words. */
+function wordsOf(form: Form): Readonly<Record<string, Words>> {
+  const [first = 0] = signsOf(after(FIRST));
+  const way = noteOf(
+    form,
+    `${LAST.id} is between ${signsBeside(LAST.before, LAST.id).join(" and ")}.`,
+  );
+  const [, second = LAST] = STORY;
+  const right = noteOf(form, `${second.id} is more than ${first}, so it goes right.`);
+  /** The first row that goes between two others. */
+  const amid = STORY.find(
+    ({ id, moments }) => rowsWith(moments[0]?.tree ?? START, id).at(-1) !== id,
+  );
+  const order = noteOf(form, "The rows stay in the order of their numbers.");
+  return {
+    [`${second.id} comes`]: right,
+    [`${second.id} is in`]: right,
+    ...Object.fromEntries(["comes", "is in", "cuts"].map((what) => [`${amid?.id} ${what}`, order])),
+    [`${FIRST.id} is done`]: {
+      ...halvesOf(form, after(FIRST), first),
+      ...noteOf(form, `Row ${first} stays below.`, "The sign only repeats its number."),
+    },
+    "signs have a page": noteOf(form, `It has room for ${ROOM} signs.`),
+    "signs are full": noteOf(form, `It has ${ROOM} signs and no free place.`),
+    [`${LAST.id} comes`]: way,
+    [`${LAST.id} is in`]: way,
+    question: noteOf(form, "Each half must get the same number of signs."),
+    "cut signs": noteOf(form, `Row ${MIDDLE} is still in its page.`, "So no data is lost."),
+    higher: noteOf(
+      form,
+      `To find a row, you now read ${READ} pages, not ${pagesToRead(LAST.before)}.`,
+      "It is the same for each row.",
+    ),
+    way: answerOf(form),
+    look: answerOf(form),
+  };
+}
+
+export function filmOf(form: Form): Film {
+  const words = wordsOf(form);
+  const film = new Map<string, Shot>();
+  const add = (name: string, shot: Shot, more: Partial<Shot> = {}): void => {
+    film.set(name, { ...shot, ...more, words: words[name] ?? {} });
+  };
+  const show = (name: string, standing: Standing, more?: Partial<Shot>): void =>
+    add(name, stand(form, standing), more);
+
+  show("page", { tree: START, light: ALL });
+  for (const arrival of STORY) {
+    const { id, before, moments } = arrival;
+    // At first there is only one page, so all of it is bright.
+    const isFirst = arrival === FIRST;
+    const light = isFirst ? ALL : lightOn(before, id);
+    show(`${id} comes`, { tree: before, light, coming: id });
+    let last: Standing = { tree: before, light };
+    /** The rows that the cut is about. */
+    let rows: readonly number[] = [];
+    for (const { change, number, tree } of moments) {
+      if (change === "row") {
+        rows = rowsWith(tree, id);
+        // A page that is too full is bright. In a page that has room, only the new row is.
+        const { signs } = light;
+        last = { tree, light: { ...lightIn(rows.length > ROOM ? rows : [id]), signs } };
+        show(`${id} is in`, last, { order: "room" });
+      } else if (change === "cut rows") {
+        const apart: Standing = { tree, light: lightIn(rows, number), missing: number };
+        // The first sign needs the first page of signs. That page comes after the cut.
+        const noPage = isFirst ? { pages: {}, holes: {} } : {};
+        show(`${id} cuts`, { ...apart, cutFrom: last }, { ...noPage, order: "aside" });
+        if (isFirst) {
+          show("place for signs", apart);
+        }
+        // The new sign stands over its page if the page has no place for it.
+        const noPlace = (floorsOf(tree)[0] ?? []).some(isTooFull);
+        last = { tree, light: apart.light, ...(noPlace ? { over: number } : {}) };
+        show(`${id} is done`, { ...last, fresh: number });
+      } else {
+        // For the question, all signs have the same height and the same light. So none looks like the answer.
+        const full = { tree: last.tree };
+        show("question", { ...full, light: signsOnly(() => true) });
+        const only = { light: signsOnly((sign) => sign === number) };
+        show("middle sign", { ...full, ...only });
+        show("cut signs", { tree, ...only, cutFrom: { ...full, ...only } }, { order: "aside" });
+        show("higher", { tree, ...only });
+      }
+    }
+    if (isFirst) {
+      show("signs have a page", { tree: after(arrival), light: signsOnly(() => true) });
+    }
+    // This is one page with four signs. At the end, two pages have four signs together.
+    if ((floorsOf(after(arrival))[0] ?? []).some((page) => countOn(page) === ROOM)) {
+      show("signs are full", { tree: after(arrival), light: signsOnly(() => true) });
+    }
+  }
+  add("book", asCards(form, FINAL, null));
+  add("way", asCards(form, FINAL, LAST.id));
+  add("look", asCards(form, FINAL, null));
+  return film;
+}
+
+/** The shot in which the person looks for a row. Its way is bright. */
+export const lookFor = (form: Form, id: number): Shot => ({
+  ...asCards(form, FINAL, id),
+  words: answerOf(form),
+});

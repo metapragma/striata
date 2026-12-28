@@ -9,14 +9,21 @@ import {
   type Place,
   type Surface,
   typeset,
+  visible,
 } from "../../../math/drawing";
 import { mix, smooth } from "../../../math/motion";
 import { roundedBox } from "../../../math/outline";
-import { NAMES } from "./pilots";
-import type { Shot, Tile, Wire } from "./shot";
+import { type Column, cells } from "../../../math/table";
+import { PILOTS, pilotWith } from "./pilots";
+import type { RowWords } from "./places";
+import type { Row, Shot, Tile, Wire } from "./shot";
+import { ON_SIGN } from "./stand";
 import type { Tone } from "./tones";
 
 type Text = Label<Tone>;
+
+/** From the middle of a number to its baseline, for the size 1. */
+const LOWER = 0.327;
 
 const outline = ({ start, width, height, radii }: Tile) =>
   roundedBox([start[0] + width / 2, start[1]], [width, height], radii);
@@ -29,32 +36,30 @@ const surface = (key: string, own: Tile, tone: Tone): Surface<Tone> => ({
   strength: own.strength,
 });
 
-/** The number and the name in a row. Their sizes come from the height of the row. */
-function rowWords(id: string, own: Tile): readonly Text[] {
-  const { start, height, tab, light, strength } = own;
-  const tone = inkOn(light);
-  const number = 0.75 * height;
-  const y = start[1] + 0.327 * number;
+/** The number and the name of the pilot. */
+function columnsOf({ number, name, end, tab }: RowWords): readonly Column<"id" | "name">[] {
+  const same = { down: LOWER * number, headUp: 0 };
   return [
-    typeset<Tone>(`row ${id}`, [start[0] + 1.12 * height, y], id, tone, "count", {
-      anchor: "end",
-      size: number,
-      strength,
-    }),
-    typeset<Tone>(`name ${id}`, [start[0] + tab, y], NAMES[Number(id)] ?? "", tone, "value", {
-      anchor: "start",
-      size: 0.52 * height,
-      strength,
-    }),
+    { ...same, name: "id", x: end, anchor: "end", style: "count", size: number },
+    { ...same, name: "name", x: tab, anchor: "start", style: "value", size: name },
   ];
 }
 
-function signWord(sign: string, own: Tile): Text {
-  const { start, width, height, light, strength } = own;
-  const size = 0.79 * height;
-  const at: Place = [start[0] + width / 2, start[1] + 0.327 * size];
+const rowWords = (id: string, { start, words, light, strength }: Row): readonly Text[] =>
+  cells(`row ${id}`, columnsOf(words), pilotWith(Number(id)), start, light).map((text) => ({
+    ...text,
+    strength: text.strength * strength,
+  }));
+
+function signWord(sign: string, { start, width, height, light, strength }: Tile): Text {
+  const size = ON_SIGN * height;
+  const at: Place = [start[0] + width / 2, start[1] + LOWER * size];
   return typeset<Tone>(`sign ${sign}`, at, sign, inkOn(light), "count", { size, strength });
 }
+
+/** A page of signs is only the ground of its signs, so it is weak. */
+const QUIET = 0.45;
+const quiet = (own: Surface<Tone>): Surface<Tone> => ({ ...own, strength: QUIET * own.strength });
 
 const paint = (from: Tone, to: Tone, k: number): Paint<Tone> => ({ from, to, k });
 
@@ -86,63 +91,74 @@ function link(key: string, { start, end, light, strength }: Wire): Line<Tone> {
 const list = <Item>(parts: Readonly<Record<string, Item>>): [string, Item][] =>
   Object.entries(parts);
 
+/** A click on a row looks for its pilot. A second click ends this. */
+function areaOf(id: number, own: Tile, pick: number): Area {
+  const index = PILOTS.findIndex((pilot) => pilot.id === id) + 1;
+  return {
+    key: `look for ${id}`,
+    corners: outline(own),
+    label: `Look for pilot ${id}, ${pilotWith(id).name}`,
+    pressed: index === pick,
+    tabStop: true,
+    set: { pick: index === pick ? 0 : index },
+  };
+}
+
+/** `pick`: the place in `PILOTS` of the pilot that the person looks for, from 1. 0: none. */
 export function draw(shot: Shot, pick: number): Drawing<Tone> {
   const rows = list(shot.rows);
   const signs = list(shot.signs);
   const still = <Item extends Tile>([, item]: [string, Item]) => item.loose === 0;
   const moves = <Item extends Tile>([, item]: [string, Item]) => item.loose > 0;
-  const rowOf = ([id, own]: [string, Tile]) => surface(`row ${id}`, own, "row");
-  const signOf = ([sign, own]: [string, Tile]) => surface(`sign ${sign}`, own, "sign");
+  const surfaces = (
+    kind: string,
+    tiles: readonly (readonly [string, Tile])[],
+    tone: Tone,
+  ): readonly Surface<Tone>[] =>
+    visible(tiles.map(([key, own]) => surface(`${kind} ${key}`, own, tone)));
   const links = list(shot.links);
   return {
     boxes: [],
     surfaces: [
-      ...list(shot.places).map(([key, own]) => surface(`place ${key}`, own, "empty")),
-      ...list(shot.pages).map(([key, own]) => surface(`page ${key}`, own, "empty")),
-      ...list(shot.holes).map(([key, own]) => surface(`hole ${key}`, own, "ground")),
-      ...rows.filter(still).map(rowOf),
-      ...signs.filter(still).map(signOf),
-    ].filter(({ strength }) => strength > 0),
-    lines: [
+      ...surfaces("place", list(shot.places), "empty"),
+      ...surfaces("page", list(shot.pages), "page").map(quiet),
+      ...surfaces("hole", list(shot.holes), "empty"),
+      ...surfaces("row", rows.filter(still), "row"),
+      ...surfaces("sign", signs.filter(still), "sign"),
+    ],
+    lines: visible([
       ...list(shot.posts).map(([key, wire]) => post(key, wire)),
+      // The bright way lies on the other lines.
       ...links.map(([key, wire]) => link(key, wire)).sort((a, b) => a.width - b.width),
-    ].filter(({ strength }) => strength > 0),
-    dots: links
-      .filter(([, { strength }]) => strength > 0)
-      .map(([key, { start, light, strength }]) => ({
+    ]),
+    dots: visible(
+      links.map(([key, { start, light, strength }]) => ({
         key: `dot ${key}`,
         at: start,
         radius: mix(0.45, 0.7, light),
         tone: paint("muted", "text", light),
         strength,
       })),
-    labels: [
+    ),
+    labels: visible([
       ...signs.filter(still).map(([sign, own]) => signWord(sign, own)),
       ...rows.filter(still).flatMap(([id, own]) => rowWords(id, own)),
       ...list(shot.words).map(([key, { at, text, tone, style, size, anchor, strength }]) =>
         typeset<Tone>(key, at, text, tone, style, { size, anchor, strength }),
       ),
-    ].filter(({ strength }) => strength > 0),
-    areas: rows.map(
-      ([id, own]): Area => ({
-        key: `look for ${id}`,
-        corners: outline(own),
-        label: `Look for pilot ${id}, ${NAMES[Number(id)]}`,
-        pressed: Number(id) === pick,
-        tabStop: true,
-        set: { pick: Number(id) === pick ? 0 : Number(id) },
-      }),
-    ),
+    ]),
+    areas: rows.map(([id, own]) => areaOf(Number(id), own, pick)),
     moving: {
       plates: [],
-      surfaces: [...rows.filter(moves).map(rowOf), ...signs.filter(moves).map(signOf)].filter(
-        ({ strength }) => strength > 0,
-      ),
+      surfaces: [
+        ...surfaces("row", rows.filter(moves), "row"),
+        ...surfaces("sign", signs.filter(moves), "sign"),
+      ],
       lines: [],
-      labels: [
+      labels: visible([
         ...rows.filter(moves).flatMap(([id, own]) => rowWords(id, own)),
         ...signs.filter(moves).map(([sign, own]) => signWord(sign, own)),
-      ].filter(({ strength }) => strength > 0),
+      ]),
     },
   };
 }

@@ -3,7 +3,7 @@
  * four rows, or for four signs. This is the rule of the book for five pointers
  * in a node.
  *
- * Between two moments, a page can have one row or one sign too many.
+ * While a row goes in, a page can have one row or one sign too many.
  */
 
 /** How many rows, or how many signs, a page has room for. */
@@ -51,6 +51,10 @@ export function floorsOf(page: Page): readonly (readonly SignPage[])[] {
   ];
 }
 
+/** The signs on the lowest floor of signs. */
+export const signsOf = (page: Page): readonly number[] =>
+  (floorsOf(page)[0] ?? []).flatMap(({ signs }) => signs);
+
 /** The index of the page below that has the id. At a sign, go right if the id is the sign or more. */
 function wayDown({ signs }: SignPage, id: number): number {
   return signs.filter((sign) => sign <= id).length;
@@ -65,8 +69,10 @@ export function pathTo(page: Page, id: number): readonly Page[] {
   return next === undefined ? [page] : [page, ...pathTo(next, id)];
 }
 
-const isTooFull = (page: Page): boolean =>
-  (page.kind === "rows" ? page.rows : page.signs).length > ROOM;
+/** How many rows, or how many signs, are on a page. */
+export const countOn = (page: Page): number =>
+  (page.kind === "rows" ? page.rows : page.signs).length;
+export const isTooFull = (page: Page): boolean => countOn(page) > ROOM;
 
 function putRow(page: Page, id: number): Page {
   if (page.kind === "rows") {
@@ -84,11 +90,12 @@ interface Cut {
 }
 
 /**
- * Cuts a page that is too full. The larger half stays in the old page.
+ * Cuts a page that is too full. The left half stays in the old page.
  *
- * - Rows: the sign has the number of the first row on the right. The row stays,
- *   because it is data.
- * - Signs: the middle sign goes up and stays in none of the two pages.
+ * - Rows: the left half has one row more. The sign has the number of the first row
+ *   on the right. The row stays, because it is data.
+ * - Signs: the middle sign goes up and stays in none of the two pages. So both
+ *   halves have the same number of signs.
  */
 function cut(page: Page): Cut {
   if (page.kind === "rows") {
@@ -110,7 +117,8 @@ function cut(page: Page): Cut {
     sign,
     right: {
       kind: "signs",
-      key: `signs from ${sign}`,
+      // One sign can go up from more than one floor, so the name has the floor, too.
+      key: `floor ${floorsOf(page).length} from ${sign}`,
       signs: page.signs.slice(middle),
       pages: page.pages.slice(middle),
     },
