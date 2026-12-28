@@ -1527,6 +1527,13 @@ describe("refused definitions", () => {
     expectRefused(refusedWith({ kind: "choice", label: "x", options: ["only"] }));
   });
 
+  it("accepts one option for each answer, and refuses another count", () => {
+    const answer = { kind: "answer", label: "x", min: 1, max: 3 } as const;
+    expect(refusedWith({ ...answer, options: ["a", "b", "c"] })).not.toThrow();
+    expectRefused(refusedWith({ ...answer, options: ["a", "b"] }), "one option for each answer");
+    expectRefused(refusedWith({ ...answer, options: [] }), "one option for each answer");
+  });
+
   it("refuses an answer control without min < max", () => {
     expectRefused(refusedWith({ kind: "answer", label: "x", min: 30, max: 0 }));
     expectRefused(refusedWith({ kind: "answer", label: "x", min: 4, max: 4 }));

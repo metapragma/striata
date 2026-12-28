@@ -160,8 +160,11 @@ export interface Area {
   readonly corners: readonly Place[];
   /** What a click does, in words. A screen reader reads it. */
   readonly label: string;
-  /** True: the picture shows the choice of this area now. A second click gives control back to the steps. */
-  readonly pressed: boolean;
+  /**
+   * True: the picture shows the choice of this area now. A second click gives control back to the
+   * steps. An area that answers a question has no such value: it is not a switch.
+   */
+  readonly pressed?: boolean;
   /** False: the Tab key does not stop here. */
   readonly tabStop: boolean;
   /** The names of parameters with a `direct` control, and their new values. */

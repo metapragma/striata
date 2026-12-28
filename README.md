@@ -60,13 +60,13 @@ steps, not the beats.
 
 A control is one of five kinds:
 
-| Kind     | What the person does                               | Value                      |
-| -------- | -------------------------------------------------- | -------------------------- |
-| `slider` | Moves a slider.                                    | A number in a range.       |
-| `toggle` | Sets a switch.                                     | 0 or 1.                    |
-| `choice` | Selects one of some options.                       | The index of the option.   |
-| `answer` | Types a whole number, as the answer to a question. | A whole number in a range. |
-| `direct` | Clicks or drags in the picture itself.             | A number in a range.       |
+| Kind     | What the person does                   | Value                      |
+| -------- | -------------------------------------- | -------------------------- |
+| `slider` | Moves a slider.                        | A number in a range.       |
+| `toggle` | Sets a switch.                         | 0 or 1.                    |
+| `choice` | Selects one of some options.           | The index of the option.   |
+| `answer` | Gives the answer to a question.        | A whole number in a range. |
+| `direct` | Clicks or drags in the picture itself. | A number in a range.       |
 
 A step or a beat lists the controls that it offers. A value from the person
 counts only where its control is offered. When the time moves to a moment that
@@ -77,9 +77,13 @@ of one click stay together. A second click on an area with `pressed: true` gives
 control back to the steps.
 
 A beat with `ask` is a **question**: the scene shows the question and waits for
-the time of the beat. The person types an answer or selects "Show me", and the
+the time of the beat. The person gives an answer or selects "Show me", and the
 scene goes on. An answer is not control of the picture: it stays when the
 person gives control back.
+
+The person types the number. If the control has `options`, a word for each
+number, then the person presses a button instead. A click area of the picture can
+set the asked parameter too: this click is the answer, and the scene goes on.
 
 A parameter with `snap: true` is a whole number with a discrete meaning, such as
 an index or a switch. It does not move smoothly. It has its new value for the

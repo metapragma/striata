@@ -328,6 +328,8 @@ test("in each scene, a click area changes something when the person presses it",
         // The first and the last area of the moment. A test of the model can check all of them.
         const last = (await areas(page).count()) - 1;
         for (const index of last < 0 ? [] : new Set([0, last])) {
+          await seek(page, t);
+          const asks = await page.getByTestId("ask").isVisible();
           const target = areas(page).nth(index);
           const label = (await target.getAttribute("aria-label")) ?? "";
           const before = await stamp(page);
@@ -336,6 +338,10 @@ test("in each scene, a click area changes something when the person presses it",
           pressed += 1;
           if (label === "" || (await stamp(page)) === before) {
             dead.push(`${scene.id}, ${t} s: "${label}"`);
+          }
+          // This press was the answer to a question, and the scene plays on.
+          if (asks && !(await page.getByTestId("ask").isVisible())) {
+            continue;
           }
           // The same press again takes the mark away, and the steps have the control again.
           await expect(target).toBeFocused();
@@ -366,10 +372,13 @@ test("each question of each scene waits for an answer, and the scene goes on aft
       await openScene(page, scene.id, 0);
       const ask = page.getByTestId("ask");
       const field = ask.getByRole("spinbutton");
+      // The question can have a button for each answer.
+      const options = ask.locator("button[aria-pressed]");
       const seen = new Set<string>();
       for (const t of await momentsOf(page, 1)) {
         await seek(page, t);
-        const question = (await ask.isVisible()) ? await ask.locator("label").innerText() : "";
+        const words = ask.locator("label, legend");
+        const question = (await ask.isVisible()) ? await words.innerText() : "";
         if (question === "" || seen.has(question)) {
           continue;
         }
@@ -378,7 +387,12 @@ test("each question of each scene waits for an answer, and the scene goes on aft
         for (const answers of [true, false]) {
           await seek(page, t);
           const before = await stamp(page);
-          if (answers) {
+          const state = page.getByTestId("control-state");
+          const canControl = (await state.count()) > 0;
+          if (answers && (await options.count()) > 0) {
+            await expect(ask.locator("button[aria-pressed=true]")).toHaveCount(0);
+            await options.last().click();
+          } else if (answers) {
             await expect(field).toHaveValue("");
             await field.fill((await field.getAttribute("max")) ?? "");
             await ask.getByRole("button", { name: "Check", exact: true }).click();
@@ -393,9 +407,11 @@ test("each question of each scene waits for an answer, and the scene goes on aft
           await settle(page);
           expect(await stamp(page)).not.toBe(before);
           // An answer is not control of the picture.
-          await expect(page.getByTestId("control-state")).toHaveText(
-            "The steps control the picture.",
-          );
+          if (canControl) {
+            await expect(state).toHaveText("The steps control the picture.");
+          } else {
+            await expect(state).toHaveCount(0);
+          }
         }
       }
     });
@@ -422,6 +438,10 @@ test("in each scene, the controls keep their place when the words change", async
           await seek(page, t);
           await page.evaluate(() => window.scrollTo(0, 0));
           for (const name of ["Parameters", "Playback"] as const) {
+            // A scene that only asks questions has no controls between them.
+            if (name === "Parameters" && (await parts[name].count()) === 0) {
+              continue;
+            }
             // On a tablet, the words have no room of their own. On a phone, a question moves the controls on purpose.
             const free =
               name === "Parameters" &&

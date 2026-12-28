@@ -20,6 +20,11 @@ export const manifest: readonly SceneEntry[] = [
     load: () => import("./join-look-up/scene").then((module) => module.scene),
   },
   {
+    id: "serializable-mix",
+    title: "Serializability: slide it apart",
+    load: () => import("./serializable-mix/scene").then((module) => module.scene),
+  },
+  {
     id: "placeholder-rotation",
     title: "Placeholder: rotate a vector",
     load: () => import("./placeholder-rotation/scene").then((module) => module.scene),

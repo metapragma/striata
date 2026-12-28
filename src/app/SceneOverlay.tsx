@@ -33,9 +33,15 @@ export function SceneOverlay({ scene, store }: SceneOverlayProps) {
     };
     return {
       set(values) {
-        const offered = offeredNow();
-        const directed = scene.frame(store.getState().t, NONE).params;
+        const { t: now, overrides: own, goOn } = store.getState();
+        const { controls: offered, question } = scene.frame(now, own);
+        const directed = scene.frame(now, NONE).params;
         const allowed = Object.entries(values).filter(([key]) => offered.includes(key));
+        // The scene asks for one of these values, so the click is the answer.
+        if (allowed.some(([key]) => key === question?.key)) {
+          goOn(question?.resumeAt ?? now, Object.fromEntries(allowed));
+          return;
+        }
         // The values of one click belong together. If the steps give all of them too, they are no control of the person.
         if (allowed.some(([key, value]) => directed[key] !== value)) {
           store.getState().takeControls(Object.fromEntries(allowed));
