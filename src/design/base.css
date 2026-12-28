@@ -289,14 +289,6 @@ input[type="range"]::-moz-range-thumb {
     inset 0 0 0 0.9cqh var(--dark);
 }
 
-/* The words in place of a canvas that the browser cannot draw. They lie on the parts that the picture still has. */
-.stage-message {
-  position: absolute;
-  inset: auto var(--space-3) var(--space-3);
-  z-index: 1;
-  display: grid;
-}
-
 /* The layer for labels: page text at points of the scene. It lies on the picture and takes no input. */
 .stage-labels {
   position: absolute;
@@ -391,8 +383,11 @@ input[type="range"]::-moz-range-thumb {
   gap: var(--space-2);
 }
 
+/* The time has a fixed room, so nothing moves when it gets one more digit. */
 .transport-status {
+  min-width: 6rem;
   margin-left: auto;
+  text-align: right;
   color: var(--muted);
   font-size: var(--text-s);
   font-variant-numeric: tabular-nums;
@@ -621,6 +616,15 @@ input[type="range"]::-moz-range-thumb {
   .player[data-caption="picture"] > .player-words {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: var(--space-4);
+    justify-self: center;
+  }
+
+  /* In a low window the picture is small. The playback part and the words then need more width than the picture. */
+  .player[data-caption="picture"] > :is(.player-picture, .player-words) {
+    width: max(var(--picture-width), min(100%, 48rem));
+  }
+
+  .player[data-caption="picture"] > .player-picture > .stage {
     width: var(--picture-width);
     justify-self: center;
   }
@@ -704,11 +708,14 @@ input[type="range"]::-moz-range-thumb {
   /* The Tab key can go to a part that is behind the picture or behind the playback part. Then the page scrolls. */
   html:has(.player) {
     scroll-padding-block: min(56.25vw, max(11.25rem, 100dvh - 26rem)) 8rem;
+    /* New controls below the words must not move the page while the scene plays. */
+    overflow-anchor: none;
   }
 
   .player {
     display: flex;
     flex-direction: column;
+    min-height: 100dvh;
   }
 
   .player-picture {
@@ -722,14 +729,43 @@ input[type="range"]::-moz-range-thumb {
     position: sticky;
     top: 0;
     z-index: 1;
+    /* The ground of the picture goes over the full width, so no words show beside it when they scroll. */
+    box-shadow: 0 0 0 100vmax var(--bg);
+    clip-path: inset(0 -100vmax);
   }
 
+  /*
+   * The playback part has one place at the bottom of the window, also when the words
+   * are short. The buttons are on one line, and the slider and the time on the next
+   * one. So the time does not need room beside the list of steps.
+   */
   .player-picture > .transport {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     order: 1;
     position: sticky;
     bottom: 0;
     z-index: 1;
+    margin-top: auto;
     background: var(--bg);
+  }
+
+  .transport-buttons {
+    display: contents;
+  }
+
+  .transport .scrubber {
+    flex: 1 1 calc(100% - 7rem);
+  }
+
+  .transport-status {
+    order: 1;
+  }
+
+  /* The playback part is always in the window, so the page does not scroll when the Tab key goes to it. */
+  .transport :is(button, input) {
+    scroll-margin-block: 8rem -8rem;
   }
 }
 
@@ -740,7 +776,7 @@ input[type="range"]::-moz-range-thumb {
  */
 @media (max-width: 39.99rem) {
   html:has(.stage[data-form="tall"]) {
-    scroll-padding-block: min(125vw, max(15rem, 100dvh - 13.5rem)) 6rem;
+    scroll-padding-block: min(125vw, max(15rem, 100dvh - 13.5rem)) 8.5rem;
   }
 
   .player {
@@ -750,8 +786,13 @@ input[type="range"]::-moz-range-thumb {
     --other-height: 13.5rem;
   }
 
+  /* The Tab key follows the page, so the link to all scenes is below the words here. See `ScenePlayer`. */
   .player > .page-header {
     order: 1;
+  }
+
+  .player > .page-header > a {
+    display: none;
   }
 
   /* The tall form goes from one side of the phone to the other. */
@@ -770,6 +811,11 @@ input[type="range"]::-moz-range-thumb {
 
   .caption {
     font-size: var(--text-l);
+  }
+
+  /* Room for the longest caption, so the controls do not move. A caption for the picture has one line. */
+  .player:not([data-caption="picture"]) .caption {
+    min-height: 3lh;
   }
 
   .controls {
@@ -802,19 +848,9 @@ input[type="range"]::-moz-range-thumb {
     display: none;
   }
 
-  /*
-   * The buttons for playback are on one line, and the slider and the time on the
-   * next one. "Previous step" and "Next step" stay, and the list of steps goes.
-   */
+  /* "Previous step" and "Next step" stay, and the list of steps goes. */
   .transport {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
     padding-block: var(--space-2);
-  }
-
-  .transport-buttons {
-    display: contents;
   }
 
   .transport button {
@@ -823,14 +859,6 @@ input[type="range"]::-moz-range-thumb {
 
   .transport .steps {
     display: none;
-  }
-
-  .transport-status {
-    order: 1;
-  }
-
-  .transport .scrubber {
-    flex: 1 1 10rem;
   }
 }
 
@@ -859,6 +887,12 @@ input[type="range"]::-moz-range-thumb {
  * and a mark needs a line.
  */
 @media (forced-colors: active) {
+  /* A picture is like a photo: it keeps its own ground and its own colors. */
+  .stage {
+    color: var(--fg);
+    forced-color-adjust: none;
+  }
+
   input:is([type="range"], [type="checkbox"], [type="radio"]) {
     appearance: auto;
   }

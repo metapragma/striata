@@ -202,7 +202,8 @@ export interface Frame {
   readonly caption: string;
   /**
    * The part of the caption that is new: all of it, or the letters from `from` on
-   * if its first words were there before. Its strength goes from 0 to 1.
+   * if its first words were there before. Its strength goes from 0 to 1 while the
+   * scene plays. A scene at rest shows all of the caption.
    */
   readonly fresh: { readonly from: number; readonly strength: number };
   readonly formula: string | null;

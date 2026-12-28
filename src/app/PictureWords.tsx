@@ -18,6 +18,7 @@ interface PictureWordsProps {
 export function PictureWords({ scene, store }: PictureWordsProps) {
   const t = usePlayer(store, (player) => player.t);
   const overrides = usePlayer(store, (player) => player.overrides);
+  const playing = usePlayer(store, (player) => player.playing);
   const frame = scene.frame(t, overrides);
   return (
     <>
@@ -29,7 +30,7 @@ export function PictureWords({ scene, store }: PictureWordsProps) {
           aria-live="polite"
           aria-atomic="true"
         >
-          <Caption frame={frame} />
+          <Caption frame={frame} playing={playing} />
         </Tag>
       )}
       {scene.stage.formula === "picture" && (

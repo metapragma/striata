@@ -204,6 +204,15 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
     return stage.caption === "picture" && first > 0 ? sumOf(start, CAPTION_COMES) : start;
   };
 
+  /** The words that the page showed just before the caption of a part came. */
+  const wordsBefore = (index: number, overrides: Overrides): string => {
+    const old = (cameAt[index] ?? 0) - 1;
+    const [part, segment] = [parts[old], timeline.segments[old]];
+    return part === undefined || segment === undefined
+      ? ""
+      : wordsOf(part.caption, definition.model(takeOver(segment.to, part.ranges, overrides)));
+  };
+
   // Several parts of the page ask for the same moment. They share one calculation.
   let last: { readonly t: number; readonly overrides: Overrides; readonly frame: Frame } | null =
     null;
@@ -248,15 +257,13 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
       const params = takeOver(valuesAt(timeline, t), part.ranges, overrides);
       const model = definition.model(params);
       const caption = wordsOf(part.caption, model);
-      const before = parts[(cameAt[index] ?? 0) - 1];
-      // A person who uses a control stops the time, and must read the answer at once.
-      const missing = Object.keys(overrides).length > 0 ? 0 : captionIsThere(index) - t;
+      const missing = Math.max(0, captionIsThere(index) - t);
       const frame: Frame = {
         stepIndex: part.stepIndex,
         params,
         caption,
         fresh: {
-          from: before === undefined ? 0 : sameStart(wordsOf(before.caption, model), caption),
+          from: missing > 0 ? sameStart(wordsBefore(index, overrides), caption) : 0,
           strength: smooth(1 - missing / CAPTION_COMES),
         },
         formula: part.formula?.(model) ?? null,

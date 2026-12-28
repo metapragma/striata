@@ -28,8 +28,8 @@ Read `README.md` first: it gives the idea, the structure, and the commands.
 - Follow "The look" in `README.md`. No codes and no legend: each mark is a name,
   a number, a row, or a line between two equal numbers. At most two partner
   colors. Cream (`sym-3`) is only for the answer.
-- An object that the scene talks about is bright. The others are quiet. Text on a
-  bright surface has the token `dark`.
+- An object that the scene talks about is bright, and so is a finished part of the
+  result. The others are quiet. Text on a bright surface has the token `dark`.
 - The scene id never changes after the scene is merged.
 - Each step and each beat has a caption. Write captions as full sentences. A
   caption can show a number from the model, but it must not calculate.

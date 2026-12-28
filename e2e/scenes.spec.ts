@@ -190,6 +190,15 @@ test("each scene plays, stops, and goes to a step", async ({ page }) => {
         await expect(time).toHaveValue(String(last.start));
         await settle(page);
       }
+
+      // "Next step" leaves the step also from its first moment, at which its caption only starts to come.
+      const [first, , third] = await readSteps(page);
+      if (first !== undefined) {
+        await seek(page, first.end);
+        await page.getByRole("button", { name: "Next step", exact: true }).click();
+        const duration = (await time.getAttribute("max")) ?? "";
+        await expect(time).toHaveValue(third === undefined ? duration : String(third.start));
+      }
     });
   }
   expect(errors).toEqual([]);
@@ -330,6 +339,9 @@ test("in each scene, a click area changes something when the person presses it",
           }
           // The same press again takes the mark away, and the steps have the control again.
           await expect(target).toBeFocused();
+          if ((await target.getAttribute("aria-pressed")) !== "true") {
+            continue;
+          }
           await page.keyboard.press("Enter");
           if ((await stamp(page)) !== before) {
             dead.push(`${scene.id}, ${t} s: "${label}" does not go back`);
@@ -397,17 +409,35 @@ test("in each scene, the controls keep their place when the words change", async
   const errors = collectErrors(page);
   for (const scene of await listScenes(page, SECONDS_FOR_ALL_MOMENTS)) {
     await test.step(scene.id, async () => {
-      await page.setViewportSize({ width: 1280, height: 900 });
-      await openScene(page, scene.id, 0);
-      const panel = page.getByRole("region", { name: "Parameters", exact: true });
-      const tops = new Set<number>();
-      for (const t of await momentsOf(page, 3)) {
-        await seek(page, t);
-        const box = await panel.boundingBox();
-        tops.add(Math.round(box?.y ?? -1));
+      for (const size of [{ width: 1280, height: 900 }, { width: 768, height: 1024 }, PHONE]) {
+        await page.setViewportSize(size);
+        await openScene(page, scene.id, 0);
+        const oneColumn = size.width < 960;
+        const parts = {
+          Parameters: page.getByRole("region", { name: "Parameters", exact: true }),
+          Playback: page.getByRole("region", { name: "Playback", exact: true }),
+        };
+        const places = { Parameters: new Set<number>(), Playback: new Set<number>() };
+        for (const t of await momentsOf(page, 3)) {
+          await seek(page, t);
+          await page.evaluate(() => window.scrollTo(0, 0));
+          for (const name of ["Parameters", "Playback"] as const) {
+            // On a tablet, the words have no room of their own. On a phone, a question moves the controls on purpose.
+            const free =
+              name === "Parameters" &&
+              oneColumn &&
+              (size !== PHONE || (await page.getByTestId("ask").isVisible()));
+            if (!free) {
+              const box = await parts[name].boundingBox();
+              places[name].add(Math.round(box?.y ?? -1));
+            }
+          }
+        }
+        // A second click at the same place then hits the same control.
+        for (const [name, tops] of Object.entries(places)) {
+          expect([...tops].length, `${name}, ${size.width} px: ${[...tops]}`).toBeLessThan(2);
+        }
       }
-      // A second click at the same place then hits the same control.
-      expect([...tops]).toHaveLength(1);
     });
   }
   expect(errors).toEqual([]);
@@ -417,6 +447,9 @@ test("in each scene, the controls keep their place when the words change", async
 const WINDOWS = [
   { width: 1440, height: 900 },
   { width: 1280, height: 900 },
+  // Laptops with 768 and with 720 lines. The browser uses a part of the height.
+  { width: 1366, height: 625 },
+  { width: 1280, height: 577 },
   { width: 1180, height: 745 },
   { width: 1024, height: 768 },
   { width: 768, height: 1024 },
@@ -479,6 +512,10 @@ test("each scene fits in the windows of computers, tablets and phones", async ({
             if (formulas.length > 0 && shownFormulas.length !== 1) {
               found.push(`the formula shows ${shownFormulas.length} times`);
             }
+            const narrow = [...formulas].some((box) => box.scrollWidth > box.clientWidth);
+            if (narrow) {
+              found.push("the formula is wider than its place");
+            }
             const sliders = shownOf('[aria-label="Parameters"] input[type="range"]');
             if (!oneColumn && ![...shownFormulas, ...sliders].every(isIn)) {
               found.push("the formula or a slider is not in the window beside the picture");
@@ -526,6 +563,87 @@ test("in a very low window of a phone, a person can scroll to all words", async 
   expect(errors).toEqual([]);
 });
 
+test("each scene at rest shows all of its caption", async ({ page }) => {
+  const errors = collectErrors(page);
+  for (const scene of await listScenes(page)) {
+    await test.step(scene.id, async () => {
+      await openScene(page, scene.id, 0);
+      for (const { end } of await readSteps(page)) {
+        // The end of a step is the first moment of the next one. While a scene plays, its new words only start to come there.
+        await openScene(page, scene.id, end);
+        const weakest = await shown(page, "caption").evaluate((caption) =>
+          Math.min(
+            ...[caption, ...caption.querySelectorAll("*")].map((part) =>
+              Number(getComputedStyle(part).opacity),
+            ),
+          ),
+        );
+        expect(weakest, `${scene.id}, ${end} s`).toBe(1);
+      }
+    });
+  }
+  expect(errors).toEqual([]);
+});
+
+test("on a phone, the page of each scene does not scroll by itself", async ({ page }) => {
+  const errors = collectErrors(page);
+  const scrolled = (): Promise<number> => page.evaluate(() => Math.round(window.scrollY));
+  for (const scene of await listScenes(page)) {
+    await test.step(scene.id, async () => {
+      await page.setViewportSize(PHONE);
+      await openScene(page, scene.id, 0);
+      const last = (await readSteps(page)).at(-1);
+      const play = page.getByRole("button", { name: "Play", exact: true });
+
+      // The Tab key goes to the playback part, which is always in the window.
+      for (const name of ["Previous step", "Play", "Next step"]) {
+        await page.getByRole("button", { name, exact: true }).focus();
+        await page.keyboard.press("Shift+Tab");
+        await page.keyboard.press("Tab");
+      }
+      await expect(page.getByRole("button", { name: "Next step", exact: true })).toBeFocused();
+      expect(await scrolled(), "after the Tab key").toBe(0);
+
+      // The last step can bring new controls while the scene plays.
+      if (last === undefined || last.start < 1) {
+        return;
+      }
+      await seek(page, last.start - 0.6);
+      await page.evaluate(() => window.scrollTo(0, 10));
+      const before = await scrolled();
+      await play.click();
+      await expect
+        .poll(async () => Number(await scrubber(page).inputValue()))
+        .toBeGreaterThan(last.start + 0.2);
+      expect(await scrolled(), "during play").toBe(before);
+    });
+  }
+  expect(errors).toEqual([]);
+});
+
+test("with forced colors, the picture of each scene keeps its own colors", async ({ page }) => {
+  for (const scene of await listScenes(page)) {
+    await test.step(scene.id, async () => {
+      await openScene(page, scene.id, 0);
+      const { end = 0 } = (await readSteps(page)).at(-1) ?? {};
+      /** The picture without its edge, because the page around it has the colors of the system. */
+      const inner = async (forcedColors: "none" | "active"): Promise<Buffer> => {
+        await page.emulateMedia({ forcedColors });
+        await openScene(page, scene.id, end);
+        const box = await page.getByTestId("stage").boundingBox();
+        if (box === null) {
+          throw new Error("The page has no picture.");
+        }
+        const [x, y] = [Math.ceil(box.x) + 2, Math.ceil(box.y) + 2];
+        const [width, height] = [Math.floor(box.width) - 6, Math.floor(box.height) - 6];
+        return page.screenshot({ clip: { x, y, width, height } });
+      };
+      const own = await inner("none");
+      expect((await inner("active")).equals(own)).toBe(true);
+    });
+  }
+});
+
 test("without WebGL, each scene keeps its words and its playback part", async ({ page }) => {
   await page.addInitScript(() => {
     const { getContext } = HTMLCanvasElement.prototype;
@@ -540,7 +658,7 @@ test("without WebGL, each scene keeps its words and its playback part", async ({
       const stage = page.getByTestId("stage");
       await expect(shown(page, "caption")).not.toBeEmpty();
       // A scene without a canvas does not need WebGL, so its picture is complete.
-      const message = stage.getByRole("alert");
+      const message = page.getByRole("alert");
       const texts = stage.locator(".tag");
       await expect(message.or(texts).first()).toBeVisible();
       await expect(stage.locator("canvas")).toHaveCount(0);

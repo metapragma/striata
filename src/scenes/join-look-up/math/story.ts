@@ -26,10 +26,12 @@ export type JoinParams = {
   /** From 0 to 1: the long rows become one table, and then the number of rows comes. */
   readonly close: number;
   /**
-   * From 0 to 1: the formula comes, one part after the other. From 1 to 2: it goes,
-   * because the next caption needs its place, and the names are back at their tables.
+   * From 0 to 1: the formula comes, one part after the other. From 1 to 2: the
+   * names are back at their tables.
    */
   readonly name: number;
+  /** 1: the person can pick a flight. The formula is not there, because the caption needs its place. */
+  readonly free: number;
   /** The flight that the person picked, from 1. 0: none. */
   readonly pick: number;
 };
@@ -79,8 +81,8 @@ export interface Story {
     /** The two sides of the condition, and the sign between them. */
     readonly sides: readonly [pilot: number, flight: number];
     readonly equal: number;
-    /** The strength of all of the formula. */
-    readonly shown: number;
+    /** The formula has its place in the picture. */
+    readonly shown: boolean;
     /** The name of the flights is back at its table. */
     readonly back: number;
   };
@@ -94,7 +96,7 @@ const QUIET = 0.5;
 /** `picked` is the index of the flight that the person picked, or null. */
 export function storyOf(params: JoinParams, picked: number | null): Story {
   const { focus, large, equal, looked, copied, close } = params;
-  // A person who looks up a flight needs the names of the tables, and no formula.
+  // A person who looks up a pilot needs the names of the tables, and no formula.
   const name = picked === null ? params.name : 2;
   const note = (number: number) =>
     smooth(within(params.note, number - 0.5, number)) *
@@ -155,7 +157,7 @@ export function storyOf(params: JoinParams, picked: number | null): Story {
       sign: smoother(within(name, 0.47, 0.625)),
       sides: [smoother(within(name, 0.6875, 0.8125)), smoother(within(name, 0.8125, 0.9375))],
       equal: smoother(within(name, 0.9375, 1)),
-      shown: 1 - smooth(within(name, 1, 1.4)),
+      shown: params.free === 0 && picked === null,
       back: smooth(within(name, 1.2, 2)),
     },
   };

@@ -27,19 +27,27 @@ export function SceneOverlay({ scene, store }: SceneOverlayProps) {
       const state = store.getState();
       return scene.frame(state.t, state.overrides).controls;
     };
+    const drop = (keys: readonly string[]): void => {
+      const { overrides: own, keepOnly } = store.getState();
+      keepOnly(Object.keys(own).filter((key) => !keys.includes(key)));
+    };
     return {
       set(values) {
         const offered = offeredNow();
-        const { t: now, takeControls, keepOnly } = store.getState();
-        const directed = scene.frame(now, NONE).params;
+        const directed = scene.frame(store.getState().t, NONE).params;
         const allowed = Object.entries(values).filter(([key]) => offered.includes(key));
-        // A value that the steps give too is no control of the person, for example after a second click.
-        const own = allowed.filter(([key, value]) => directed[key] !== value);
-        if (own.length > 0) {
-          takeControls(Object.fromEntries(own));
+        // The values of one click belong together. If the steps give all of them too, they are no control of the person.
+        if (allowed.some(([key, value]) => directed[key] !== value)) {
+          store.getState().takeControls(Object.fromEntries(allowed));
+        } else {
+          drop(allowed.map(([key]) => key));
         }
-        const dropped = allowed.filter((entry) => !own.includes(entry)).map(([key]) => key);
-        keepOnly(Object.keys(store.getState().overrides).filter((key) => !dropped.includes(key)));
+      },
+      giveBack(keys) {
+        const { overrides: own } = store.getState();
+        const held = keys.some((key) => Object.hasOwn(own, key));
+        drop(keys);
+        return held;
       },
       offers: (key) => offeredNow().includes(key),
     };

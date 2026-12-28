@@ -72,6 +72,10 @@ A step or a beat lists the controls that it offers. A value from the person
 counts only where its control is offered. When the time moves to a moment that
 does not offer the control, the value is dropped.
 
+A click area of a picture sets one or more values of `direct` controls. All values
+of one click stay together. A second click on an area with `pressed: true` gives
+control back to the steps.
+
 A beat with `ask` is a **question**: the scene shows the question and waits for
 the time of the beat. The person types an answer or selects "Show me", and the
 scene goes on. An answer is not control of the picture: it stays when the
@@ -154,7 +158,8 @@ code of its own. The parts are:
   different sizes stand on one line and start on one upright line. `edgesOf` gives
   the left and the right end of the letters, for something beside a text. `inkOn`
   gives the tone of the words on a surface. `alongWay` bends a text with a strip.
-  With `dot` the dot of an i shows the color of an object.
+  With `dot` the dot of an i shows the color of an object, in the styles with the
+  picture font.
 - `areas`: places for a click.
 - `moving`: parts that go over the other parts.
 
@@ -175,12 +180,14 @@ The option `stage: { frame, camera, formula, caption, tall }` in `scene.ts`:
 - With `caption: "picture"` the caption is one large sentence at the upper left
   of the picture. Keep that place free, and write at most about 35 letters. The
   picture then has the full width of the page. On a phone, the caption is below
-  the picture. Do not use it together with `formula: "picture"`. A new caption
-  comes softly in the first quarter of a second of its beat. A link and the
-  buttons go to the moment after that. Words that were there before do not blink.
+  the picture. Do not use it together with `formula: "picture"`. While the scene
+  plays, a new caption comes softly in the first quarter of a second of its beat.
+  Words that were there before do not blink. A scene at rest shows all of the
+  caption. A link to a step and the buttons go to the moment after that quarter.
 - With `tall: true` the picture has a second form for a phone: 4 wide and 5 high.
   There x goes from -40 to 40. The model gives a second `Drawing`, and
-  `DrawingBoxes` and `DrawingPage` get it as `tall`. They show one of the two.
+  `DrawingBoxes` and `DrawingPage` get it as `tall`. They show one of the two. If
+  only the option or only the drawing is there, the scene stops with a message.
 
 The scene id is permanent. Links and saved progress use it. It does not depend
 on the folder name. A step id is used one time in a scene and has no `:`,
@@ -206,8 +213,8 @@ The colors are in `src/design/tokens.css`. Each color has one meaning:
 | `dark`               | Very dark wine   | Text on a bright surface.                          |
 
 - A picture has at most two partner colors. There is no third one.
-- A bright object is an object that the scene talks about now. Light has no other
-  meaning.
+- A bright object is an object that the scene talks about now, or a finished part
+  of the result. Light has no other meaning.
 - A part of a formula has a color only if the same thing has it in the picture.
 - There is one soft light from the upper left. A surface has no line around it,
   no gloss and no shadow.
@@ -227,16 +234,21 @@ depend on the topic:
 - The words are full sentences at each moment and for each value of the person.
 - A question is asked one time, waits for an answer, and the scene goes on. The
   answer stays after the question, and it does not go away and come back.
-- Each control is offered at some moment. Each click area does something.
+- Each control is offered at some moment. Each click area does something, and a
+  second click on it takes the mark away.
 - No text of the picture lies on another text or is cut, on a wide window and on
-  a phone. In the tall form, no text is smaller than 11 pixels. The controls keep
-  their place when the words change.
+  a phone. In the tall form, no text is smaller than 11 pixels. The controls and
+  the playback part keep their place when the words change.
 - The text of the picture is clear against its ground, also the quiet text.
 - The caption shows one time, and so does the formula.
 - On a computer, a tablet and a phone, the picture, the caption, the field for an
   answer and the playback part are in the window together. Beside or below a wide
   picture, the formula and the sliders are in the window too. In a very low window,
-  a scroll shows all words.
+  a scroll shows all words. No formula is wider than its place.
+- A scene at rest shows all of its caption, also at the first moment of a step.
+- On a phone, the page does not scroll by itself: not during play, and not when
+  the Tab key goes to the playback part.
+- With the colors of a high contrast mode, the picture keeps its own colors.
 - Without WebGL, the words and the playback part stay.
 - The same moment always gives the same picture, and a link opens it.
 

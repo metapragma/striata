@@ -1,5 +1,5 @@
 /**
- * Where the "previous step" and "next step" buttons go. Pure.
+ * Where the "previous step" button goes. Pure.
  * `starts` are the start times of the steps, in ascending order.
  */
 
@@ -18,14 +18,4 @@ export function previousStop(starts: readonly number[], t: number): number {
     }
   }
   return stop;
-}
-
-/** The start of the next step, or the end of the timeline after the last step. */
-export function nextStop(starts: readonly number[], t: number, duration: number): number {
-  for (const start of starts) {
-    if (start > t) {
-      return start;
-    }
-  }
-  return duration;
 }

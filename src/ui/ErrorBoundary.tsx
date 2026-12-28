@@ -3,6 +3,8 @@ import { Component, type ReactNode } from "react";
 interface Props {
   /** What shows in place of the part that has an error. It gets the message of the error. */
   readonly fallback: (message: string) => ReactNode;
+  /** The same message, for a part of the page that is not in this place. */
+  readonly onError?: (message: string) => void;
   readonly children: ReactNode;
 }
 
@@ -16,6 +18,10 @@ export class ErrorBoundary extends Component<Props, State> {
 
   static getDerivedStateFromError(error: unknown): State {
     return { message: error instanceof Error ? error.message : String(error) };
+  }
+
+  override componentDidCatch(): void {
+    this.props.onError?.(this.state.message ?? "");
   }
 
   override render(): ReactNode {
