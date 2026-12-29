@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 560" font-family="KaTeX_Main, 'CMU Serif', 'Latin Modern Roman', 'Times New Roman', serif" role="img">
+<title>Which pilots have the same base? pilot with a copy of itself, as a grid and as lines</title>
+<rect width="1260" height="560" fill="#000"/>
+<text x="630" y="38" fill="#f6f3ea" font-size="25" text-anchor="middle">Which pilots have the same base? pilot, twice: p and q</text>
+<text x="206" y="92" fill="#f0608f" font-size="18" text-anchor="middle">p.base = q.base</text>
+<text x="206" y="116" fill="#8d8d93" font-size="16" text-anchor="middle">every row also meets itself</text>
+<text x="110" y="148" fill="#f4d345" font-size="15" text-anchor="middle">Ada</text>
+<text x="76" y="187" fill="#f4d345" font-size="15" text-anchor="end">Ada</text>
+<text x="158" y="148" fill="#f4d345" font-size="15" text-anchor="middle">Dara</text>
+<text x="76" y="235" fill="#f4d345" font-size="15" text-anchor="end">Dara</text>
+<text x="206" y="148" fill="#f4d345" font-size="15" text-anchor="middle">Bo</text>
+<text x="76" y="283" fill="#f4d345" font-size="15" text-anchor="end">Bo</text>
+<text x="254" y="148" fill="#f4d345" font-size="15" text-anchor="middle">Chen</text>
+<text x="76" y="331" fill="#f4d345" font-size="15" text-anchor="end">Chen</text>
+<text x="302" y="148" fill="#f4d345" font-size="15" text-anchor="middle">Eli</text>
+<text x="76" y="379" fill="#f4d345" font-size="15" text-anchor="end">Eli</text>
+<rect x="89" y="161" width="42" height="42" rx="4" fill="#7a3a50" stroke="#f0608f" stroke-width="1.5"/>
+<rect x="89" y="209" width="42" height="42" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1.5"/>
+<rect x="89" y="257" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="89" y="305" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="89" y="353" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="137" y="161" width="42" height="42" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1.5"/>
+<rect x="137" y="209" width="42" height="42" rx="4" fill="#7a3a50" stroke="#f0608f" stroke-width="1.5"/>
+<rect x="137" y="257" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="137" y="305" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="137" y="353" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="185" y="161" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="185" y="209" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="185" y="257" width="42" height="42" rx="4" fill="#7a3a50" stroke="#f0608f" stroke-width="1.5"/>
+<rect x="185" y="305" width="42" height="42" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1.5"/>
+<rect x="185" y="353" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="233" y="161" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="233" y="209" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="233" y="257" width="42" height="42" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1.5"/>
+<rect x="233" y="305" width="42" height="42" rx="4" fill="#7a3a50" stroke="#f0608f" stroke-width="1.5"/>
+<rect x="233" y="353" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="281" y="161" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="281" y="209" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="281" y="257" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="281" y="305" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="281" y="353" width="42" height="42" rx="4" fill="#7a3a50" stroke="#f0608f" stroke-width="1.5"/>
+<rect x="85" y="157" width="98" height="98" rx="6" fill="none" stroke="#f6f3ea" stroke-width="1.6" opacity="0.7"/>
+<rect x="181" y="253" width="98" height="98" rx="6" fill="none" stroke="#f6f3ea" stroke-width="1.6" opacity="0.7"/>
+<rect x="277" y="349" width="50" height="50" rx="6" fill="none" stroke="#f6f3ea" stroke-width="1.6" opacity="0.7"/>
+<text x="206" y="428" fill="#f6f3ea" font-size="19" text-anchor="middle">9 rows</text>
+<text x="498" y="92" fill="#f0608f" font-size="18" text-anchor="middle">… and p.id ≠ q.id</text>
+<text x="498" y="116" fill="#8d8d93" font-size="16" text-anchor="middle">the diagonal is gone</text>
+<text x="402" y="148" fill="#f4d345" font-size="15" text-anchor="middle">Ada</text>
+<text x="450" y="148" fill="#f4d345" font-size="15" text-anchor="middle">Dara</text>
+<text x="498" y="148" fill="#f4d345" font-size="15" text-anchor="middle">Bo</text>
+<text x="546" y="148" fill="#f4d345" font-size="15" text-anchor="middle">Chen</text>
+<text x="594" y="148" fill="#f4d345" font-size="15" text-anchor="middle">Eli</text>
+<rect x="381" y="161" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#f0608f" stroke-width="1.5" stroke-dasharray="3 4"/>
+<rect x="381" y="209" width="42" height="42" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1.5"/>
+<rect x="381" y="257" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="381" y="305" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="381" y="353" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="429" y="161" width="42" height="42" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1.5"/>
+<rect x="429" y="209" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#f0608f" stroke-width="1.5" stroke-dasharray="3 4"/>
+<rect x="429" y="257" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="429" y="305" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="429" y="353" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="477" y="161" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="477" y="209" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="477" y="257" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#f0608f" stroke-width="1.5" stroke-dasharray="3 4"/>
+<rect x="477" y="305" width="42" height="42" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1.5"/>
+<rect x="477" y="353" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="525" y="161" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="525" y="209" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="525" y="257" width="42" height="42" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1.5"/>
+<rect x="525" y="305" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#f0608f" stroke-width="1.5" stroke-dasharray="3 4"/>
+<rect x="525" y="353" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="573" y="161" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="573" y="209" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="573" y="257" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="573" y="305" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="573" y="353" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#f0608f" stroke-width="1.5" stroke-dasharray="3 4"/>
+<rect x="377" y="157" width="98" height="98" rx="6" fill="none" stroke="#f6f3ea" stroke-width="1.6" opacity="0.7"/>
+<rect x="473" y="253" width="98" height="98" rx="6" fill="none" stroke="#f6f3ea" stroke-width="1.6" opacity="0.7"/>
+<rect x="569" y="349" width="50" height="50" rx="6" fill="none" stroke="#f6f3ea" stroke-width="1.6" opacity="0.7"/>
+<text x="498" y="428" fill="#f6f3ea" font-size="19" text-anchor="middle">4 rows</text>
+<text x="790" y="92" fill="#f0608f" font-size="18" text-anchor="middle">… and p.id &lt; q.id</text>
+<text x="790" y="116" fill="#8d8d93" font-size="16" text-anchor="middle">each pair one time</text>
+<text x="694" y="148" fill="#f4d345" font-size="15" text-anchor="middle">Ada</text>
+<text x="742" y="148" fill="#f4d345" font-size="15" text-anchor="middle">Dara</text>
+<text x="790" y="148" fill="#f4d345" font-size="15" text-anchor="middle">Bo</text>
+<text x="838" y="148" fill="#f4d345" font-size="15" text-anchor="middle">Chen</text>
+<text x="886" y="148" fill="#f4d345" font-size="15" text-anchor="middle">Eli</text>
+<rect x="673" y="161" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#f0608f" stroke-width="1.5" stroke-dasharray="3 4"/>
+<rect x="673" y="209" width="42" height="42" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1.5"/>
+<rect x="673" y="257" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="673" y="305" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="673" y="353" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="721" y="161" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#f0608f" stroke-width="1.5" stroke-dasharray="3 4"/>
+<rect x="721" y="209" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#f0608f" stroke-width="1.5" stroke-dasharray="3 4"/>
+<rect x="721" y="257" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="721" y="305" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="721" y="353" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="769" y="161" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="769" y="209" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="769" y="257" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#f0608f" stroke-width="1.5" stroke-dasharray="3 4"/>
+<rect x="769" y="305" width="42" height="42" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1.5"/>
+<rect x="769" y="353" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="817" y="161" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="817" y="209" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="817" y="257" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#f0608f" stroke-width="1.5" stroke-dasharray="3 4"/>
+<rect x="817" y="305" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#f0608f" stroke-width="1.5" stroke-dasharray="3 4"/>
+<rect x="817" y="353" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="865" y="161" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="865" y="209" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="865" y="257" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="865" y="305" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="865" y="353" width="42" height="42" rx="4" fill="#0c0c0d" stroke="#f0608f" stroke-width="1.5" stroke-dasharray="3 4"/>
+<rect x="669" y="157" width="98" height="98" rx="6" fill="none" stroke="#f6f3ea" stroke-width="1.6" opacity="0.7"/>
+<rect x="765" y="253" width="98" height="98" rx="6" fill="none" stroke="#f6f3ea" stroke-width="1.6" opacity="0.7"/>
+<rect x="861" y="349" width="50" height="50" rx="6" fill="none" stroke="#f6f3ea" stroke-width="1.6" opacity="0.7"/>
+<text x="790" y="428" fill="#f6f3ea" font-size="19" text-anchor="middle">2 rows</text>
+<text x="52" y="148" fill="#8d8d93" font-size="15" text-anchor="middle">q ↓   p →</text>
+<line x1="945" y1="80" x2="945" y2="470" stroke="#2c2c30" stroke-width="1.5" stroke-linecap="round"/>
+<text x="1100" y="92" fill="#f6f3ea" font-size="18" text-anchor="middle">The same, as lines</text>
+<text x="1100" y="116" fill="#8d8d93" font-size="16" text-anchor="middle">p.base = q.base, 9 lines</text>
+<line x1="1048" y1="180" x2="1152" y2="180" stroke="#7a3a50" stroke-width="3" stroke-linecap="round"/>
+<line x1="1048" y1="180" x2="1152" y2="230" stroke="#f0608f" stroke-width="3" stroke-linecap="round"/>
+<line x1="1048" y1="230" x2="1152" y2="180" stroke="#f0608f" stroke-width="3" stroke-linecap="round"/>
+<line x1="1048" y1="230" x2="1152" y2="230" stroke="#7a3a50" stroke-width="3" stroke-linecap="round"/>
+<line x1="1048" y1="280" x2="1152" y2="280" stroke="#7a3a50" stroke-width="3" stroke-linecap="round"/>
+<line x1="1048" y1="280" x2="1152" y2="330" stroke="#f0608f" stroke-width="3" stroke-linecap="round"/>
+<line x1="1048" y1="330" x2="1152" y2="280" stroke="#f0608f" stroke-width="3" stroke-linecap="round"/>
+<line x1="1048" y1="330" x2="1152" y2="330" stroke="#7a3a50" stroke-width="3" stroke-linecap="round"/>
+<line x1="1048" y1="380" x2="1152" y2="380" stroke="#7a3a50" stroke-width="3" stroke-linecap="round"/>
+<rect x="968" y="165" width="80" height="30" rx="5" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.4"/>
+<text x="1008" y="185.44" fill="#f4d345" font-size="16" text-anchor="middle">Ada</text>
+<rect x="1152" y="165" width="80" height="30" rx="5" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.4"/>
+<text x="1192" y="185.44" fill="#f4d345" font-size="16" text-anchor="middle">Ada</text>
+<rect x="968" y="215" width="80" height="30" rx="5" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.4"/>
+<text x="1008" y="235.44" fill="#f4d345" font-size="16" text-anchor="middle">Dara</text>
+<rect x="1152" y="215" width="80" height="30" rx="5" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.4"/>
+<text x="1192" y="235.44" fill="#f4d345" font-size="16" text-anchor="middle">Dara</text>
+<rect x="968" y="265" width="80" height="30" rx="5" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.4"/>
+<text x="1008" y="285.44" fill="#f4d345" font-size="16" text-anchor="middle">Bo</text>
+<rect x="1152" y="265" width="80" height="30" rx="5" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.4"/>
+<text x="1192" y="285.44" fill="#f4d345" font-size="16" text-anchor="middle">Bo</text>
+<rect x="968" y="315" width="80" height="30" rx="5" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.4"/>
+<text x="1008" y="335.44" fill="#f4d345" font-size="16" text-anchor="middle">Chen</text>
+<rect x="1152" y="315" width="80" height="30" rx="5" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.4"/>
+<text x="1192" y="335.44" fill="#f4d345" font-size="16" text-anchor="middle">Chen</text>
+<rect x="968" y="365" width="80" height="30" rx="5" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.4"/>
+<text x="1008" y="385.44" fill="#f4d345" font-size="16" text-anchor="middle">Eli</text>
+<rect x="1152" y="365" width="80" height="30" rx="5" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.4"/>
+<text x="1192" y="385.44" fill="#f4d345" font-size="16" text-anchor="middle">Eli</text>
+<text x="1008" y="150" fill="#f4d345" font-size="17" text-anchor="middle" font-style="italic">p</text>
+<text x="1192" y="150" fill="#f4d345" font-size="17" text-anchor="middle" font-style="italic">q</text>
+<text x="630" y="502" fill="#f6f3ea" font-size="18" text-anchor="middle">Blocks: Oslo 2 × 2, Lima 2 × 2, Kyiv 1 × 1. Dotted = removed by the new condition.</text>
+<text x="630" y="530" fill="#f6f3ea" font-size="18" text-anchor="middle">The diagonal is a row with itself. The two sides of the diagonal are the same pairs, in the two orders.</text>
+</svg>

@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 560" font-family="KaTeX_Main, 'CMU Serif', 'Latin Modern Roman', 'Times New Roman', serif" role="img">
+<title>Join on id, three pictures of the same six matches: lines, grid of all pairs, one box for each id</title>
+<rect width="1260" height="560" fill="#000"/>
+<text x="200" y="40" fill="#f6f3ea" font-size="24" text-anchor="middle">Lines</text>
+<text x="200" y="66" fill="#8d8d93" font-size="17" text-anchor="middle">who is the partner of this row?</text>
+<line x1="128" y1="147" x2="272" y2="127" stroke="#f0608f" stroke-width="3" stroke-linecap="round"/>
+<line x1="128" y1="147" x2="272" y2="185" stroke="#f0608f" stroke-width="3" stroke-linecap="round"/>
+<line x1="128" y1="209" x2="272" y2="243" stroke="#f0608f" stroke-width="3" stroke-linecap="round"/>
+<line x1="128" y1="333" x2="272" y2="301" stroke="#f0608f" stroke-width="3" stroke-linecap="round"/>
+<line x1="128" y1="395" x2="272" y2="359" stroke="#f0608f" stroke-width="3" stroke-linecap="round"/>
+<line x1="128" y1="395" x2="272" y2="417" stroke="#f0608f" stroke-width="3" stroke-linecap="round"/>
+<rect x="20" y="130" width="108" height="34" rx="5" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.4"/>
+<text x="74" y="152.78" fill="#f4d345" font-size="17" text-anchor="middle">10 Ada</text>
+<rect x="20" y="192" width="108" height="34" rx="5" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.4"/>
+<text x="74" y="214.78" fill="#f4d345" font-size="17" text-anchor="middle">20 Bo</text>
+<rect x="20" y="254" width="108" height="34" rx="5" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.4" opacity="0.45"/>
+<text x="74" y="276.78" fill="#f4d345" font-size="17" text-anchor="middle" opacity="0.45">30 Chen</text>
+<rect x="20" y="316" width="108" height="34" rx="5" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.4"/>
+<text x="74" y="338.78" fill="#f4d345" font-size="17" text-anchor="middle">40 Dara</text>
+<rect x="20" y="378" width="108" height="34" rx="5" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.4"/>
+<text x="74" y="400.78" fill="#f4d345" font-size="17" text-anchor="middle">50 Eli</text>
+<text x="140" y="276" fill="#8d8d93" font-size="15" text-anchor="start">no partner</text>
+<rect x="272" y="110" width="120" height="34" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4"/>
+<text x="332" y="132.78" fill="#58c4dd" font-size="17" text-anchor="middle">10 OS1 Mon</text>
+<rect x="272" y="168" width="120" height="34" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4"/>
+<text x="332" y="190.78" fill="#58c4dd" font-size="17" text-anchor="middle">10 OS2 Fri</text>
+<rect x="272" y="226" width="120" height="34" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4"/>
+<text x="332" y="248.78" fill="#58c4dd" font-size="17" text-anchor="middle">20 LM7 Mon</text>
+<rect x="272" y="284" width="120" height="34" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4"/>
+<text x="332" y="306.78" fill="#58c4dd" font-size="17" text-anchor="middle">40 OS1 Fri</text>
+<rect x="272" y="342" width="120" height="34" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4"/>
+<text x="332" y="364.78" fill="#58c4dd" font-size="17" text-anchor="middle">50 KV3 Tue</text>
+<rect x="272" y="400" width="120" height="34" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4"/>
+<text x="332" y="422.78" fill="#58c4dd" font-size="17" text-anchor="middle">50 KV4 Fri</text>
+<text x="660" y="40" fill="#f6f3ea" font-size="24" text-anchor="middle">Grid</text>
+<text x="660" y="66" fill="#8d8d93" font-size="17" text-anchor="middle">which of all the pairs pass?</text>
+<text x="546" y="108" fill="#f4d345" font-size="17" text-anchor="middle">10</text>
+<text x="598" y="108" fill="#f4d345" font-size="17" text-anchor="middle">20</text>
+<text x="650" y="108" fill="#f4d345" font-size="17" text-anchor="middle">30</text>
+<text x="702" y="108" fill="#f4d345" font-size="17" text-anchor="middle">40</text>
+<text x="754" y="108" fill="#f4d345" font-size="17" text-anchor="middle">50</text>
+<text x="510" y="150" fill="#58c4dd" font-size="16" text-anchor="end">10 OS1</text>
+<text x="510" y="202" fill="#58c4dd" font-size="16" text-anchor="end">10 OS2</text>
+<text x="510" y="254" fill="#58c4dd" font-size="16" text-anchor="end">20 LM7</text>
+<text x="510" y="306" fill="#58c4dd" font-size="16" text-anchor="end">40 OS1</text>
+<text x="510" y="358" fill="#58c4dd" font-size="16" text-anchor="end">50 KV3</text>
+<text x="510" y="410" fill="#58c4dd" font-size="16" text-anchor="end">50 KV4</text>
+<rect x="523" y="121" width="46" height="46" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1.5"/>
+<rect x="523" y="173" width="46" height="46" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1.5"/>
+<rect x="523" y="225" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="523" y="277" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="523" y="329" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="523" y="381" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="575" y="121" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="575" y="173" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="575" y="225" width="46" height="46" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1.5"/>
+<rect x="575" y="277" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="575" y="329" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="575" y="381" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="627" y="121" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="627" y="173" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="627" y="225" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="627" y="277" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="627" y="329" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="627" y="381" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="679" y="121" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="679" y="173" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="679" y="225" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="679" y="277" width="46" height="46" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1.5"/>
+<rect x="679" y="329" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="679" y="381" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="731" y="121" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="731" y="173" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="731" y="225" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="731" y="277" width="46" height="46" rx="4" fill="#0c0c0d" stroke="#2c2c30" stroke-width="1.5"/>
+<rect x="731" y="329" width="46" height="46" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1.5"/>
+<rect x="731" y="381" width="46" height="46" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1.5"/>
+<rect x="519" y="117" width="54" height="106" rx="6" fill="none" stroke="#f6f3ea" stroke-width="2"/>
+<rect x="571" y="221" width="54" height="54" rx="6" fill="none" stroke="#f6f3ea" stroke-width="2"/>
+<rect x="675" y="273" width="54" height="54" rx="6" fill="none" stroke="#f6f3ea" stroke-width="2"/>
+<rect x="727" y="325" width="54" height="106" rx="6" fill="none" stroke="#f6f3ea" stroke-width="2"/>
+<text x="650" y="458" fill="#8d8d93" font-size="17" text-anchor="middle">5 × 6 = 30 pairs, 6 pass</text>
+<text x="650" y="482" fill="#8d8d93" font-size="17" text-anchor="middle">sorted by id, they lie in blocks</text>
+<text x="1080" y="40" fill="#f6f3ea" font-size="24" text-anchor="middle">One box for each id</text>
+<text x="1080" y="66" fill="#8d8d93" font-size="17" text-anchor="middle">why this many rows?</text>
+<rect x="880" y="92" width="370" height="88" rx="8" fill="none" stroke="#2c2c30" stroke-width="1.5"/>
+<text x="904" y="142" fill="#f6f3ea" font-size="18" text-anchor="middle">10</text>
+<rect x="934" y="122" width="70" height="28" rx="5" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.4"/>
+<text x="969" y="141.44" fill="#f4d345" font-size="16" text-anchor="middle">Ada</text>
+<rect x="1064" y="104" width="62" height="28" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4"/>
+<text x="1095" y="123.44" fill="#58c4dd" font-size="16" text-anchor="middle">OS1</text>
+<rect x="1022" y="104" width="28" height="28" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1"/>
+<rect x="1064" y="140" width="62" height="28" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4"/>
+<text x="1095" y="159.44" fill="#58c4dd" font-size="16" text-anchor="middle">OS2</text>
+<rect x="1022" y="140" width="28" height="28" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1"/>
+<text x="1238" y="142" fill="#f6f3ea" font-size="18" text-anchor="end">1 × 2 = 2</text>
+<rect x="880" y="190" width="370" height="52" rx="8" fill="none" stroke="#2c2c30" stroke-width="1.5"/>
+<text x="904" y="222" fill="#f6f3ea" font-size="18" text-anchor="middle">20</text>
+<rect x="934" y="202" width="70" height="28" rx="5" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.4"/>
+<text x="969" y="221.44" fill="#f4d345" font-size="16" text-anchor="middle">Bo</text>
+<rect x="1064" y="202" width="62" height="28" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4"/>
+<text x="1095" y="221.44" fill="#58c4dd" font-size="16" text-anchor="middle">LM7</text>
+<rect x="1022" y="202" width="28" height="28" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1"/>
+<text x="1238" y="222" fill="#f6f3ea" font-size="18" text-anchor="end">1 × 1 = 1</text>
+<rect x="880" y="252" width="370" height="52" rx="8" fill="none" stroke="#2c2c30" stroke-width="1.5"/>
+<text x="904" y="284" fill="#f6f3ea" font-size="18" text-anchor="middle">30</text>
+<rect x="934" y="264" width="70" height="28" rx="5" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.4" opacity="0.45"/>
+<text x="969" y="283.44" fill="#f4d345" font-size="16" text-anchor="middle" opacity="0.45">Chen</text>
+<text x="1095" y="284" fill="#8d8d93" font-size="16" text-anchor="middle">empty</text>
+<text x="1238" y="284" fill="#8d8d93" font-size="18" text-anchor="end">1 × 0 = 0</text>
+<rect x="880" y="314" width="370" height="52" rx="8" fill="none" stroke="#2c2c30" stroke-width="1.5"/>
+<text x="904" y="346" fill="#f6f3ea" font-size="18" text-anchor="middle">40</text>
+<rect x="934" y="326" width="70" height="28" rx="5" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.4"/>
+<text x="969" y="345.44" fill="#f4d345" font-size="16" text-anchor="middle">Dara</text>
+<rect x="1064" y="326" width="62" height="28" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4"/>
+<text x="1095" y="345.44" fill="#58c4dd" font-size="16" text-anchor="middle">OS1</text>
+<rect x="1022" y="326" width="28" height="28" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1"/>
+<text x="1238" y="346" fill="#f6f3ea" font-size="18" text-anchor="end">1 × 1 = 1</text>
+<rect x="880" y="376" width="370" height="88" rx="8" fill="none" stroke="#2c2c30" stroke-width="1.5"/>
+<text x="904" y="426" fill="#f6f3ea" font-size="18" text-anchor="middle">50</text>
+<rect x="934" y="406" width="70" height="28" rx="5" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.4"/>
+<text x="969" y="425.44" fill="#f4d345" font-size="16" text-anchor="middle">Eli</text>
+<rect x="1064" y="388" width="62" height="28" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4"/>
+<text x="1095" y="407.44" fill="#58c4dd" font-size="16" text-anchor="middle">KV3</text>
+<rect x="1022" y="388" width="28" height="28" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1"/>
+<rect x="1064" y="424" width="62" height="28" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4"/>
+<text x="1095" y="443.44" fill="#58c4dd" font-size="16" text-anchor="middle">KV4</text>
+<rect x="1022" y="424" width="28" height="28" rx="4" fill="#f0608f" stroke="#f0608f" stroke-width="1"/>
+<text x="1238" y="426" fill="#f6f3ea" font-size="18" text-anchor="end">1 × 2 = 2</text>
+<text x="1238" y="494" fill="#f6f3ea" font-size="18" text-anchor="end">6 rows</text>
+<text x="630" y="540" fill="#f6f3ea" font-size="18" text-anchor="middle">The boxes are the blocks of the sorted grid, without the empty area. So one picture can move into the next.</text>
+</svg>

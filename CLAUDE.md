@@ -2,6 +2,13 @@
 
 Read `README.md` first: it gives the idea, the structure, and the commands.
 
+## Before a scene
+
+A new section or topic starts with research, not with a storyboard and not with
+code. Follow `.claude/skills/research-pictures/SKILL.md`. It gives one file in
+`research/`, and the owner chooses the pictures from it. A scene without a
+research file fails in `pnpm test`.
+
 ## Rules for a scene
 
 - `math.ts` is pure. No imports from React, three.js, or the app. All geometry
