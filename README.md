@@ -10,7 +10,8 @@ Status: the parts for scenes, and two placeholder scenes that prove that the
 parts work together: one in 3D and one flat. All scenes have one look. See
 "The look" below.
 
-`join-look-up` is a sample of a finished scene. No other part needs it.
+`join-look-up` and `serializable-mix` are samples of a finished scene. No other
+part needs them.
 
 ## Commands
 
@@ -60,26 +61,32 @@ steps, not the beats.
 
 A control is one of five kinds:
 
-| Kind     | What the person does                               | Value                      |
-| -------- | -------------------------------------------------- | -------------------------- |
-| `slider` | Moves a slider.                                    | A number in a range.       |
-| `toggle` | Sets a switch.                                     | 0 or 1.                    |
-| `choice` | Selects one of some options.                       | The index of the option.   |
-| `answer` | Types a whole number, as the answer to a question. | A whole number in a range. |
-| `direct` | Clicks or drags in the picture itself.             | A number in a range.       |
+| Kind     | What the person does                   | Value                      |
+| -------- | -------------------------------------- | -------------------------- |
+| `slider` | Moves a slider.                        | A number in a range.       |
+| `toggle` | Sets a switch.                         | 0 or 1.                    |
+| `choice` | Selects one of some options.           | The index of the option.   |
+| `answer` | Gives the answer to a question.        | A whole number in a range. |
+| `direct` | Clicks or drags in the picture itself. | A number in a range.       |
 
 A step or a beat lists the controls that it offers. A value from the person
 counts only where its control is offered. When the time moves to a moment that
 does not offer the control, the value is dropped.
 
-A click area of a picture sets one or more values of `direct` controls. All values
-of one click stay together. A second click on an area with `pressed: true` gives
-control back to the steps.
+A click area of a picture sets one or more values of `direct` controls, or the
+answer to the question of the moment. All values of one click stay together. A
+second click on an area with `pressed: true` gives control back to the steps.
 
 A beat with `ask` is a **question**: the scene shows the question and waits for
-the time of the beat. The person types an answer or selects "Show me", and the
+the time of the beat. The person gives an answer or selects "Show me", and the
 scene goes on. An answer is not control of the picture: it stays when the
 person gives control back.
+
+The person types the number. If the control has `options`, a word for each
+number, then the person presses a button instead. A click area of the picture can
+set the asked parameter too: this click is the answer, and the scene goes on. Such
+an area is there only while the scene asks. After an answer, the keyboard is at the
+button "Pause".
 
 A parameter with `snap: true` is a whole number with a discrete meaning, such as
 an index or a switch. It does not move smoothly. It has its new value for the
@@ -241,10 +248,10 @@ depend on the topic:
   the playback part keep their place when the words change.
 - The text of the picture is clear against its ground, also the quiet text.
 - The caption shows one time, and so does the formula.
-- On a computer, a tablet and a phone, the picture, the caption, the field for an
-  answer and the playback part are in the window together. Beside or below a wide
-  picture, the formula and the sliders are in the window too. In a very low window,
-  a scroll shows all words. No formula is wider than its place.
+- On a computer, a tablet and a phone, the picture, the caption, the field or the
+  buttons for an answer and the playback part are in the window together. Beside
+  or below a wide picture, the formula and the sliders are in the window too. In
+  a very low window, a scroll shows all words. No formula is wider than its place.
 - A scene at rest shows all of its caption, also at the first moment of a step.
 - On a phone, the page does not scroll by itself: not during play, and not when
   the Tab key goes to the playback part.

@@ -383,7 +383,6 @@ input[type="range"]::-moz-range-thumb {
   gap: var(--space-2);
 }
 
-/* The time has a fixed room, so nothing moves when it gets one more digit. */
 .transport-status {
   min-width: 6rem;
   margin-left: auto;
@@ -446,8 +445,34 @@ input[type="range"]::-moz-range-thumb {
 .ask {
   display: grid;
   gap: var(--space-2);
-  padding-bottom: var(--space-3);
+  margin: 0;
+  padding: 0 0 var(--space-3);
+  border: 0;
   border-bottom: 1px solid var(--border);
+}
+
+/* The question with a button for each answer. The legend of a group stands in its border without this. */
+.ask legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+
+/* The answer that the person gave before. */
+.ask button[aria-pressed="true"] {
+  border-color: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--fg);
+}
+
+/* In a small window, the caption beside or above the buttons has the question already. */
+@media (max-width: 39.99rem), (max-height: 30rem) {
+  .ask legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .ask-row {
@@ -756,7 +781,7 @@ input[type="range"]::-moz-range-thumb {
   }
 
   .transport .scrubber {
-    flex: 1 1 calc(100% - 7rem);
+    flex: 1 1 calc(100% - 8.5rem);
   }
 
   .transport-status {
@@ -898,6 +923,7 @@ input[type="range"]::-moz-range-thumb {
   }
 
   .steps button[aria-current="step"],
+  .ask button[aria-pressed="true"],
   .hit:is(:focus-visible, [aria-pressed="true"]) {
     outline: 3px solid;
     outline-offset: -3px;

@@ -23,9 +23,12 @@ export function SceneOverlay({ scene, store }: SceneOverlayProps) {
   const overrides = usePlayer(store, (player) => player.overrides);
 
   const channel = useMemo((): ControlChannel => {
+    const answers = scene.controls.filter(({ kind }) => kind === "answer").map(({ key }) => key);
+    /** The controls that a click can set now. A click can give an answer only while the scene asks for it. */
     const offeredNow = (): readonly string[] => {
-      const state = store.getState();
-      return scene.frame(state.t, state.overrides).controls;
+      const { t: now, overrides: own } = store.getState();
+      const { controls, question } = scene.frame(now, own);
+      return controls.filter((key) => !answers.includes(key) || key === question?.key);
     };
     const drop = (keys: readonly string[]): void => {
       const { overrides: own, keepOnly } = store.getState();
@@ -33,9 +36,16 @@ export function SceneOverlay({ scene, store }: SceneOverlayProps) {
     };
     return {
       set(values) {
+        const { t: now, overrides: own, goOn } = store.getState();
+        const { question } = scene.frame(now, own);
         const offered = offeredNow();
-        const directed = scene.frame(store.getState().t, NONE).params;
+        const directed = scene.frame(now, NONE).params;
         const allowed = Object.entries(values).filter(([key]) => offered.includes(key));
+        // The scene asks for one of these values, so the click is the answer.
+        if (allowed.some(([key]) => key === question?.key)) {
+          goOn(question?.resumeAt ?? now, Object.fromEntries(allowed));
+          return;
+        }
         // The values of one click belong together. If the steps give all of them too, they are no control of the person.
         if (allowed.some(([key, value]) => directed[key] !== value)) {
           store.getState().takeControls(Object.fromEntries(allowed));

@@ -38,6 +38,11 @@ export function Controls({ scene, store }: ControlsProps) {
   if (scene.controls.length === 0) {
     return null;
   }
+  // A scene that only asks questions has nothing to give back.
+  const canControl = scene.controls.some((control) => !scene.kept.includes(control.key));
+  if (!canControl && asked === undefined) {
+    return null;
+  }
 
   return (
     <section className="controls" aria-label="Parameters">
@@ -92,12 +97,16 @@ export function Controls({ scene, store }: ControlsProps) {
           return null;
         })}
       {/* Not `disabled`: a button that becomes disabled loses the focus of the keyboard. */}
-      <button type="button" aria-disabled={!inControl} onClick={release}>
-        Give control back
-      </button>
-      <p className="hint" data-testid="control-state" aria-live="polite">
-        {inControl ? "You control the picture." : "The steps control the picture."}
-      </p>
+      {canControl && (
+        <>
+          <button type="button" aria-disabled={!inControl} onClick={release}>
+            Give control back
+          </button>
+          <p className="hint" data-testid="control-state" aria-live="polite">
+            {inControl ? "You control the picture." : "The steps control the picture."}
+          </p>
+        </>
+      )}
     </section>
   );
 }
@@ -185,13 +194,39 @@ interface AskProps {
   readonly onShow: () => void;
 }
 
-/** The question of the scene: a field for a whole number, and a way to go on without an answer. */
+/**
+ * The question of the scene: a field for a whole number or a button for each
+ * possible answer, and a way to go on without an answer.
+ */
 function Ask({ control, answer, onEdit, onAnswer, onShow }: AskProps) {
   const id = useId();
   // The text in the field while the person types. It is not a part of the picture.
   const [text, setText] = useState(answer === undefined ? "" : String(answer));
   const typed = text.trim() === "" ? Number.NaN : Number(text);
   const valid = Number.isInteger(typed) && typed >= control.min && typed <= control.max;
+  if (control.options !== undefined) {
+    return (
+      <fieldset className="ask" data-testid="ask">
+        <legend>{control.label}</legend>
+        <div className="ask-row">
+          {control.options.map((option, index) => (
+            <button
+              key={option}
+              type="button"
+              className="primary"
+              aria-pressed={answer === control.min + index}
+              onClick={() => onAnswer(control.min + index)}
+            >
+              {option}
+            </button>
+          ))}
+          <button type="button" onClick={onShow}>
+            Show me
+          </button>
+        </div>
+      </fieldset>
+    );
+  }
   return (
     <form
       className="ask"

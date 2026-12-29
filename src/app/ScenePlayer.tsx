@@ -45,6 +45,7 @@ export function ScenePlayer({ scene, link }: ScenePlayerProps) {
       data-scene-id={scene.id}
       data-caption={scene.stage.caption ?? "words"}
       data-more={scene.more}
+      data-controls={scene.controls.length - scene.kept.length}
     >
       <header className="page-header">
         <h1>{scene.title}</h1>

@@ -64,6 +64,15 @@ function rangeOf(sceneId: string, key: string, control: Control): Range {
       if (!(control.min < control.max)) {
         throw new Error(`Scene "${sceneId}": the control of "${key}" needs min < max.`);
       }
+      if (
+        control.kind === "answer" &&
+        control.options !== undefined &&
+        control.options.length !== control.max - control.min + 1
+      ) {
+        throw new Error(
+          `Scene "${sceneId}": the control of "${key}" needs one option for each answer from min to max.`,
+        );
+      }
       return { min: control.min, max: control.max };
   }
 }

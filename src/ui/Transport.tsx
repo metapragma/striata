@@ -1,7 +1,12 @@
+import { useRef } from "react";
 import { type PlayerStore, usePlayer } from "../player/store";
 import type { Scene } from "../scenes/types";
 import { previousStop } from "../timeline/stops";
+import { useFocusAfterRemoval } from "./focus";
 import { formatNumber } from "./format";
+
+/** A space as wide as a digit. With it, the time has the same width at each moment, so nothing beside it moves. */
+const FIGURE_SPACE = "\u2007";
 
 interface TransportProps {
   readonly scene: Scene;
@@ -15,9 +20,12 @@ export function Transport({ scene, store }: TransportProps) {
   const duration = usePlayer(store, (player) => player.duration);
   const playing = usePlayer(store, (player) => player.playing);
   const { toggle, seek, pause } = store.getState();
+  const play = useRef<HTMLButtonElement>(null);
+  useFocusAfterRemoval(play);
   const { steps } = scene;
   const { stepIndex } = scene.frame(t, overrides);
   const starts = steps.map((step) => step.start);
+  const end = formatNumber(duration, 1);
 
   return (
     <section className="transport" aria-label="Playback">
@@ -25,7 +33,7 @@ export function Transport({ scene, store }: TransportProps) {
         <button type="button" onClick={() => seek(previousStop(starts, t))}>
           Previous step
         </button>
-        <button type="button" className="primary" onClick={toggle}>
+        <button ref={play} type="button" className="primary" onClick={toggle}>
           {playing ? "Pause" : "Play"}
         </button>
         <button type="button" onClick={() => seek(starts[stepIndex + 1] ?? duration)}>
@@ -49,7 +57,7 @@ export function Transport({ scene, store }: TransportProps) {
           ))}
         </ol>
         <span className="transport-status" data-testid="status">
-          {formatNumber(t, 1)} s of {formatNumber(duration, 1)} s
+          {formatNumber(t, 1).padStart(end.length, FIGURE_SPACE)} s of {end} s
         </span>
       </div>
       <input

@@ -147,7 +147,7 @@ interface HitProps {
   /** What a click does, in words. A screen reader reads it. */
   readonly label: string;
   /** True or false for an area that works as a switch. */
-  readonly pressed?: boolean;
+  readonly pressed?: boolean | undefined;
   /** False: the Tab key does not stop here. Default: true. */
   readonly tabStop?: boolean;
   readonly onPress: () => void;

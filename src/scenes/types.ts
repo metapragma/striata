@@ -37,15 +37,21 @@ export interface ChoiceControl {
 }
 
 /**
- * A whole number that the person types as the answer to a question of the
+ * A whole number that the person gives as the answer to a question of the
  * scene. The label is the question in a few words. An answer does not count
  * as control of the picture, and the person keeps it when control goes back.
+ * A click area of the picture can give the answer too, and then the scene goes on.
  */
 export interface AnswerControl {
   readonly kind: "answer";
   readonly label: string;
   readonly min: number;
   readonly max: number;
+  /**
+   * The possible answers in words, one for each number from `min` to `max`. The
+   * person presses one of them. Without this list, the person types the number.
+   */
+  readonly options?: readonly string[];
 }
 
 /**

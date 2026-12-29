@@ -206,6 +206,7 @@ test("each scene plays, stops, and goes to a step", async ({ page }) => {
 
 test("in each scene, the person can take control and give it back", async ({ page }) => {
   const errors = collectErrors(page);
+  let moved = 0;
   for (const scene of await listScenes(page)) {
     await test.step(scene.id, async () => {
       await openScene(page, scene.id, 0);
@@ -213,9 +214,10 @@ test("in each scene, the person can take control and give it back", async ({ pag
         .getByRole("region", { name: "Parameters", exact: true })
         .getByRole("slider");
       if ((await sliders.count()) === 0) {
-        // This scene has no parameter that a person controls.
+        // This scene has no parameter that a person controls with a slider.
         return;
       }
+      moved += 1;
       const state = page.getByTestId("control-state");
       await expect(state).toHaveText("The steps control the picture.");
       const before = await stagePicture(page);
@@ -237,8 +239,15 @@ test("in each scene, the person can take control and give it back", async ({ pag
       expect((await stagePicture(page)).equals(before)).toBe(true);
     });
   }
+  // The scaffold has a scene with a slider. Without one, this test checks nothing.
+  expect(moved).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
+
+/** True: a person can control the picture of the open scene, and not only answer its questions. */
+async function hasControls(page: Page): Promise<boolean> {
+  return Number(await page.getByRole("main").getAttribute("data-controls")) > 0;
+}
 
 /** A phone of 390 x 844. The browser uses a part of the height. */
 const PHONE = { width: 390, height: 780 };
@@ -328,6 +337,8 @@ test("in each scene, a click area changes something when the person presses it",
         // The first and the last area of the moment. A test of the model can check all of them.
         const last = (await areas(page).count()) - 1;
         for (const index of last < 0 ? [] : new Set([0, last])) {
+          await seek(page, t);
+          const asks = await page.getByTestId("ask").isVisible();
           const target = areas(page).nth(index);
           const label = (await target.getAttribute("aria-label")) ?? "";
           const before = await stamp(page);
@@ -336,6 +347,11 @@ test("in each scene, a click area changes something when the person presses it",
           pressed += 1;
           if (label === "" || (await stamp(page)) === before) {
             dead.push(`${scene.id}, ${t} s: "${label}"`);
+          }
+          // This press was the answer to a question, and the scene plays on.
+          if (asks && !(await page.getByTestId("ask").isVisible())) {
+            await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeFocused();
+            continue;
           }
           // The same press again takes the mark away, and the steps have the control again.
           await expect(target).toBeFocused();
@@ -366,10 +382,13 @@ test("each question of each scene waits for an answer, and the scene goes on aft
       await openScene(page, scene.id, 0);
       const ask = page.getByTestId("ask");
       const field = ask.getByRole("spinbutton");
+      // The question can have a button for each answer.
+      const options = ask.locator("button[aria-pressed]");
       const seen = new Set<string>();
       for (const t of await momentsOf(page, 1)) {
         await seek(page, t);
-        const question = (await ask.isVisible()) ? await ask.locator("label").innerText() : "";
+        const words = ask.locator("label, legend");
+        const question = (await ask.isVisible()) ? await words.innerText() : "";
         if (question === "" || seen.has(question)) {
           continue;
         }
@@ -378,7 +397,11 @@ test("each question of each scene waits for an answer, and the scene goes on aft
         for (const answers of [true, false]) {
           await seek(page, t);
           const before = await stamp(page);
-          if (answers) {
+          const state = page.getByTestId("control-state");
+          if (answers && (await options.count()) > 0) {
+            await expect(ask.locator("button[aria-pressed=true]")).toHaveCount(0);
+            await options.last().click();
+          } else if (answers) {
             await expect(field).toHaveValue("");
             await field.fill((await field.getAttribute("max")) ?? "");
             await ask.getByRole("button", { name: "Check", exact: true }).click();
@@ -387,15 +410,18 @@ test("each question of each scene waits for an answer, and the scene goes on aft
           }
           // The scene plays, and it has left the question.
           const pause = page.getByRole("button", { name: "Pause", exact: true });
-          await expect(pause).toBeVisible();
-          await pause.click();
           await expect(ask).toBeHidden();
+          // The next key of the person works on the playback part.
+          await expect(pause).toBeFocused();
+          await pause.click();
           await settle(page);
           expect(await stamp(page)).not.toBe(before);
           // An answer is not control of the picture.
-          await expect(page.getByTestId("control-state")).toHaveText(
-            "The steps control the picture.",
-          );
+          if (await hasControls(page)) {
+            await expect(state).toHaveText("The steps control the picture.");
+          } else {
+            await expect(state).toHaveCount(0);
+          }
         }
       }
     });
@@ -413,6 +439,7 @@ test("in each scene, the controls keep their place when the words change", async
         await page.setViewportSize(size);
         await openScene(page, scene.id, 0);
         const oneColumn = size.width < 960;
+        const controls = await hasControls(page);
         const parts = {
           Parameters: page.getByRole("region", { name: "Parameters", exact: true }),
           Playback: page.getByRole("region", { name: "Playback", exact: true }),
@@ -422,12 +449,17 @@ test("in each scene, the controls keep their place when the words change", async
           await seek(page, t);
           await page.evaluate(() => window.scrollTo(0, 0));
           for (const name of ["Parameters", "Playback"] as const) {
+            // A scene that only asks questions has no controls between them.
+            if (name === "Parameters" && !controls && (await parts[name].count()) === 0) {
+              continue;
+            }
             // On a tablet, the words have no room of their own. On a phone, a question moves the controls on purpose.
             const free =
               name === "Parameters" &&
               oneColumn &&
               (size !== PHONE || (await page.getByTestId("ask").isVisible()));
             if (!free) {
+              await expect(parts[name]).toBeVisible();
               const box = await parts[name].boundingBox();
               places[name].add(Math.round(box?.y ?? -1));
             }
@@ -503,8 +535,8 @@ test("each scene fits in the windows of computers, tablets and phones", async ({
               found.push("the caption is not in the window");
             }
             // On a phone, the field for the answer comes with the caption, and the formula below it needs a scroll.
-            if (!shownOf('[data-testid="ask"] input').every(isIn)) {
-              found.push("the field for the answer is not in the window");
+            if (!shownOf('[data-testid="ask"] :is(input, button[aria-pressed])').every(isIn)) {
+              found.push("the field or a button for the answer is not in the window");
             }
             // The formula of the moment shows one time: in the picture, or with the other words.
             const formulas = document.querySelectorAll('[data-testid="formula"]:has(.katex)');
