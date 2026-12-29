@@ -24,7 +24,7 @@ export const scene = defineScene<RotationParams, RotationModel>({
   params: {
     angle: {
       initial: 0,
-      control: { label: "Angle θ in radians", min: 0, max: TAU, step: 0.01 },
+      control: { kind: "slider", label: "Angle θ in radians", min: 0, max: TAU, step: 0.01 },
     },
     circle: { initial: 0 },
   },

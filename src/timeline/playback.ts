@@ -51,15 +51,48 @@ export function advance(state: PlaybackState, seconds: number): PlaybackState {
 
 /** The person sets a value. Playback stops, so that the person can explore. */
 export function takeControl(state: PlaybackState, key: string, value: number): PlaybackState {
-  if (!Number.isFinite(value)) {
-    return state;
-  }
-  return { ...state, playing: false, overrides: { ...state.overrides, [key]: value } };
+  return takeControls(state, { [key]: value });
 }
 
-/** Gives all values back to the timeline. */
-export function release(state: PlaybackState): PlaybackState {
-  return Object.keys(state.overrides).length === 0 ? state : { ...state, overrides: {} };
+/**
+ * The person sets some values in one action. Playback stops. A value that is
+ * not a finite number is ignored.
+ */
+export function takeControls(state: PlaybackState, values: Overrides): PlaybackState {
+  const overrides = merge(state.overrides, values);
+  return overrides === state.overrides ? state : { ...state, playing: false, overrides };
+}
+
+/**
+ * Gives values back to the timeline. The values with a name in `keep` stay
+ * with the person. Without `keep`, the timeline directs everything again.
+ */
+export function release(state: PlaybackState, keep: readonly string[] = []): PlaybackState {
+  const kept = Object.entries(state.overrides).filter(([key]) => keep.includes(key));
+  if (kept.length === Object.keys(state.overrides).length) {
+    return state;
+  }
+  return { ...state, overrides: Object.fromEntries(kept) };
+}
+
+/**
+ * The scene waited for the person, and now it goes on from the time t. The
+ * person can give an answer in `values`. An answer does not stop playback.
+ */
+export function goOn(state: PlaybackState, t: number, values: Overrides = {}): PlaybackState {
+  const next = clamp(t, state.duration);
+  return {
+    ...state,
+    t: next,
+    playing: next < state.duration,
+    overrides: merge(state.overrides, values),
+  };
+}
+
+/** Adds the finite values to the overrides. Returns the same object if there is none. */
+function merge(overrides: Overrides, values: Overrides): Overrides {
+  const finite = Object.entries(values).filter(([, value]) => Number.isFinite(value));
+  return finite.length === 0 ? overrides : { ...overrides, ...Object.fromEntries(finite) };
 }
 
 function clamp(t: number, duration: number): number {

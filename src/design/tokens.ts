@@ -7,6 +7,8 @@ import { useSyncExternalStore } from "react";
 
 export const COLOR_TOKENS = [
   "bg",
+  "surface",
+  "border",
   "fg",
   "muted",
   "grid",
@@ -56,7 +58,10 @@ function readTokens(): Tokens {
     COLOR_TOKENS.map((name) => [name, cssColorToHex(style.getPropertyValue(`--${name}`))]),
   ) as Record<ColorToken, string>;
   const lineWidth = Number.parseFloat(style.getPropertyValue("--line-width"));
-  return { color, lineWidth: Number.isFinite(lineWidth) ? lineWidth : 2 };
+  return {
+    color,
+    lineWidth: Number.isFinite(lineWidth) ? lineWidth : 2,
+  };
 }
 
 let cached: Tokens | null = null;

@@ -8,6 +8,13 @@ Read `README.md` first: it gives the idea, the structure, and the commands.
   and all numbers that the scene shows come from `model(params)`.
 - `view.tsx` draws the model and calculates nothing. `Math` is blocked in the
   `.tsx` files of a scene. If the view needs a number, add it to the model.
+- `overlay.tsx` draws the text, the lines and the click areas on the picture. It
+  also calculates nothing: the model gives each place, each text and the values
+  that a click sets. For a flat picture, the model gives a `Drawing`, and the
+  parts in `src/stage/Drawing.tsx` draw it.
+- A value from the person reaches the scene only through a control of a
+  parameter. A click in the picture sets a `direct` control with `useControl`.
+- A discrete parameter (an index, a switch) has `snap: true`.
 - The picture is a function of `(t, overrides)` only. No `useFrame` animation,
   no timers, no local state that changes the picture, no random numbers.
 - A scene imports only from `src/stage`, `src/ui`, `src/math`, `src/timeline`,
@@ -17,7 +24,8 @@ Read `README.md` first: it gives the idea, the structure, and the commands.
 - Colors come from the tokens in `src/design/tokens.css`. No color literals in
   a scene. One quantity has one token, in the picture and in the formula.
 - The scene id never changes after the scene is merged.
-- Each step has a caption. Write captions as full sentences.
+- Each step and each beat has a caption. Write captions as full sentences. A
+  caption can show a number from the model, but it must not calculate.
 - Do not copy text or figures from a book into the repository. Refer to the
   book with `source: { book, chapter, pages }`.
 
@@ -28,6 +36,8 @@ Read `README.md` first: it gives the idea, the structure, and the commands.
   in `src/test/approx.ts`.
 - When you add a property, break the code on purpose one time and make sure
   that the test fails.
+- A rule that every scene must pass goes in `src/scenes/every-scene.test.ts` or
+  in `e2e/scenes.spec.ts`, not in the tests of one scene.
 - Do not skip a test and do not weaken an assertion to get a pass.
 
 ## Before you finish

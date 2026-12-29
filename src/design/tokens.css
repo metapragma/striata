@@ -3,41 +3,44 @@
  * The page uses them as CSS custom properties. The 3D scene reads the same
  * properties through `tokens.ts`, so a color has one value in both places.
  *
- * The values are placeholders. The visual style is not decided yet.
+ * The style is that of mathematics films: a black canvas, the typeface of TeX
+ * for the text in the picture, and few vivid colors.
  */
 :root {
   color-scheme: dark;
 
   /* Surfaces */
-  --bg: #14161a;
-  --surface: #1c1f25;
-  --border: #2e333c;
+  --bg: #000000;
+  --surface: #0c0c0d;
+  --border: #2c2c30;
 
   /* Text */
-  --fg: #e8e6e3;
-  --muted: #9aa0aa;
+  --fg: #f6f3ea;
+  --muted: #8d8d93;
 
   /* Scene: the reference frame */
-  --grid: #2b3038;
-  --axis: #6b7280;
+  --grid: #26262a;
+  --axis: #707077;
 
   /*
    * Symbol colors. A symbol in a formula and its object in the scene use the
    * same slot, so that the eye can link them. A scene gives each slot a meaning.
    */
-  --sym-1: #f0e442;
-  --sym-2: #56b4e9;
-  --sym-3: #cc79a7;
-  --sym-4: #009e73;
+  --sym-1: #f4d345;
+  --sym-2: #58c4dd;
+  --sym-3: #f0608f;
+  --sym-4: #3fbf8f;
 
   /* Width of lines in the scene, in CSS pixels. */
   --line-width: 3px;
 
   /* Type */
   --font-text: system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* The font of the text in the picture and of the words of a step: the typeface of the formulas. */
+  --font-picture: KaTeX_Main, "CMU Serif", "Latin Modern Roman", "Times New Roman", serif;
   --text-s: 0.875rem;
   --text-m: 1rem;
-  --text-l: 1.375rem;
+  --text-l: 1.25rem;
 
   /* Space */
   --space-1: 0.25rem;

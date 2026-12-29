@@ -19,6 +19,11 @@ export const manifest: readonly SceneEntry[] = [
     title: "Placeholder: rotate a vector",
     load: () => import("./placeholder-rotation/scene").then((module) => module.scene),
   },
+  {
+    id: "placeholder-squares",
+    title: "Placeholder: odd numbers make a square",
+    load: () => import("./placeholder-squares/scene").then((module) => module.scene),
+  },
 ];
 
 export function findEntry(id: string): SceneEntry | undefined {

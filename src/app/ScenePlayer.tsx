@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createPlayerStore, type PlayerStore, usePlayer } from "../player/store";
+import { createPlayerStore, type Player, type PlayerStore, usePlayer } from "../player/store";
 import { useClock } from "../player/useClock";
 import type { Scene } from "../scenes/types";
 import { Stage } from "../stage/Stage";
@@ -9,6 +9,8 @@ import { Controls } from "../ui/Controls";
 import { Narration } from "../ui/Narration";
 import { Transport } from "../ui/Transport";
 import type { Link } from "./link";
+import { PictureFormula } from "./PictureFormula";
+import { SceneOverlay } from "./SceneOverlay";
 import { SceneView } from "./SceneView";
 
 interface ScenePlayerProps {
@@ -23,35 +25,68 @@ interface ScenePlayerProps {
  */
 export function ScenePlayer({ scene, link }: ScenePlayerProps) {
   const [store] = useState(() =>
-    createPlayerStore(scene.duration, startTime(scene, link), controlled(scene, link.overrides)),
+    createPlayerStore(
+      scene.duration,
+      startTime(scene, link),
+      controlled(scene, link.overrides),
+      scene.kept,
+    ),
   );
   const playing = usePlayer(store, (player) => player.playing);
   useClock(store);
-  useSavedProgress(scene.id, store, link.t === null && link.stepId === null);
+  useSavedProgress(scene, store, link);
+  useOfferedControlsOnly(scene, store);
 
   // This component does not read the time. Each part below reads what it needs,
   // so that only those parts update while the scene plays.
   return (
-    <main className="page" data-scene-id={scene.id}>
+    <main className="page player" data-scene-id={scene.id}>
       <header className="page-header">
         <h1>{scene.title}</h1>
+        {scene.source !== null && (
+          <p className="muted">
+            Source: {scene.source.book}, chapter {scene.source.chapter}
+            {scene.source.pages !== undefined &&
+              `, pages ${scene.source.pages[0]} to ${scene.source.pages[1]}`}
+          </p>
+        )}
         <a href="./">All scenes</a>
       </header>
-      {scene.source !== null && (
-        <p className="muted">
-          Source: {scene.source.book}, chapter {scene.source.chapter}
-          {scene.source.pages !== undefined &&
-            `, pages ${scene.source.pages[0]} to ${scene.source.pages[1]}`}
-        </p>
-      )}
-      <Stage animating={playing}>
-        <SceneView scene={scene} store={store} />
-      </Stage>
-      <Narration scene={scene} store={store} />
-      <Transport scene={scene} store={store} />
-      <Controls scene={scene} store={store} />
+      <div className="player-picture">
+        <Stage
+          animating={playing}
+          frame={scene.stage.frame}
+          camera={scene.stage.camera}
+          overlay={
+            <>
+              <SceneOverlay scene={scene} store={store} />
+              {scene.stage.formula === "picture" && <PictureFormula scene={scene} store={store} />}
+            </>
+          }
+        >
+          <SceneView scene={scene} store={store} />
+        </Stage>
+        <Transport scene={scene} store={store} />
+      </div>
+      <div className="player-words">
+        <Narration scene={scene} store={store} />
+        <Controls scene={scene} store={store} />
+      </div>
     </main>
   );
+}
+
+/**
+ * A value of the person counts only in the steps that offer its control. When
+ * the time moves to a step that does not offer it, the value is dropped, so
+ * that it does not come back by surprise in a later step.
+ */
+function useOfferedControlsOnly(scene: Scene, store: PlayerStore): void {
+  useEffect(() => {
+    const drop = (state: Player) => state.keepOnly(scene.frame(state.t, state.overrides).controls);
+    drop(store.getState());
+    return store.subscribe(drop);
+  }, [scene, store]);
 }
 
 /** A time in the link wins. Then a step in the link. Then the start. */
@@ -79,7 +114,9 @@ const SAVE_DELAY_MS = 500;
  * changes and when the person leaves. A link that names a moment has priority,
  * so nothing is restored then.
  */
-function useSavedProgress(sceneId: string, store: PlayerStore, restore: boolean): void {
+function useSavedProgress(scene: Scene, store: PlayerStore, link: Link): void {
+  const sceneId = scene.id;
+  const restore = link.t === null && link.stepId === null;
   useEffect(() => {
     const progress = progressStore();
     let current = true;
@@ -102,6 +139,12 @@ function useSavedProgress(sceneId: string, store: PlayerStore, restore: boolean)
           // The person can start to use the player before the saved position arrives.
           if (current && !touched && saved !== null) {
             store.getState().seek(saved.t);
+            // The values of the link were given for the moment that opens. The start
+            // of the scene dropped the values that it does not offer, so they are set again.
+            const values = controlled(scene, link.overrides);
+            if (Object.keys(values).length > 0) {
+              store.getState().takeControls(values);
+            }
           }
         },
         () => undefined,
@@ -126,5 +169,5 @@ function useSavedProgress(sceneId: string, store: PlayerStore, restore: boolean)
       window.removeEventListener("pagehide", flush);
       flush();
     };
-  }, [sceneId, store, restore]);
+  }, [scene, sceneId, store, restore, link]);
 }
