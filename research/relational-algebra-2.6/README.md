@@ -1,6 +1,6 @@
 ---
 section: Database System Concepts, 7th edition, section 2.6, pages 48 to 58
-scenes: [product-and-join]
+scenes: [product-and-join, join-look-up]
 date: 2026-12-25
 ---
 
@@ -14,7 +14,7 @@ date: 2026-12-25
 | 2. Select | One flat table. Rows that fail go dim and stay visible | Indirect, measured | Not open |
 | 3. Project | The same table. Columns leave, then equal rows meet and become one. Then dots that fall onto one axis, as the reason | Table: argument (in one test, animated tables did not help). Dots: indirect, measured | Not open |
 | 4. Product | A flat grid, values at the edges, no heights | Argument and practice. The grid was not tested | Not open |
-| 5. Join | Lines for "who is the partner", grid for "which pairs pass". New: one box for each id | Lines and grid: indirect, measured. Boxes: argument, and one indirect, measured result that a third picture helps only a little | **Chosen: add the boxes** |
+| 5. Join | Lines for "who is the partner", grid for "which pairs pass". New: one box for each id | Lines and grid: indirect, measured. Boxes: argument, and one indirect, measured result that a third picture helps only a little | **Chosen: add the boxes.** The first scene shows a look-up (see the candidates) |
 | 6. Set operators | Two lines on one shared axis | Indirect, measured: tests with 3 to 7 sets, not with two sets or the difference. One result against it | **Chosen: lines** |
 | 7. Rename and self-join | One table on both edges of the grid. The diagonal is a row with itself | Argument for the grid. The error is measured | **Chosen: grid** |
 | 8. Composition and equivalence | A tree of operators with the number of rows on each edge, and one pair that breaks | Argument and practice | Not open |
@@ -279,6 +279,11 @@ The same: the values in a kept pair. A row can be in no pair, one pair or many.
   defines a join in this way, in words: group both tables by the key, then make all
   pairs in each group (part). No source was opened that draws it with boxes. The boxes are the blocks of the sorted grid without the empty area,
   so the pictures can change into each other.
+- A look-up, added later with the scene `join-look-up`: a flight has only the number of its
+  pilot. A line goes to the same number in `pilot`, and a copy of that row comes to the
+  flight. Passes for the question "who is the partner of this row". It is exact when each
+  flight has one pilot. It does not show that a join is a product with a condition, and it
+  does not fit a condition such as `<`.
 - Two circles. Fails: a join makes pairs, it does not cut a set.
 - A direct move from two tables to the result, as in
   [tidyexplain](https://github.com/gadenbuie/tidyexplain) (its text and code were read,
