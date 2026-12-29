@@ -15,6 +15,11 @@ export interface SceneEntry {
 
 export const manifest: readonly SceneEntry[] = [
   {
+    id: "btree-split",
+    title: "B-tree: cut the full page",
+    load: () => import("./btree-split/scene").then((module) => module.scene),
+  },
+  {
     id: "join-look-up",
     title: "Join: look it up",
     load: () => import("./join-look-up/scene").then((module) => module.scene),
