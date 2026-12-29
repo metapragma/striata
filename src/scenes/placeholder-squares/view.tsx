@@ -4,5 +4,5 @@ import { tones } from "./symbols";
 
 /** The cells. */
 export function View({ model }: { readonly model: SquaresModel }) {
-  return <DrawingBoxes drawing={model.drawing} tones={tones} />;
+  return <DrawingBoxes drawing={model.drawing} tall={model.tall} tones={tones} />;
 }

@@ -9,7 +9,7 @@ export function View({ model }: { readonly model: RotationModel }) {
   const { color } = useTokens();
   return (
     <>
-      <Arrow to={model.original} color={color.muted} />
+      <Arrow to={model.original} color={color.muted} behind />
       <Stroke points={model.circle} color={color.muted} dashed />
       <Stroke points={model.path} color={color[symbols.angle]} />
       <Arrow to={model.rotated} color={color[symbols.vector]} />

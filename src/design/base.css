@@ -13,6 +13,7 @@ html {
   color: var(--fg);
   font-family: var(--font-text);
   font-size: var(--text-m);
+  font-weight: var(--weight-text);
   line-height: 1.5;
 }
 
@@ -21,13 +22,16 @@ body {
 }
 
 a {
-  color: var(--sym-2);
+  color: inherit;
+  text-decoration-color: var(--muted);
+  text-underline-offset: 0.2em;
 }
 
 h1 {
   margin: 0;
+  font-family: var(--font-picture);
   font-size: var(--text-l);
-  font-weight: 600;
+  font-weight: 400;
 }
 
 p {
@@ -44,27 +48,54 @@ button {
   padding: var(--space-1) var(--space-3);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 999px;
   cursor: pointer;
 }
 
-button:disabled {
+button:hover {
+  border-color: var(--muted);
+}
+
+button[aria-disabled="true"] {
   color: var(--muted);
+  border-color: var(--border);
   cursor: default;
 }
 
 button.primary {
   min-width: 5rem;
-  border-color: var(--fg);
+  border-color: var(--muted);
 }
 
 :focus-visible {
-  outline: 2px solid var(--sym-2);
+  outline: 2px solid var(--fg);
   outline-offset: 2px;
 }
 
+/* A thin quiet line with a round handle. */
 input[type="range"] {
-  accent-color: var(--sym-2);
+  appearance: none;
+  height: 1.25rem;
+  background: linear-gradient(var(--axis), var(--axis)) center / 100% 3px no-repeat;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 1rem;
+  height: 1rem;
+  background: var(--fg);
+  border: 0;
+  border-radius: 50%;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 1rem;
+  height: 1rem;
+  background: var(--fg);
+  border: 0;
+  border-radius: 50%;
 }
 
 .page {
@@ -104,80 +135,6 @@ input[type="range"] {
   list-style: none;
 }
 
-/*
- * A scene player. The picture, the words and the playback part are in the window
- * together. How this is done depends on the shape of the window.
- */
-.player {
-  max-width: 110rem;
-}
-
-.player-picture,
-.player-words {
-  display: grid;
-  gap: var(--space-3);
-  align-content: start;
-  min-width: 0;
-}
-
-/*
- * Two columns: the picture with the playback part, and the words beside it.
- * Also for a low window, such as a phone on its side.
- */
-@media (min-width: 60rem), (min-width: 40rem) and (max-height: 40rem) {
-  .player {
-    grid-template-columns: minmax(0, 1fr) clamp(16rem, 32%, 24rem);
-    column-gap: var(--space-4);
-    align-items: start;
-  }
-
-  .player > .page-header {
-    grid-column: 1 / -1;
-  }
-
-  /* The picture keeps its shape, so its width follows from the height of the window. */
-  .player-picture {
-    width: min(100%, max(30rem, calc((100dvh - 11.5rem) * 16 / 9)));
-    justify-self: center;
-    /* The picture stays in view when a long list of controls makes the page scroll. */
-    position: sticky;
-    top: var(--space-3);
-  }
-}
-
-/*
- * One column: the picture stays at the top of the window, the playback part
- * stays at the bottom, and the words and the controls scroll between them. A
- * person who moves a control must see the picture change.
- */
-@media (max-width: 39.99rem), (max-width: 59.99rem) and (min-height: 40.01rem) {
-  .player {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .player-picture {
-    display: contents;
-  }
-
-  .player-picture > .stage {
-    flex: none;
-    align-self: center;
-    width: min(100%, max(20rem, calc((100dvh - 26rem) * 16 / 9)));
-    position: sticky;
-    top: 0;
-    z-index: 1;
-  }
-
-  .player-picture > .transport {
-    order: 1;
-    position: sticky;
-    bottom: 0;
-    z-index: 1;
-    background: var(--bg);
-  }
-}
-
 /* The 3D picture. The size is fixed by the layout, not by the content. */
 .stage {
   position: relative;
@@ -201,12 +158,23 @@ input[type="range"] {
   pointer-events: none;
   /* The order of the parts in this layer is their own matter. */
   isolation: isolate;
-  font-family: var(--font-picture);
-  font-size: 4cqh;
   line-height: 1;
 }
 
-/* Lines and dots on the picture. One unit of the drawing is 1 cqh, and its origin is the middle of the picture. */
+/* The two fonts of a picture. The picture font keeps the thin form that it has at a large size. */
+.font-picture {
+  font-family: var(--font-picture);
+  font-weight: var(--weight-picture);
+  font-variant-numeric: lining-nums;
+  font-variation-settings: "opsz" 72;
+}
+
+.font-text {
+  font-family: var(--font-text);
+  font-weight: var(--weight-text);
+}
+
+/* Surfaces, lines and dots on the picture. One unit of the drawing is 1 cqh, and its origin is the middle of the picture. */
 .lines {
   position: absolute;
   top: 0;
@@ -216,16 +184,13 @@ input[type="range"] {
   overflow: visible;
   fill: none;
   stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  stroke-linejoin: miter;
 }
 
+/* A dot has no outline, so it is exactly as large as its radius. */
 .lines circle {
-  fill: var(--bg);
-}
-
-.lines .full {
   fill: currentColor;
+  stroke: none;
 }
 
 .lines .plate {
@@ -233,84 +198,61 @@ input[type="range"] {
   stroke: var(--border);
 }
 
-.tag {
-  position: absolute;
-  white-space: nowrap;
-  pointer-events: none;
-  user-select: none;
-  /* A dark edge, so that text on an object of the picture stays easy to read. */
-  text-shadow:
-    0 0 0.4cqh var(--bg),
-    0 0 0.4cqh var(--bg),
-    0 0 0.8cqh var(--bg);
+/*
+ * The color of a surface goes from its quiet form (--light 0) to its full color
+ * (--light 1). At each place of the light, --shine changes only the lightness.
+ */
+.soft-surface {
+  stroke: none;
 }
 
+.soft-surface stop {
+  --color: color-mix(in oklab, var(--full) calc(var(--light) * 100%), var(--quiet));
+  stop-color: oklch(from var(--color) calc(l + var(--shine)) c h);
+}
+
+/* Text at a place of the picture. `src/math/drawing.ts` has the font and the size of each kind of text. */
+.tag {
+  position: absolute;
+  /* A letter on a bent way can be a space, and a space alone must keep its width. */
+  white-space: pre;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The place is on the left end, in the middle or on the right end. */
 .tag-start {
-  transform: translate(0, -50%);
+  translate: 0 -50%;
 }
 
 .tag-middle {
-  transform: translate(-50%, -50%);
+  translate: -50% -50%;
 }
 
 .tag-end {
-  transform: translate(-100%, -50%);
+  translate: -100% -50%;
 }
 
-/* The kinds of text in a picture. A value has the size of the layer. */
-.tag-name {
-  font-size: 3.1cqh;
-  font-style: italic;
-}
-
-.tag-title {
-  font-size: 4.6cqh;
-}
-
-.tag-count {
-  font-size: 5.2cqh;
-}
-
-/* The one comparison that a step is about. */
-.tag-big {
-  font-size: 8cqh;
-}
-
-.tag-note {
-  font-size: 3.4cqh;
+/* A letter of a text on a bent way, with the letters after it. */
+.leaning {
+  display: inline-block;
+  transform-origin: left;
 }
 
 .tag-strong {
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
-/* The color of a token, for text in the picture. */
-.tone-fg {
-  color: var(--fg);
-}
-
-.tone-muted {
-  color: var(--muted);
-}
-
-.tone-border {
-  color: var(--border);
-}
-
-.tone-sym-1 {
-  color: var(--sym-1);
-}
-
-.tone-sym-2 {
-  color: var(--sym-2);
-}
-
-.tone-sym-3 {
-  color: var(--sym-3);
-}
-
-.tone-sym-4 {
-  color: var(--sym-4);
+/*
+ * The dot of an i in the picture font has its own color. The letter shows a
+ * ground with two colors. The ground starts 0.785em above the baseline. The dot
+ * ends at 0.63em, and the letter below it starts at 0.53em.
+ */
+.dotted-i {
+  padding-top: 0.05em;
+  background: linear-gradient(var(--dot) 0.205em, currentColor 0);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 /* An area for a click. It shows only a light mark under the pointer or with the keyboard focus. */
@@ -322,23 +264,29 @@ input[type="range"] {
   border-radius: 0;
   cursor: pointer;
   pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.hit:hover,
 .hit:focus-visible {
   background: color-mix(in srgb, var(--fg) 13%, transparent);
   outline: none;
 }
 
-/* The shape of the area cuts an outline, so the mark of the keyboard focus is inside. */
-.hit:focus-visible {
-  box-shadow: inset 0 0 0 0.5cqh var(--sym-2);
+/* A finger does not stay over the area, so it gets no mark. */
+@media (hover: hover) {
+  .hit:hover {
+    background: color-mix(in srgb, var(--fg) 13%, transparent);
+  }
 }
 
-/* An area along a line is too thin for a mark inside it. */
-.hit-line:focus-visible {
-  background: color-mix(in srgb, var(--fg) 55%, transparent);
-  box-shadow: none;
+/*
+ * The shape of the area cuts an outline, so the mark of the keyboard focus is
+ * inside. It is light and dark, so it is clear on each color.
+ */
+.hit:focus-visible {
+  box-shadow:
+    inset 0 0 0 0.5cqh var(--fg),
+    inset 0 0 0 0.9cqh var(--dark);
 }
 
 /* The layer for labels: page text at points of the scene. It lies on the picture and takes no input. */
@@ -351,7 +299,9 @@ input[type="range"] {
 
 .axis-label {
   color: var(--muted);
-  font-size: var(--text-s);
+  font-family: var(--font-picture);
+  font-size: max(var(--text-s), 3cqh);
+  font-style: italic;
   pointer-events: none;
   user-select: none;
 }
@@ -373,8 +323,9 @@ input[type="range"] {
 
 .caption {
   font-family: var(--font-picture);
-  font-size: 1.5rem;
-  line-height: 1.35;
+  font-size: 1.625rem;
+  font-weight: 400;
+  line-height: 1.25;
 }
 
 .formula {
@@ -383,26 +334,20 @@ input[type="range"] {
   overflow-x: auto;
 }
 
-/*
- * With two columns the controls are below the text. The text keeps the room
- * of its longest caption and its tallest formula, so the controls do not move
- * when the text changes. A second click at the same place then hits the same
- * control.
- */
-@media (min-width: 60rem), (min-width: 40rem) and (max-height: 40rem) {
-  .caption {
-    min-height: 7lh;
-  }
+/* A formula and the text in the picture have one face: the letters and the digits. See `fonts.css`. */
+.formula :is(.katex, .katex :is(.textrm, .mainrm, .mathit, .mathbf)) {
+  font-family: var(--font-letters), KaTeX_Main, serif;
+  font-variant-numeric: lining-nums;
+}
 
-  .formula {
-    min-height: 6.6rem;
-  }
+.formula .katex :is(.mathnormal, .boldsymbol) {
+  font-family: var(--font-letters), KaTeX_Math, serif;
 }
 
 /* The formula in the picture: at the top, in the middle, where the scene leaves room for it. */
 .picture-formula {
   position: absolute;
-  top: 2.5cqh;
+  top: 5cqh;
   left: calc(50% - 60cqh);
   width: 120cqh;
 }
@@ -410,37 +355,24 @@ input[type="range"] {
 .picture-formula .formula {
   min-height: 0;
   overflow: hidden;
-  font-size: 5.6cqh;
+  font-size: 7.4cqh;
+  font-weight: var(--weight-picture);
 }
 
 .picture-formula .katex {
   font-size: 1em;
+  font-weight: inherit;
 }
 
 .picture-formula .katex-display {
   margin: 0;
 }
 
-/* On a phone, the formula in the picture is too small to read. Then it shows below the caption. */
-.narrow-formula {
-  display: none;
-}
-
-@media (max-width: 40rem) {
-  .narrow-formula {
-    display: block;
-  }
-
-  .picture-formula {
-    display: none;
-  }
-}
-
 .transport,
 .controls {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-3);
+  padding-block: var(--space-3);
   border-top: 1px solid var(--border);
 }
 
@@ -451,22 +383,14 @@ input[type="range"] {
   gap: var(--space-2);
 }
 
+/* The time has a fixed room, so nothing moves when it gets one more digit. */
 .transport-status {
+  min-width: 6rem;
   margin-left: auto;
+  text-align: right;
   color: var(--muted);
   font-size: var(--text-s);
   font-variant-numeric: tabular-nums;
-}
-
-/* On a phone, the playback part takes little of the height. "Previous step" and "Next step" stay. */
-@media (max-width: 39.99rem) {
-  .transport .steps {
-    display: none;
-  }
-
-  .transport button {
-    padding-inline: var(--space-2);
-  }
 }
 
 .scrubber {
@@ -484,7 +408,9 @@ input[type="range"] {
 }
 
 .steps button[aria-current="step"] {
-  border-color: var(--sym-2);
+  color: var(--dark);
+  background: var(--fg);
+  border-color: var(--fg);
 }
 
 .slider {
@@ -516,6 +442,28 @@ input[type="range"] {
   margin-right: 100%;
 }
 
+/* The question of the scene. */
+.ask {
+  display: grid;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.ask-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ask input {
+  width: 5rem;
+  padding: var(--space-1) var(--space-2);
+  background: var(--bg);
+  border: 1px solid var(--axis);
+  border-radius: var(--radius);
+}
+
 /* A switch and the options of a choice look like chips. The real input stays for the keyboard. */
 .toggle,
 .choice label {
@@ -532,19 +480,35 @@ input[type="range"] {
 
 .toggle:has(input:checked),
 .choice label:has(input:checked) {
-  border-color: var(--fg);
+  background: var(--surface);
+  border-color: var(--muted);
 }
 
 .toggle:has(input:focus-visible),
 .choice label:has(input:focus-visible) {
-  outline: 2px solid var(--sym-2);
+  outline: 2px solid var(--fg);
   outline-offset: 2px;
 }
 
 .toggle input,
 .choice input {
+  appearance: none;
+  width: 0.75rem;
+  height: 0.75rem;
   margin: 0;
-  accent-color: var(--fg);
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  outline: none;
+}
+
+.toggle input {
+  border-radius: 0.2rem;
+}
+
+.toggle input:checked,
+.choice input:checked {
+  background: var(--fg);
+  border-color: var(--fg);
 }
 
 .choice {
@@ -564,28 +528,6 @@ input[type="range"] {
   font-size: var(--text-s);
 }
 
-/* The question of the scene. */
-.ask {
-  display: grid;
-  gap: var(--space-2);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--border);
-}
-
-.ask-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.ask input {
-  width: 5rem;
-  padding: var(--space-1) var(--space-2);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
 /* Symbol colors in formulas. The class names are the token names. */
 .sym-1 {
   color: var(--sym-1);
@@ -599,6 +541,365 @@ input[type="range"] {
   color: var(--sym-3);
 }
 
-.sym-4 {
-  color: var(--sym-4);
+/*
+ * A scene player. The picture, the words and the playback part are in the window
+ * together. How this is done depends on the shape of the window. There are three
+ * layouts: a wide window, a low window, and one column. A phone has one column,
+ * with some rules of its own. This part is near the end of the file, because it
+ * changes some of the rules above.
+ */
+.player {
+  max-width: 110rem;
+  /* The height of the window that the picture does not get. */
+  --other-height: 11.5rem;
+  /* The picture keeps its shape, so its width follows from the height of the window. */
+  --picture-width: min(100%, calc((100dvh - var(--other-height)) * 16 / 9));
+}
+
+.player-picture,
+.player-words {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-width: 0;
+}
+
+/* A wide window. Two columns: the picture with the playback part, and the words beside it. */
+@media (min-width: 60rem) and (min-height: 30.01rem),
+  (min-width: 40rem) and (min-height: 30.01rem) and (max-height: 40rem) {
+  .player {
+    grid-template-columns: minmax(0, 1fr) clamp(16rem, 32%, 24rem);
+    column-gap: var(--space-4);
+    align-items: start;
+  }
+
+  .player > :is(.page-header, .source) {
+    grid-column: 1 / -1;
+  }
+
+  .player-picture {
+    width: var(--picture-width);
+    justify-self: center;
+    /* The picture stays in view when a long list of controls makes the page scroll. */
+    position: sticky;
+    top: var(--space-3);
+  }
+
+  /*
+   * The controls are below the text. The text keeps the room of its longest
+   * caption and its tallest formula, so the controls do not move when the text
+   * changes. A second click at the same place then hits the same control.
+   */
+  .caption {
+    min-height: 7lh;
+  }
+
+  .formula {
+    min-height: 6.6rem;
+  }
+
+  /* The caption is in the picture. The picture has the full width, and the other words and the controls are below it. */
+  .player[data-caption="picture"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* A formula and a slider change together with the picture, so they are in the window with it. */
+  .player[data-caption="picture"][data-more="true"] {
+    --other-height: 19.5rem;
+  }
+
+  /* The words are not beside the picture here, so it must not stay over them. */
+  .player[data-caption="picture"] > .player-picture {
+    position: static;
+  }
+
+  .player[data-caption="picture"] > .player-words {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-4);
+    justify-self: center;
+  }
+
+  /* In a low window the picture is small. The playback part and the words then need more width than the picture. */
+  .player[data-caption="picture"] > :is(.player-picture, .player-words) {
+    width: max(var(--picture-width), min(100%, 48rem));
+  }
+
+  .player[data-caption="picture"] > .player-picture > .stage {
+    width: var(--picture-width);
+    justify-self: center;
+  }
+
+  /* The controls are beside the text, so the text needs no room of its own. */
+  .player[data-caption="picture"] :is(.narration, .formula) {
+    min-height: 0;
+  }
+
+  .player[data-caption="picture"] .controls {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+/*
+ * A low window, such as a phone on its side. The picture has the full height, and
+ * all other parts are beside it. The playback part stays there when the words scroll.
+ */
+@media (min-width: 40rem) and (max-height: 30rem) {
+  .player {
+    grid-template: auto 1fr / minmax(0, 1fr) clamp(15rem, 32%, 20rem);
+    gap: var(--space-2) var(--space-3);
+    padding-block: var(--space-2);
+    --other-height: 1rem;
+  }
+
+  .player-picture {
+    display: contents;
+  }
+
+  .player-picture > .stage {
+    grid-row: 1 / span 2;
+    align-self: start;
+    justify-self: center;
+    width: var(--picture-width);
+    position: sticky;
+    top: var(--space-2);
+  }
+
+  .player-picture > .transport {
+    grid-area: 1 / 2;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-block: var(--space-2) 0;
+    border-top: 0;
+    background: var(--bg);
+  }
+
+  /* "Previous step" and "Next step" stay, and the list of steps goes. */
+  .transport .steps {
+    display: none;
+  }
+
+  .player > .player-words {
+    grid-area: 2 / 2;
+    gap: var(--space-2);
+  }
+
+  .controls {
+    padding-top: var(--space-2);
+  }
+
+  .player > :is(.page-header, .source) {
+    order: 1;
+    grid-column: 1 / -1;
+  }
+
+  .caption {
+    font-size: var(--text-l);
+  }
+}
+
+/*
+ * One column: the picture stays at the top of the window, the playback part
+ * stays at the bottom, and the words and the controls scroll between them. A
+ * person who moves a control must see the picture change.
+ */
+@media (max-width: 39.99rem), (max-width: 59.99rem) and (min-height: 40.01rem) {
+  /* The Tab key can go to a part that is behind the picture or behind the playback part. Then the page scrolls. */
+  html:has(.player) {
+    scroll-padding-block: min(56.25vw, max(11.25rem, 100dvh - 26rem)) 8rem;
+    /* New controls below the words must not move the page while the scene plays. */
+    overflow-anchor: none;
+  }
+
+  .player {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+
+  .player-picture {
+    display: contents;
+  }
+
+  .player-picture > .stage {
+    flex: none;
+    align-self: center;
+    width: min(100%, max(20rem, calc((100dvh - 26rem) * 16 / 9)));
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    /* The ground of the picture goes over the full width, so no words show beside it when they scroll. */
+    box-shadow: 0 0 0 100vmax var(--bg);
+    clip-path: inset(0 -100vmax);
+  }
+
+  /*
+   * The playback part has one place at the bottom of the window, also when the words
+   * are short. The buttons are on one line, and the slider and the time on the next
+   * one. So the time does not need room beside the list of steps.
+   */
+  .player-picture > .transport {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    order: 1;
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin-top: auto;
+    background: var(--bg);
+  }
+
+  .transport-buttons {
+    display: contents;
+  }
+
+  .transport .scrubber {
+    flex: 1 1 calc(100% - 7rem);
+  }
+
+  .transport-status {
+    order: 1;
+  }
+
+  /* The playback part is always in the window, so the page does not scroll when the Tab key goes to it. */
+  .transport :is(button, input) {
+    scroll-margin-block: 8rem -8rem;
+  }
+}
+
+/*
+ * A phone. `src/stage/phone.ts` has the same condition. The picture gets the
+ * height of the window that the words do not need: the title, the source and the
+ * link to the other scenes go below the words.
+ */
+@media (max-width: 39.99rem) {
+  html:has(.stage[data-form="tall"]) {
+    scroll-padding-block: min(125vw, max(15rem, 100dvh - 13.5rem)) 8.5rem;
+  }
+
+  .player {
+    gap: var(--space-2);
+    padding-block: var(--space-2) 0;
+    /* A caption with three lines, and the playback part. */
+    --other-height: 13.5rem;
+  }
+
+  /* The Tab key follows the page, so the link to all scenes is below the words here. See `ScenePlayer`. */
+  .player > .page-header {
+    order: 1;
+  }
+
+  .player > .page-header > a {
+    display: none;
+  }
+
+  /* The tall form goes from one side of the phone to the other. */
+  .player-picture > .stage[data-form="tall"] {
+    width: min(100% + 2 * var(--space-3), max(12rem, (100dvh - var(--other-height)) * 4 / 5));
+    aspect-ratio: 4 / 5;
+  }
+
+  .narration {
+    gap: var(--space-1);
+  }
+
+  .narration .katex-display {
+    margin-block: 0.25em;
+  }
+
+  .caption {
+    font-size: var(--text-l);
+  }
+
+  /* Room for the longest caption, so the controls do not move. A caption for the picture has one line. */
+  .player:not([data-caption="picture"]) .caption {
+    min-height: 3lh;
+  }
+
+  .controls {
+    padding-top: var(--space-2);
+  }
+
+  /*
+   * While the scene asks a question, its field is directly below the caption, and
+   * the formula is below the field. On a low phone, the picture makes room for it.
+   */
+  .player:has(.ask) {
+    --other-height: 18rem;
+  }
+
+  .player-words:has(.ask) {
+    gap: var(--space-1);
+  }
+
+  .player-words:has(.ask) > .narration {
+    display: contents;
+  }
+
+  .player-words:has(.ask) > .narration > :last-child {
+    order: 1;
+  }
+
+  /* On a phone, the words in the picture are too small to read. They show below it. */
+  .picture-caption,
+  .picture-formula {
+    display: none;
+  }
+
+  /* "Previous step" and "Next step" stay, and the list of steps goes. */
+  .transport {
+    padding-block: var(--space-2);
+  }
+
+  .transport button {
+    padding-inline: 0.75rem;
+  }
+
+  .transport .steps {
+    display: none;
+  }
+}
+
+/* The words that are in the picture on a wider window. */
+@media (min-width: 40rem) {
+  .phone-only {
+    display: none;
+  }
+}
+
+/* A very low phone has no room for the picture and the words together. The picture scrolls away with the page. */
+@media (max-width: 39.99rem) and (max-height: 33rem) {
+  html:has(.player .stage) {
+    scroll-padding-block: 0 8rem;
+  }
+
+  .player-picture > .stage {
+    position: relative;
+    --other-height: 6rem;
+  }
+}
+
+/*
+ * A person can set the colors of all pages, for example for a high contrast. The
+ * browser then removes each ground, so the controls take the form of the system,
+ * and a mark needs a line.
+ */
+@media (forced-colors: active) {
+  /* A picture is like a photo: it keeps its own ground and its own colors. */
+  .stage {
+    color: var(--fg);
+    forced-color-adjust: none;
+  }
+
+  input:is([type="range"], [type="checkbox"], [type="radio"]) {
+    appearance: auto;
+  }
+
+  .steps button[aria-current="step"],
+  .hit:is(:focus-visible, [aria-pressed="true"]) {
+    outline: 3px solid;
+    outline-offset: -3px;
+  }
 }

@@ -7,8 +7,10 @@ and a formula. You can stop it, go to any moment, turn the camera, and take
 control of a parameter. The app runs in the browser only. There is no server.
 
 Status: the parts for scenes, and two placeholder scenes that prove that the
-parts work together: one in 3D and one flat. The visual style is in the tokens
-of `src/design/tokens.css`.
+parts work together: one in 3D and one flat. All scenes have one look. See
+"The look" below.
+
+`join-look-up` is a sample of a finished scene. No other part needs it.
 
 ## Commands
 
@@ -70,6 +72,10 @@ A step or a beat lists the controls that it offers. A value from the person
 counts only where its control is offered. When the time moves to a moment that
 does not offer the control, the value is dropped.
 
+A click area of a picture sets one or more values of `direct` controls. All values
+of one click stay together. A second click on an area with `pressed: true` gives
+control back to the steps.
+
 A beat with `ask` is a **question**: the scene shows the question and waits for
 the time of the beat. The person types an answer or selects "Show me", and the
 scene goes on. An answer is not control of the picture: it stays when the
@@ -84,7 +90,10 @@ whole beat.
 ```
 src/
   math/        Shared pure mathematics. No graphics, no browser.
-               `math/drawing.ts` has the parts of a flat picture.
+               `math/drawing.ts` has the parts of a flat picture,
+               `math/outline.ts` the outlines of its soft surfaces,
+               `math/table.ts` the parts of a table, and `math/letters.ts`
+               the measures of the letters in the two fonts.
   timeline/    Pure: steps, interpolation, takeover, playback state.
   scenes/      One folder for each scene, the scene types, and the manifest.
                `every-scene.test.ts` runs for every scene in the manifest.
@@ -93,10 +102,12 @@ src/
   ui/          Page parts: formula (KaTeX), caption, transport, controls.
   player/      The state of one playing scene (Zustand) and the clock.
   storage/     The only place that saves data. Browser storage is behind an interface.
-  design/      Design tokens as CSS variables. The page and the 3D stage both read them.
+  design/      The look: colors, fonts and sizes as CSS variables. The page and the 3D stage both read them.
   app/         Scene list, scene loading, links.
   test/        Helpers for tests.
+public/        Files that the build copies: the licenses of the fonts.
 e2e/           Browser tests. scenes.spec.ts runs for every scene in the manifest. A scene can have its own file.
+               fonts.spec.ts compares the measures of the letters with the browser.
 books/         Your local books. Git ignores the contents.
 ```
 
@@ -123,26 +134,96 @@ The tools enforce the borders:
 3. `symbols.ts`: give each quantity a color token. Use the same token in the
    view and in the formulas. Color is the link between a symbol and its shape.
 4. `view.tsx`: draw the model with the parts from `src/stage`. The page parts
-   that lie on the picture are in `overlay.tsx`.
+   that lie on the picture are in `overlay.tsx`. A flat picture without `boxes`
+   has only an `overlay.tsx`. Then the page makes no canvas and needs no WebGL.
 5. `scene.ts`: the id, the title, the source, the parameters, and the steps.
 6. Add one entry to `src/scenes/manifest.ts`.
 
-For a flat picture, the model gives a `Drawing` (see `src/math/drawing.ts`):
-boxes, lines, dots, text, and areas for a click. All of them use the same places:
-x to the right and y down, from the middle of the picture, in hundredths of the
-picture height. `DrawingBoxes` and `DrawingPage` from `src/stage/Drawing.tsx`
-draw it, so the scene has no drawing code of its own.
+For a flat picture, the model gives a `Drawing` (see `src/math/drawing.ts`). All
+of its parts use the same places: x to the right and y down, from the middle of
+the picture, in hundredths of the picture height. `DrawingBoxes` and
+`DrawingPage` from `src/stage/Drawing.tsx` draw it, so the scene has no drawing
+code of its own. The parts are:
 
-The option `stage: { frame, camera, formula }` in `scene.ts`:
+- `boxes`: many small cells.
+- `surfaces`: a row, a card, a half of a large card, or a strip that flows. The
+  value `light` goes from 0 (quiet) to 1 (bright). `src/math/outline.ts` makes
+  the outlines: `roundedBox`, `strip`, and `cutOut` for a surface that grows or
+  comes out from behind an edge. If you cut a surface, give the full outline as
+  `whole`, so the light stays at its place. A surface in a color without a quiet
+  form is flat when its `light` is 0, for example an empty place.
+- `lines` and `dots`. A thin line in the color of the ground divides a surface.
+- `labels`: text. Each style has a font and a size, and `size` changes the size.
+  `typeset` puts the baseline and the edge of the letters at a place, so texts of
+  different sizes stand on one line and start on one upright line. `edgesOf` gives
+  the left and the right end of the letters, for something beside a text. `inkOn`
+  gives the tone of the words on a surface. `alongWay` bends a text with a strip.
+  With `dot` the dot of an i shows the color of an object, in the styles with the
+  picture font.
+- `areas`: places for a click.
+- `moving`: parts that go over the other parts.
+
+The color of a line, a dot or a text can be between two tones: `{ from, to, k }`.
+`visible` keeps only the parts that show. `src/math/table.ts` makes a table:
+`rowOutline` and `cornersOf` for the form of a row, `cells` for its words, and
+`heads` for the names above the columns. `src/math/motion.ts` has the soft
+motions, and `mixAll` moves all places from one state of a picture to another.
+`outsideOf` in `src/test/picture.ts` finds the parts that leave the picture. Use it
+in the test of each flat scene.
+
+The option `stage: { frame, camera, formula, caption, tall }` in `scene.ts`:
 
 - `camera: "free"` has perspective, and the person turns it. `camera: "flat"` is
   fixed and looks straight down.
 - With `formula: "picture"` the formula is at the top of the picture, in the
   middle. Keep that place free. On a phone, it is below the caption.
+- With `caption: "picture"` the caption is one large sentence at the upper left
+  of the picture. Keep that place free, and write at most about 35 letters. The
+  picture then has the full width of the page. On a phone, the caption is below
+  the picture. Do not use it together with `formula: "picture"`. While the scene
+  plays, a new caption comes softly in the first quarter of a second of its beat.
+  Words that were there before do not blink. A scene at rest shows all of the
+  caption. A link to a step and the buttons go to the moment after that quarter.
+- With `tall: true` the picture has a second form for a phone: 4 wide and 5 high.
+  There x goes from -40 to 40. The model gives a second `Drawing`, and
+  `DrawingBoxes` and `DrawingPage` get it as `tall`. They show one of the two. If
+  only the option or only the drawing is there, the scene stops with a message.
 
 The scene id is permanent. Links and saved progress use it. It does not depend
 on the folder name. A step id is used one time in a scene and has no `:`,
 because a link can name a step.
+
+## The look
+
+A picture has no codes. Each mark is a name, a number, a row, or a line between
+two equal numbers. So no picture needs a legend.
+
+The colors are in `src/design/tokens.css`. Each color has one meaning:
+
+| Token                | Color            | Meaning                                            |
+| -------------------- | ---------------- | -------------------------------------------------- |
+| `bg`                 | Wine             | The ground of each picture and of the page.        |
+| `sym-1`              | Coral            | The first object, or the input.                    |
+| `sym-2`              | Celadon          | The second object.                                 |
+| `sym-3`              | Cream            | The answer, and only the answer.                   |
+| `quiet-1`, `quiet-2` | Dark coral, teal | An object that is there, but not talked about now. |
+| `region`             | Plum             | A region or a surface. Never text or a thin line.  |
+| `ghost`              | Dark wine        | An empty place.                                    |
+| `fg`, `muted`        | Light, rose      | Text, and quiet text such as the names of columns. |
+| `dark`               | Very dark wine   | Text on a bright surface.                          |
+
+- A picture has at most two partner colors. There is no third one.
+- A bright object is an object that the scene talks about now, or a finished part
+  of the result. Light has no other meaning.
+- A part of a formula has a color only if the same thing has it in the picture.
+- There is one soft light from the upper left. A surface has no line around it,
+  no gloss and no shadow.
+- Large words, names, numbers and the letters of formulas are in Newsreader. Data
+  and notes are in Hanken Grotesk. Both fonts have the SIL Open Font License 1.1.
+  They are in the build, with their licenses in `public/licenses/`.
+- The styles of text and their sizes are in `LABEL_STYLES`. Use few sizes in one
+  picture, and at most one giant number. A thing that is not needed any more can
+  get smaller, for example a table that has given all its rows.
 
 ## What each scene must pass
 
@@ -153,11 +234,22 @@ depend on the topic:
 - The words are full sentences at each moment and for each value of the person.
 - A question is asked one time, waits for an answer, and the scene goes on. The
   answer stays after the question, and it does not go away and come back.
-- Each control is offered at some moment. Each click area does something.
-- No text of the picture lies on another text or is cut. The controls keep their
-  place when the words change.
-- On a tablet and on a phone, the picture, the caption and the playback part are
-  in the window together.
+- Each control is offered at some moment. Each click area does something, and a
+  second click on it takes the mark away.
+- No text of the picture lies on another text or is cut, on a wide window and on
+  a phone. In the tall form, no text is smaller than 11 pixels. The controls and
+  the playback part keep their place when the words change.
+- The text of the picture is clear against its ground, also the quiet text.
+- The caption shows one time, and so does the formula.
+- On a computer, a tablet and a phone, the picture, the caption, the field for an
+  answer and the playback part are in the window together. Beside or below a wide
+  picture, the formula and the sliders are in the window too. In a very low window,
+  a scroll shows all words. No formula is wider than its place.
+- A scene at rest shows all of its caption, also at the first moment of a step.
+- On a phone, the page does not scroll by itself: not during play, and not when
+  the Tab key goes to the playback part.
+- With the colors of a high contrast mode, the picture keeps its own colors.
+- Without WebGL, the words and the playback part stay.
 - The same moment always gives the same picture, and a link opens it.
 
 They cannot see if a picture is true, or if it explains the concept. Write the

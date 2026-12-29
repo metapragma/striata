@@ -1,0 +1,48 @@
+/** Measures of a flat drawing, for the tests of flat scenes. */
+import {
+  type Drawing,
+  edgesOf,
+  type Label,
+  onBaseline,
+  type Place,
+  shifted,
+  wordsOf,
+} from "../math/drawing";
+
+/** The height of a tall letter, and the part of a letter such as "p" that is below the baseline. For the size 1. */
+const LETTERS = { up: 0.75, down: 0.25 } as const;
+
+/** Two corners of the box around the letters of a text that does not lean. */
+export function lettersOf(text: Label<string>): readonly [upper: Place, lower: Place] {
+  const [left, right] = edgesOf(text);
+  // A text with its baseline at the height 0 has its own height above it.
+  const [, up] = onBaseline({ ...text, at: [0, 0] }).at;
+  const baseline = text.at[1] - up;
+  const down = /[gjpqy,]/.test(wordsOf(text)) ? LETTERS.down : 0;
+  return [
+    [left, baseline - LETTERS.up * text.size],
+    [right, baseline + down * text.size],
+  ];
+}
+
+/** Two corners of a box around a place. */
+function around(at: Place, width: number, height: number): readonly Place[] {
+  return [shifted(at, -width / 2, -height / 2), shifted(at, width / 2, height / 2)];
+}
+
+/** The parts of a drawing that are not completely in the picture. `right` is half of its width. */
+export function outsideOf(drawing: Drawing<string>, right: number): string[] {
+  const { boxes, surfaces, lines, dots, labels, areas, moving } = drawing;
+  const parts: readonly (readonly [key: string, places: readonly Place[]])[] = [
+    ...boxes.map(({ at, size }, i) => [`box ${i}`, around(at, ...size)] as const),
+    ...[...surfaces, ...(moving?.surfaces ?? [])].map(
+      ({ key, outline }) => [key, outline] as const,
+    ),
+    ...[...lines, ...(moving?.lines ?? [])].map(({ key, points }) => [key, points] as const),
+    ...dots.map(({ key, at, radius }) => [key, around(at, 2 * radius, 2 * radius)] as const),
+    ...[...areas, ...(moving?.plates ?? [])].map(({ key, corners }) => [key, corners] as const),
+    ...[...labels, ...(moving?.labels ?? [])].map((text) => [text.key, lettersOf(text)] as const),
+  ];
+  const inside = ([x, y]: Place): boolean => Math.abs(x) <= right && Math.abs(y) <= 50;
+  return parts.filter(([, places]) => !places.every(inside)).map(([key]) => key);
+}

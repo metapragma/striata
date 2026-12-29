@@ -91,6 +91,18 @@ function SceneLoader({ entry, link }: { readonly entry: SceneEntry; readonly lin
   );
 }
 
+/** In place of a blank page, if a part of the app throws an error. */
+export function ErrorPage({ message }: { readonly message: string }) {
+  return (
+    <Page title="Something went wrong">
+      <p className="message" role="alert">
+        {message}
+      </p>
+      <a href="./">All scenes</a>
+    </Page>
+  );
+}
+
 function Page({ title, children }: { readonly title: string; readonly children: React.ReactNode }) {
   return (
     <main className="page">

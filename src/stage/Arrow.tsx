@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Quaternion, Vector3 } from "three";
 import type { Vec3 } from "../math/vec3";
-import { Stroke } from "./Stroke";
+import { BEHIND, Stroke } from "./Stroke";
 
 const ORIGIN: Vec3 = [0, 0, 0];
 const HEAD_LENGTH = 0.28;
@@ -13,13 +13,15 @@ interface ArrowProps {
   readonly from?: Vec3;
   readonly to: Vec3;
   readonly color: string;
+  /** True: another arrow at the same place covers this one. */
+  readonly behind?: boolean;
 }
 
 /**
  * An arrow from one point to another point. The geometry here places the
  * shaft and the head. It is drawing, not the mathematics of a scene.
  */
-export function Arrow({ from = ORIGIN, to, color }: ArrowProps) {
+export function Arrow({ from = ORIGIN, to, color, behind = false }: ArrowProps) {
   const [fx, fy, fz] = from;
   const [tx, ty, tz] = to;
 
@@ -48,10 +50,10 @@ export function Arrow({ from = ORIGIN, to, color }: ArrowProps) {
   }
   return (
     <group>
-      <Stroke points={parts.shaft} color={color} />
+      <Stroke points={parts.shaft} color={color} behind={behind} />
       <mesh position={parts.headCenter} quaternion={parts.turn}>
         <coneGeometry args={[HEAD_RADIUS, parts.headLength, 24]} />
-        <meshBasicMaterial color={color} />
+        <meshBasicMaterial color={color} {...(behind ? BEHIND : {})} />
       </mesh>
     </group>
   );

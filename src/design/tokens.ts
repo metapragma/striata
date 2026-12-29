@@ -11,12 +11,16 @@ export const COLOR_TOKENS = [
   "border",
   "fg",
   "muted",
+  "dark",
   "grid",
   "axis",
   "sym-1",
   "sym-2",
   "sym-3",
-  "sym-4",
+  "quiet-1",
+  "quiet-2",
+  "region",
+  "ghost",
 ] as const;
 
 export type ColorToken = (typeof COLOR_TOKENS)[number];
@@ -24,10 +28,25 @@ export type ColorToken = (typeof COLOR_TOKENS)[number];
 /** A color slot that a formula symbol and its object in the scene share. */
 export type SymbolToken = Extract<ColorToken, `sym-${string}`>;
 
+/** The color of a token, for the style of a page element. */
+export function cssColor(token: ColorToken): string {
+  return `var(--${token})`;
+}
+
+const QUIET_FORMS: Partial<Record<ColorToken, ColorToken>> = {
+  "sym-1": "quiet-1",
+  "sym-2": "quiet-2",
+};
+
+/** The token for an object that nobody talks about now. Only the partners have a quiet form. */
+export function quietForm(token: ColorToken): ColorToken {
+  return QUIET_FORMS[token] ?? token;
+}
+
 export interface Tokens {
   /** Colors as "#rrggbb" in sRGB, which three.js reads correctly. */
   readonly color: Readonly<Record<ColorToken, string>>;
-  /** Width of lines in the scene, in CSS pixels. */
+  /** Width of lines in the 3D scene, in hundredths of the picture height. */
   readonly lineWidth: number;
 }
 
@@ -60,7 +79,7 @@ function readTokens(): Tokens {
   const lineWidth = Number.parseFloat(style.getPropertyValue("--line-width"));
   return {
     color,
-    lineWidth: Number.isFinite(lineWidth) ? lineWidth : 2,
+    lineWidth: Number.isFinite(lineWidth) ? lineWidth : 0.42,
   };
 }
 

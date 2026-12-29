@@ -21,6 +21,7 @@ export const scene = defineScene<RotationParams, RotationModel>({
   id: "placeholder-rotation",
   title: "Placeholder: rotate a vector",
   source: null,
+  stage: { frame: "axes", camera: "free", caption: "picture" },
   params: {
     angle: {
       initial: 0,
@@ -32,21 +33,21 @@ export const scene = defineScene<RotationParams, RotationModel>({
     {
       id: "vector",
       duration: 2,
-      caption: "This is a placeholder scene. It starts with a vector v.",
+      caption: "This is a vector v.",
       formula: (m) => `${theta} = ${num(m.angle)}, \\quad ${coordinates(m)}`,
     },
     {
       id: "rotate",
       duration: 4,
       to: { angle: TAU / 3 },
-      caption: "Rotate v about the z axis by the angle θ.",
+      caption: "Turn it about the z axis.",
       formula: (m) => `${theta} = ${num(m.angle)}, \\quad ${coordinates(m)}`,
     },
     {
       id: "length",
       duration: 3,
       to: { circle: 1 },
-      caption: "The length does not change. The tip of the vector stays on a circle.",
+      caption: "Its length stays the same.",
       formula: (m) => `\\lVert ${rotated} \\rVert = \\lVert \\vec v \\rVert = ${num(m.length)}`,
     },
   ],

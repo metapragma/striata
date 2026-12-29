@@ -3,49 +3,71 @@
  * The page uses them as CSS custom properties. The 3D scene reads the same
  * properties through `tokens.ts`, so a color has one value in both places.
  *
- * The style is that of mathematics films: a black canvas, the typeface of TeX
- * for the text in the picture, and few vivid colors.
+ * The look: a deep wine ground, soft surfaces in few warm colors, and one soft
+ * light from the upper left. A picture has no codes: each mark is a name, a
+ * number, a row, or a line between two equal numbers. No legend is necessary.
  */
 :root {
   color-scheme: dark;
 
-  /* Surfaces */
-  --bg: #000000;
-  --surface: #0c0c0d;
-  --border: #2c2c30;
+  /* The ground of each picture and of the page. */
+  --bg: #2f0d17;
+  /* Parts of the page that lie on the ground, and their borders. */
+  --surface: #38141e;
+  --border: #562b37;
 
-  /* Text */
-  --fg: #f6f3ea;
-  --muted: #8d8d93;
+  /* Text. "muted": the names of columns, scales, and what was before. */
+  --fg: #f4e7dd;
+  --muted: #ba9a9b;
+  /* Text on a bright surface. */
+  --dark: #280a13;
 
-  /* Scene: the reference frame */
-  --grid: #26262a;
-  --axis: #707077;
+  /* The reference frame of a 3D scene. "axis" is also the line of a slider and the border of a field. */
+  --grid: #5b303b;
+  --axis: #92676d;
 
   /*
    * Symbol colors. A symbol in a formula and its object in the scene use the
-   * same slot, so that the eye can link them. A scene gives each slot a meaning.
+   * same slot, so that the eye can link them. A picture has at most two
+   * partners. There is no third partner color.
    */
-  --sym-1: #f4d345;
-  --sym-2: #58c4dd;
-  --sym-3: #f0608f;
-  --sym-4: #3fbf8f;
+  /* Coral: the first object, or the input. */
+  --sym-1: #f1916b;
+  /* Celadon: the second object. */
+  --sym-2: #8fc4ca;
+  /* Cream: the answer, and only the answer. */
+  --sym-3: #fdefcf;
 
-  /* Width of lines in the scene, in CSS pixels. */
-  --line-width: 3px;
+  /* The quiet forms of the partners: the object is there, but nobody talks about it now. */
+  --quiet-1: oklch(0.4 0.1 14);
+  --quiet-2: oklch(0.4 0.04 212);
+
+  /* Plum: a region or a surface. Never text and never a thin line. */
+  --region: #872841;
+  /* An empty place: something belongs here and is not there yet. */
+  --ghost: #411a25;
+
+  /* Width of lines in the 3D scene, in hundredths of the picture height. */
+  --line-width: 0.42;
 
   /* Type */
-  --font-text: system-ui, -apple-system, "Segoe UI", sans-serif;
-  /* The font of the text in the picture and of the words of a step: the typeface of the formulas. */
-  --font-picture: KaTeX_Main, "CMU Serif", "Latin Modern Roman", "Times New Roman", serif;
+  /* Data, notes and the page. */
+  --font-text: "Hanken Grotesk Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --weight-text: 430;
+  /* Large words, names and numbers in the picture, and the words of a step. */
+  --font-picture: "Newsreader Variable", serif;
+  /* The letters and the digits of the same font, for formulas. */
+  --font-letters: "Newsreader Letters";
+  --weight-picture: 330;
+  --weight-strong: 520;
   --text-s: 0.875rem;
   --text-m: 1rem;
-  --text-l: 1.25rem;
+  --text-l: 1.375rem;
 
   /* Space */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 1rem;
   --space-4: 1.5rem;
-  --radius: 0.375rem;
+  --radius: 0.75rem;
 }

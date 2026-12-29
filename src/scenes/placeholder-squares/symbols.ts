@@ -5,13 +5,17 @@ import type { Tone } from "./math";
 export const symbols = {
   cell: "sym-2",
   side: "sym-1",
+  answer: "sym-3",
 } as const satisfies Record<string, SymbolToken>;
 
 /** The token of each tone of the drawing. */
 export const tones = {
   cell: symbols.cell,
-  other: "sym-4",
+  quiet: "quiet-2",
   side: symbols.side,
+  answer: symbols.answer,
   text: "fg",
+  dark: "dark",
   muted: "muted",
+  ground: "bg",
 } as const satisfies Record<Tone, ColorToken>;

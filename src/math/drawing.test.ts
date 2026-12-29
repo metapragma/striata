@@ -2,11 +2,27 @@ import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
 import { expectClose, expectCloseVector } from "../test/approx";
 import { between as from, real } from "../test/arbitraries";
-import { between, handOver, label, type Place, partial, shifted } from "./drawing";
+import {
+  alongWay,
+  between,
+  edgesOf,
+  flush,
+  inkOn,
+  LABEL_STYLES,
+  type Label,
+  type LabelStyle,
+  label,
+  onBaseline,
+  type Place,
+  shifted,
+  typeset,
+  visible,
+  wordsOf,
+} from "./drawing";
+import { letterOf } from "./letters";
 
 const place: fc.Arbitrary<Place> = fc.tuple(real(80), real(45));
 const share = fc.oneof(fc.constantFrom(0, 1), from(0, 1));
-const line = fc.array(place, { minLength: 1, maxLength: 12 });
 
 function lengthOf(points: readonly Place[]): number {
   return points.slice(1).reduce((sum, [x, y], i) => {
@@ -34,32 +50,6 @@ describe("places", () => {
   );
 });
 
-describe("a part of a line", () => {
-  test.prop([line])("is the line itself at 1, and its start at 0", (points) => {
-    expect(partial(points, 1)).toEqual(points);
-    expect(lengthOf(partial(points, 0))).toBe(0);
-    expect(partial(points, 0)[0]).toEqual(points[0]);
-  });
-
-  test.prop([line, share, share])("grows along the line, and never leaves it", (points, k1, k2) => {
-    const [short, long] = [partial(points, Math.min(k1, k2)), partial(points, Math.max(k1, k2))];
-    expect(lengthOf(short)).toBeLessThanOrEqual(lengthOf(long) + 1e-9);
-    // All points but the last one are points of the line. The last one is between two of them.
-    const [before, end] = [points.slice(0, long.length - 1), long.at(-1)];
-    expect(long.slice(0, -1)).toEqual(before);
-    const [a, b] = [points[long.length - 2], points[long.length - 1]];
-    if (a !== undefined && b !== undefined && end !== undefined) {
-      expectClose(lengthOf([a, end, b]) + 1, lengthOf([a, b]) + 1);
-    }
-  });
-
-  test.prop([line, fc.nat(12)])("has the share of its points", (points, n) => {
-    const last = points.length - 1;
-    fc.pre(n <= last && last > 0);
-    expectCloseVector(partial(points, n / last).at(-1) ?? [], points[n] ?? []);
-  });
-});
-
 describe("a text", () => {
   it("has one color, or parts with their own colors", () => {
     expect(label("a", [1, 2], "x", "red", "note")).toEqual({
@@ -68,6 +58,8 @@ describe("a text", () => {
       anchor: "middle",
       parts: [{ text: "x", tone: "red" }],
       style: "note",
+      size: LABEL_STYLES.note.size,
+      lean: [],
       strength: 1,
       strong: false,
     });
@@ -81,12 +73,134 @@ describe("a text", () => {
     });
   });
 
-  test.prop([share, share])("goes away at one place before it comes back at another", (k1, k2) => {
-    const [early, late] = [handOver(Math.min(k1, k2)), handOver(Math.max(k1, k2))];
-    expect(late.before).toBeLessThanOrEqual(early.before);
-    expect(late.after).toBeGreaterThanOrEqual(early.after);
-    expect(early.before * early.after).toBe(0);
-    expect(handOver(0)).toEqual({ before: 1, after: 0 });
-    expect(handOver(1)).toEqual({ before: 0, after: 1 });
+  it("has its own size if one is given", () => {
+    expect(label("a", [1, 2], "x", "red", "note", { size: 9 }).size).toBe(9);
+  });
+
+  const styles = Object.keys(LABEL_STYLES) as LabelStyle[];
+  test.prop([place, fc.constantFrom(...styles), from(1, 50), from(0.1, 1)])(
+    "on its baseline is above its place, and the distance grows with its size",
+    (at, style, size, k) => {
+      const lift = (own: number): Place => {
+        const [x, y] = onBaseline(label("a", at, "x", "red", style, { size: own })).at;
+        return [x - at[0], at[1] - y];
+      };
+      // The middle of a text is between its baseline and the top of its large letters.
+      expect(lift(size)[0]).toBe(0);
+      expect(lift(size)[1]).toBeGreaterThan(0.2 * size);
+      expect(lift(size)[1]).toBeLessThan(0.4 * size);
+      expectClose(lift(k * size)[1] + 1, k * lift(size)[1] + 1, 1e-6);
+    },
+  );
+
+  it("has the words of all its parts", () => {
+    const parts = [
+      { text: "flies.", tone: "red" },
+      { text: "id", tone: "blue" },
+    ];
+    expect(wordsOf(label("a", [0, 0], parts, "red", "note"))).toBe("flies.id");
+  });
+
+  const words = fc.constantFrom("Ada", "10", "6", "flies.id", "5200", "Look up 10.");
+  const anchors = fc.constantFrom("start" as const, "middle" as const, "end" as const);
+  const texts: fc.Arbitrary<Label<string>> = fc
+    .tuple(place, words, fc.constantFrom(...styles), anchors, from(1, 50))
+    .map(([at, word, style, anchor, size]) => label("a", at, word, "red", style, { anchor, size }));
+
+  test.prop([texts, place, from(0.1, 1)])(
+    "has edges that move with its place and grow with its size",
+    (text, at, k) => {
+      const now = edgesOf(text).map((x) => x - text.at[0]);
+      const then = edgesOf({ ...text, at, size: k * text.size }).map((x) => x - at[0]);
+      expect(now[1]).toBeGreaterThan(now[0] ?? 0);
+      expectCloseVector(
+        then.map((x) => x + 1000),
+        now.map((x) => k * x + 1000),
+      );
+    },
+  );
+
+  test.prop([texts])("starts and ends at its letters, not at the space beside them", (text) => {
+    const { at, style, size } = text;
+    const { font, spacing } = LABEL_STYLES[style];
+    const edges = (word: string) =>
+      edgesOf(label("a", at, word, "red", style, { anchor: "start", size })).map(
+        (x) => (x - at[0]) / size + 10,
+      );
+    const [one, zero] = [letterOf(font, "1"), letterOf(font, "0")];
+    expectCloseVector(edges("1"), [10 + one.left, 10 + one.width - one.right]);
+    // Between two letters there is also the space of the style.
+    const end = one.width + spacing + zero.width - zero.right;
+    expectCloseVector(edges("10"), [10 + one.left, 10 + end]);
+  });
+
+  test.prop([texts])("typeset has the edge of its letters at its place", (text) => {
+    const { at, anchor, parts, style, size } = text;
+    const [left, right] = edgesOf(
+      typeset("a", at, parts[0]?.text ?? "", "red", style, { anchor, size }),
+    );
+    const edge = { start: left, middle: (left + right) / 2, end: right }[anchor];
+    expectClose(edge + 1000, at[0] + 1000);
+  });
+
+  test.prop([texts])("typeset is a label, moved only by `flush` and `onBaseline`", (text) => {
+    const { key, at, parts, style, anchor, size } = text;
+    const [x] = flush(text).at;
+    const [, y] = onBaseline(text).at;
+    expect(typeset(key, at, parts[0]?.text ?? "", "red", style, { anchor, size })).toEqual({
+      ...text,
+      at: [x, y],
+    });
+    expect(flush(text).at[1]).toBe(at[1]);
+  });
+
+  test.prop([texts, real(1), real(30)])(
+    "on a straight way leans as the way, and starts on it",
+    (text, slope, height) => {
+      const { lean, ...rest } = alongWay(text, (x) => height + slope * x);
+      expect(lean).toHaveLength(wordsOf(text).length);
+      for (const own of lean) {
+        expectClose(own + 100, slope + 100, 1e-6);
+      }
+      expect({ ...rest, at: text.at }).toEqual({ ...text, lean: undefined });
+      expect(rest.at[0]).toBe(text.at[0]);
+      // The way at the place of a text with its start there is the way at the start of the letters.
+      if (text.anchor === "start") {
+        expectClose(rest.at[1] + 1000, text.at[1] + height + slope * text.at[0] + 1000);
+      }
+    },
+  );
+
+  test.prop([texts, from(5, 40), real(30)])(
+    "on a bent way has the start of each letter on the way",
+    (text, length, rise) => {
+      const way = (x: number): number => rise * Math.tanh(x / length);
+      const all = wordsOf(text);
+      const start: Label<string> = { ...text, anchor: "start" };
+      const { at, lean } = alongWay(start, way);
+      // With one more letter "l" at the end, its left edge minus its empty space is the end of a text.
+      const edge = (word: string): number =>
+        edgesOf({ ...start, parts: [{ text: `${word}l`, tone: "red" }] })[1];
+      const x = (i: number): number => start.at[0] + edge(all.slice(0, i)) - edge("");
+      let y = at[1];
+      lean.forEach((own, i) => {
+        y += own * (x(i + 1) - x(i));
+        expectClose(y + 1000, text.at[1] + way(x(i + 1)) + 1000, 1e-6);
+      });
+    },
+  );
+
+  it("is dark on a bright surface, and light on a quiet one", () => {
+    expect([0, 0.4, 0.6, 1].map(inkOn)).toEqual(["text", "text", "dark", "dark"]);
+  });
+});
+
+describe("the parts that show", () => {
+  test.prop([fc.array(share)])("have a strength, and stay in order", (strengths) => {
+    const parts = strengths.map((strength, i) => ({ i, strength }));
+    const shown = visible(parts);
+    expect(shown.every(({ strength }) => strength > 0)).toBe(true);
+    expect(parts.filter((part) => !shown.includes(part)).every((p) => p.strength === 0)).toBe(true);
+    expect(shown.map(({ i }) => i)).toEqual(shown.map(({ i }) => i).sort((a, b) => a - b));
   });
 });

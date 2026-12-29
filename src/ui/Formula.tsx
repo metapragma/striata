@@ -3,7 +3,7 @@ import { memo, useLayoutEffect, useMemo, useRef } from "react";
 import "katex/dist/katex.min.css";
 
 /** The one HTML extension that a formula can use: a symbol color class. See `tex.ts`. */
-const SYMBOL_CLASS = /^sym-[1-9]$/;
+const SYMBOL_CLASS = /^sym-[1-3]$/;
 
 function trust(context: TrustContext): boolean {
   return context.command === "\\htmlClass" && SYMBOL_CLASS.test(context.class);
@@ -30,7 +30,7 @@ interface FormulaProps {
 }
 
 /** A formula is never drawn smaller than this part of its size. Below that, the box scrolls. */
-const SMALLEST = 0.6;
+const SMALLEST = 0.48;
 
 /** Makes the formula smaller when it is wider than its box, so that all of it is in view. */
 function fitToBox(box: HTMLElement): void {

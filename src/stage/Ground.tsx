@@ -5,7 +5,9 @@ import { Label } from "./Label";
 import { Stroke } from "./Stroke";
 
 const SIZE = 8;
-const AXIS_LENGTH = 3.4;
+/** The x and the y axis end at the edge of the grid. The z axis is shorter: a caption can be above it. */
+const FLAT_AXIS = SIZE / 2;
+const UP_AXIS = 3.4;
 const LABEL_OFFSET = 0.3;
 const QUARTER_TURN = Math.PI / 2;
 
@@ -17,10 +19,11 @@ interface Axis {
   readonly label: Vec3;
 }
 
+/** The y axis goes away from the camera, so its name needs a longer step to be free of the line. */
 const AXES: readonly Axis[] = [
-  { name: "x", line: [ORIGIN, [AXIS_LENGTH, 0, 0]], label: [AXIS_LENGTH + LABEL_OFFSET, 0, 0] },
-  { name: "y", line: [ORIGIN, [0, AXIS_LENGTH, 0]], label: [0, AXIS_LENGTH + LABEL_OFFSET, 0] },
-  { name: "z", line: [ORIGIN, [0, 0, AXIS_LENGTH]], label: [0, 0, AXIS_LENGTH + LABEL_OFFSET] },
+  { name: "x", line: [ORIGIN, [FLAT_AXIS, 0, 0]], label: [FLAT_AXIS + LABEL_OFFSET, 0, 0] },
+  { name: "y", line: [ORIGIN, [0, FLAT_AXIS, 0]], label: [0, FLAT_AXIS + 2 * LABEL_OFFSET, 0] },
+  { name: "z", line: [ORIGIN, [0, 0, UP_AXIS]], label: [0, 0, UP_AXIS + LABEL_OFFSET] },
 ];
 
 /** The reference frame: a grid on the plane z = 0 and the three axes with their names. */

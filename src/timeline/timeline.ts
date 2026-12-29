@@ -63,6 +63,15 @@ export interface Position {
 }
 
 /**
+ * The sum of two times. A sum has a small error, for example 25.390000000000008,
+ * and a link and the time slider could then have two different numbers. 15 digits
+ * are enough for a time, and they have no such error.
+ */
+export function sumOf(start: number, duration: number): number {
+  return start === 0 ? duration : Number((start + duration).toPrecision(15));
+}
+
+/**
  * Checks the steps and calculates where each step starts and which values it
  * starts from. Throws an error for input that cannot make a timeline.
  *
@@ -116,7 +125,7 @@ export function compile<V extends Values>(
     }
 
     const to = { ...from, ...changes } as V;
-    const end = start + step.duration;
+    const end = sumOf(start, step.duration);
     const entry = entryOf(from, to, snap);
     segments.push({ id: step.id, start, end, from, entry, to, ease: step.ease ?? easeInOut });
     start = end;

@@ -1,12 +1,17 @@
 import { useMemo } from "react";
+import { stampOf } from "../player/stamp";
 import { type PlayerStore, usePlayer } from "../player/store";
 import type { Scene } from "../scenes/types";
+import { PageProbe } from "../stage/FrameProbe";
+import type { Overrides } from "../timeline/takeover";
 import { type ControlChannel, ControlContext } from "../ui/control";
 
 interface SceneOverlayProps {
   readonly scene: Scene;
   readonly store: PlayerStore;
 }
+
+const NONE: Overrides = {};
 
 /**
  * The page elements that lie on the picture, for the current player state.
@@ -22,21 +27,36 @@ export function SceneOverlay({ scene, store }: SceneOverlayProps) {
       const state = store.getState();
       return scene.frame(state.t, state.overrides).controls;
     };
+    const drop = (keys: readonly string[]): void => {
+      const { overrides: own, keepOnly } = store.getState();
+      keepOnly(Object.keys(own).filter((key) => !keys.includes(key)));
+    };
     return {
       set(values) {
         const offered = offeredNow();
+        const directed = scene.frame(store.getState().t, NONE).params;
         const allowed = Object.entries(values).filter(([key]) => offered.includes(key));
-        if (allowed.length > 0) {
+        // The values of one click belong together. If the steps give all of them too, they are no control of the person.
+        if (allowed.some(([key, value]) => directed[key] !== value)) {
           store.getState().takeControls(Object.fromEntries(allowed));
+        } else {
+          drop(allowed.map(([key]) => key));
         }
+      },
+      giveBack(keys) {
+        const { overrides: own } = store.getState();
+        const held = keys.some((key) => Object.hasOwn(own, key));
+        drop(keys);
+        return held;
       },
       offers: (key) => offeredNow().includes(key),
     };
   }, [scene, store]);
 
-  const { overlay } = scene.frame(t, overrides);
-  if (overlay === null) {
-    return null;
-  }
-  return <ControlContext value={channel}>{overlay}</ControlContext>;
+  return (
+    <ControlContext value={channel}>
+      {scene.frame(t, overrides).overlay}
+      {!scene.canvas && <PageProbe stamp={stampOf(t, overrides)} />}
+    </ControlContext>
+  );
 }

@@ -1,6 +1,7 @@
 import { stampOf } from "../player/stamp";
 import { type PlayerStore, usePlayer } from "../player/store";
 import type { Scene } from "../scenes/types";
+import { Caption } from "./Caption";
 import { Formula } from "./Formula";
 
 interface NarrationProps {
@@ -9,14 +10,17 @@ interface NarrationProps {
 }
 
 /**
- * The name of the current step, its words, and its formula. A formula that is
- * in the picture shows here only on a narrow window. The style decides that.
+ * The name of the current step, its words, and its formula. A caption or a
+ * formula that is in the picture shows here only on a phone. The style decides
+ * that.
  */
 export function Narration({ scene, store }: NarrationProps) {
   const t = usePlayer(store, (player) => player.t);
   const overrides = usePlayer(store, (player) => player.overrides);
+  const playing = usePlayer(store, (player) => player.playing);
   const frame = scene.frame(t, overrides);
   const title = scene.steps[frame.stepIndex]?.title ?? null;
+  const { caption, formula } = scene.stage;
   return (
     <section
       className="narration"
@@ -29,10 +33,15 @@ export function Narration({ scene, store }: NarrationProps) {
         Step {frame.stepIndex + 1} of {scene.steps.length}
         {title !== null && `: ${title}`}
       </p>
-      <p className="caption" data-testid="caption">
-        {frame.caption}
+      <p
+        className={`caption${caption === "picture" ? " phone-only" : ""}`}
+        data-testid="caption"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        <Caption frame={frame} playing={playing} />
       </p>
-      <div className={scene.stage.formula === "picture" ? "narrow-formula" : undefined}>
+      <div className={formula === "picture" ? "phone-only" : undefined}>
         <Formula tex={frame.formula} />
       </div>
     </section>

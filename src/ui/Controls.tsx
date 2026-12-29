@@ -91,7 +91,8 @@ export function Controls({ scene, store }: ControlsProps) {
           // An answer has its own form above. A direct control is set in the picture.
           return null;
         })}
-      <button type="button" disabled={!inControl} onClick={release}>
+      {/* Not `disabled`: a button that becomes disabled loses the focus of the keyboard. */}
+      <button type="button" aria-disabled={!inControl} onClick={release}>
         Give control back
       </button>
       <p className="hint" data-testid="control-state" aria-live="polite">

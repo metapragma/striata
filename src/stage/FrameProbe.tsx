@@ -1,5 +1,5 @@
 import { addAfterEffect, useFrame, useThree } from "@react-three/fiber";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useStage } from "./context";
 
 interface FrameProbeProps {
@@ -42,5 +42,15 @@ export function FrameProbe({ stamp }: FrameProbeProps) {
     [container],
   );
 
+  return null;
+}
+
+/**
+ * The same report for a picture without a canvas. The page draws all of it, so
+ * it is on screen when the page has changed.
+ */
+export function PageProbe({ stamp }: FrameProbeProps) {
+  const { container } = useStage();
+  useEffect(() => container.current?.setAttribute("data-drawn", stamp), [container, stamp]);
   return null;
 }

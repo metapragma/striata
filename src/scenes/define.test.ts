@@ -14,6 +14,7 @@ import type {
   SceneDefinition,
   SceneStep,
   SliderControl,
+  StageOptions,
 } from "./types";
 
 type Params = { readonly x: number; readonly y: number };
@@ -40,8 +41,8 @@ describe("defineScene", () => {
     const scene = defineScene(definition(CONTROL));
     expect(scene.duration).toBe(4);
     expect(scene.steps).toEqual([
-      { id: "first", start: 0, title: null },
-      { id: "second", start: 2, title: null },
+      { id: "first", start: 0, end: 2, title: null },
+      { id: "second", start: 2, end: 4, title: null },
     ]);
     expect(scene.controls).toEqual([{ key: "x", initial: 0, ...CONTROL }]);
   });
@@ -307,7 +308,7 @@ const fromStart = fc.oneof(fc.constant(0), between(0, 0.999));
 
 const captionOf = (step: number, beat: number): string => `Step ${step}, beat ${beat}.`;
 
-function sceneOf(list: readonly StepShape[]): Scene {
+function sceneOf(list: readonly StepShape[], stage?: StageOptions): Scene {
   const steps = list.map((shape, i): SceneStep<Kinds, Kinds> => {
     const head = {
       id: `step-${i}`,
@@ -331,7 +332,8 @@ function sceneOf(list: readonly StepShape[]): Scene {
       ),
     };
   });
-  return defineScene(kinds(steps, "random-scene"));
+  const random = kinds(steps, "random-scene");
+  return defineScene(stage === undefined ? random : { ...random, stage });
 }
 
 /** One beat of a random scene, or one plain step, with what the specification says about it. */
@@ -447,11 +449,11 @@ describe("steps with beats", () => {
     ]),
   );
 
-  it("lists one entry for each step, with the start of its first beat and its title", () => {
+  it("lists one entry for each step, with its start, its end and its title", () => {
     expect(scene.steps).toEqual([
-      { id: "a", start: 0, title: "Alpha" },
-      { id: "b", start: 5, title: null },
-      { id: "c", start: 9, title: "Gamma" },
+      { id: "a", start: 0, end: 5, title: "Alpha" },
+      { id: "b", start: 5, end: 9, title: null },
+      { id: "c", start: 9, end: 15, title: "Gamma" },
     ]);
     expect(scene.duration).toBe(15);
   });
@@ -509,8 +511,8 @@ describe("steps with beats", () => {
       ]),
     );
     expect(titled.steps).toEqual([
-      { id: "first", start: 0, title: "The start" },
-      { id: "second", start: 2, title: null },
+      { id: "first", start: 0, end: 2, title: "The start" },
+      { id: "second", start: 2, end: 4, title: null },
     ]);
   });
 
@@ -528,27 +530,28 @@ describe("steps with beats", () => {
       ]),
     );
     expect(untitled.steps).toEqual([
-      { id: "first", start: 0, title: null },
-      { id: "second", start: 3, title: "The end" },
+      { id: "first", start: 0, end: 3, title: null },
+      { id: "second", start: 3, end: 7, title: "The end" },
     ]);
     expect(untitled.duration).toBe(7);
   });
 
   test.prop([shapes])(
-    "each step starts where its first beat starts, and the duration is the sum of all durations",
+    "each step has the times of its beats, and the duration is the sum of all durations",
     (list) => {
       const scene = sceneOf(list);
       expect(scene.steps).toHaveLength(list.length);
       let start = 0;
       list.forEach((shape, i) => {
         const entry = scene.steps[i];
-        expect(Object.keys(entry ?? {}).sort()).toEqual(["id", "start", "title"]);
+        expect(Object.keys(entry ?? {}).sort()).toEqual(["end", "id", "start", "title"]);
         expect(entry?.id).toBe(`step-${i}`);
         expect(entry?.title).toBe(shape.title);
         expectClose(entry?.start ?? Number.NaN, start);
         for (const beat of shape.beats) {
           start += beat.duration;
         }
+        expectClose(entry?.end ?? Number.NaN, start);
       });
       expectClose(scene.duration, start);
     },
@@ -565,6 +568,122 @@ describe("steps with beats", () => {
       }
     },
   );
+});
+
+// ---- A caption in the picture -----------------------------------------------
+
+describe("a caption in the picture", () => {
+  const captions = ["Look up 10.", "Look up 20.", "Look up 20.", "This is a join."];
+  const beats = captions.map((caption) => ({ duration: 2, caption }));
+  const steps: readonly SceneStep<Params, Params>[] = [
+    { id: "a", beats: beats.slice(0, 2) },
+    { id: "b", beats: beats.slice(2, 3) },
+    { id: "c", beats: beats.slice(3) },
+  ];
+  const stage = { frame: "none", camera: "flat", caption: "picture" } as const;
+  const scene = defineScene({ ...withSteps(steps), stage });
+  const freshAt = (t: number, overrides: Overrides = {}) => scene.frame(t, overrides).fresh;
+  /** The words that a person sees with their full strength. */
+  const readable = (t: number): string => {
+    const { caption, fresh } = scene.frame(t, {});
+    return fresh.strength === 1 ? caption : caption.slice(0, fresh.from);
+  };
+
+  it("comes softly at the start of its beat, and is then there", () => {
+    expect(freshAt(2).strength).toBe(0);
+    expect(freshAt(2.125).strength).toBe(0.5);
+    expect([2.25, 3, 4].map((t) => freshAt(t).strength)).toEqual([1, 1, 1]);
+  });
+
+  it("keeps the words at its start that were there before", () => {
+    expect([1.99, 2, 2.25].map(readable)).toEqual(["Look up 10.", "Look up ", "Look up 20."]);
+    expect([5.99, 6, 6.25].map(readable)).toEqual(["Look up 20.", "", "This is a join."]);
+  });
+
+  it("does not come again in the next beat, or at the start of the scene", () => {
+    expect([0, 1, 4, 4.1].map(readable)).toEqual([
+      "Look up 10.",
+      "Look up 10.",
+      "Look up 20.",
+      "Look up 20.",
+    ]);
+  });
+
+  it("is the same with and without values of the person", () => {
+    expect(freshAt(6, { x: 1 }).strength).toBe(freshAt(6).strength);
+  });
+
+  it("compares the words with those that the page showed before, not with the old sentence of now", () => {
+    type Rows = { readonly row: number };
+    const row =
+      (words: string) =>
+      (params: Rows): string =>
+        `Row ${params.row}: ${words}.`;
+    const rows = defineScene<Rows, Rows>({
+      id: "rows",
+      title: "Rows",
+      source: null,
+      stage,
+      params: { row: { initial: 1, snap: true } },
+      steps: [
+        { id: "one", duration: 2, caption: row("look it up") },
+        { id: "two", duration: 2, to: { row: 2 }, caption: row("found") },
+      ],
+      model: (params) => params,
+      View: () => null,
+    });
+    expect(rows.frame(2, {})).toMatchObject({
+      caption: "Row 2: found.",
+      fresh: { from: "Row ".length, strength: 0 },
+    });
+  });
+
+  it("shows completely at the start of a step, for a link and for the buttons", () => {
+    expect(scene.steps.map(({ start, end }) => [start, end])).toEqual([
+      [0, 4],
+      [4, 6],
+      [6.25, 8],
+    ]);
+    for (const { start } of scene.steps) {
+      expect(freshAt(start).strength).toBe(1);
+    }
+  });
+
+  // A caption that comes and goes in less than a third of a second is no caption.
+  test.prop([shapesWith(between(0.3, 10))])(
+    "shows completely at the start and at the end of each step",
+    (list) => {
+      const own = sceneOf(list, stage);
+      own.steps.forEach(({ start, end }, stepIndex) => {
+        for (const t of [start, end - 1e-6]) {
+          expect(own.frame(t, {})).toMatchObject({ stepIndex, fresh: { strength: 1 } });
+        }
+      });
+    },
+  );
+});
+
+describe("what the page needs beside the picture", () => {
+  const more = (own: Partial<SceneDefinition<Params, Params>>): boolean =>
+    defineScene({ ...withSteps([{ id: "a", duration: 2, caption: "A." }]), ...own }).more;
+  const params = (control?: Control) => ({
+    x: { initial: 0, ...(control === undefined ? {} : { control }) },
+    y: { initial: 1 },
+  });
+
+  it("is nothing without a formula and without a control outside of the picture", () => {
+    expect(more({ params: params() })).toBe(false);
+    expect(more({ params: params({ kind: "direct", min: 0, max: 3 }) })).toBe(false);
+  });
+
+  it("is a control outside of the picture, or a formula of a step or of a beat", () => {
+    const step = { id: "a", duration: 2, caption: "A." };
+    const formula = () => "x";
+    expect(more({ params: params(CONTROL) })).toBe(true);
+    expect(more({ params: params(), steps: [{ ...step, formula }] })).toBe(true);
+    const beats = [{ duration: 2, caption: "A.", formula }];
+    expect(more({ params: params(), steps: [{ id: "a", beats }] })).toBe(true);
+  });
 });
 
 // ---- Captions and formulas --------------------------------------------------
@@ -1152,15 +1271,24 @@ describe("stage", () => {
 });
 
 describe("view and overlay", () => {
+  it("needs no canvas without a view", () => {
+    const { View: _, ...page } = picture({ Overlay: PictureOverlay });
+    const scene = defineScene(page);
+    expect(scene.canvas).toBe(false);
+    expect(scene.frame(2, {}).view).toBeNull();
+    expect(scene.frame(2, {}).overlay?.props).toEqual({ model: { twice: 8, y: 1 } });
+    expect(defineScene(picture({})).canvas).toBe(true);
+  });
+
   it("gives an element of the view with the model of the moment", () => {
     const scene = defineScene(picture({}));
     const start = scene.frame(0, {}).view;
     expect(isValidElement(start)).toBe(true);
-    expect(start.type).toBe(PictureView);
-    expect(start.props).toEqual({ model: { twice: 0, y: 1 } });
-    expect(scene.frame(2, {}).view.props).toEqual({ model: { twice: 8, y: 1 } });
-    expect(scene.frame(4, {}).view.props).toEqual({ model: { twice: 8, y: 3 } });
-    expect(scene.frame(2, { x: 3 }).view.props).toEqual({ model: { twice: 6, y: 1 } });
+    expect(start?.type).toBe(PictureView);
+    expect(start?.props).toEqual({ model: { twice: 0, y: 1 } });
+    expect(scene.frame(2, {}).view?.props).toEqual({ model: { twice: 8, y: 1 } });
+    expect(scene.frame(4, {}).view?.props).toEqual({ model: { twice: 8, y: 3 } });
+    expect(scene.frame(2, { x: 3 }).view?.props).toEqual({ model: { twice: 6, y: 1 } });
   });
 
   it("gives no overlay when the definition has none", () => {
@@ -1176,8 +1304,8 @@ describe("view and overlay", () => {
     expect(frame.overlay?.type).toBe(PictureOverlay);
     expect(frame.overlay?.props).toEqual({ model: { twice: 6, y: 1 } });
     // The view is still the view.
-    expect(frame.view.type).toBe(PictureView);
-    expect(frame.view.props).toEqual({ model: { twice: 6, y: 1 } });
+    expect(frame.view?.type).toBe(PictureView);
+    expect(frame.view?.props).toEqual({ model: { twice: 6, y: 1 } });
     expect(scene.frame(4, {}).overlay?.props).toEqual({ model: { twice: 8, y: 3 } });
   });
 });
@@ -1286,8 +1414,8 @@ describe("a step with every field", () => {
 
   it("lists the two steps", () => {
     expect(scene.steps).toEqual([
-      { id: "full-plain", start: 0, title: "Plain" },
-      { id: "full-beats", start: 2, title: "Beats" },
+      { id: "full-plain", start: 0, end: 2, title: "Plain" },
+      { id: "full-beats", start: 2, end: 6, title: "Beats" },
     ]);
     expect(scene.duration).toBe(6);
   });

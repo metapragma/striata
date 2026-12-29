@@ -1,65 +1,81 @@
 /**
  * The two views of a flat drawing. A flat scene needs no drawing code of its
- * own: its `view.tsx` uses `DrawingBoxes`, and its `overlay.tsx` uses
- * `DrawingPage`. The scene has the stage option `camera: "flat"`.
+ * own: its `overlay.tsx` uses `DrawingPage`, and if the drawing has boxes, its
+ * `view.tsx` uses `DrawingBoxes`. The scene has the stage option `camera: "flat"`.
  */
-import { type ColorToken, useTokens } from "../design/tokens";
-import type { Drawing, Label, Line } from "../math/drawing";
+import { cssColor, quietForm, useTokens } from "../design/tokens";
+import type { Drawing, Label, Line, Surface } from "../math/drawing";
 import { useControl } from "../ui/control";
 import { Boxes } from "./Boxes";
+import { useStage } from "./context";
 import { Hit, Lines, Tag } from "./overlay";
+import { colorOf, type Tones, Words } from "./Words";
 
 interface DrawingProps<Tone extends string> {
   readonly drawing: Drawing<Tone>;
+  /** The form of the picture for a phone, for a scene with the stage option `tall`. */
+  readonly tall?: Drawing<Tone>;
   /** The token of each tone. The formulas of the scene use the same table. */
-  readonly tones: Readonly<Record<Tone, ColorToken>>;
+  readonly tones: Tones<Tone>;
+}
+
+/** The one form of the picture that this window shows. */
+function useShownForm<Tone extends string>({ drawing, tall }: DrawingProps<Tone>): Drawing<Tone> {
+  const stage = useStage();
+  if (stage.tall !== (tall !== undefined)) {
+    throw new Error(
+      stage.tall
+        ? "The scene has the stage option `tall`, but it gives no second drawing as `tall`."
+        : "The scene gives a second drawing as `tall`, but it does not have the stage option `tall`.",
+    );
+  }
+  return stage.form === "tall" && tall !== undefined ? tall : drawing;
 }
 
 /** The filled boxes of a flat drawing. */
-export function DrawingBoxes<Tone extends string>({ drawing, tones }: DrawingProps<Tone>) {
+export function DrawingBoxes<Tone extends string>(props: DrawingProps<Tone>) {
   const { color } = useTokens();
+  const { boxes } = useShownForm(props);
+  const { tones } = props;
   return (
     <Boxes
-      items={drawing.boxes.map(({ at: [x, y], size: [width, height], level, tone, fade }) => ({
+      items={boxes.map(({ at: [x, y], size: [width, height], tone }) => ({
         // In a drawing, y goes down. On the stage, y goes up.
-        center: [x, -y, level],
+        center: [x, -y, 0],
         size: [width, height, 0.001],
         color: color[tones[tone]],
-        fade,
       }))}
     />
   );
 }
 
-/** The page part of a flat drawing: the lines, the text, and the areas for a click. */
-export function DrawingPage<Tone extends string>({ drawing, tones }: DrawingProps<Tone>) {
+/** The page part of a flat drawing: the surfaces, the lines, the text, and the areas for a click. */
+export function DrawingPage<Tone extends string>(props: DrawingProps<Tone>) {
   const control = useControl();
-  const toneClass = (tone: Tone): string => `tone-${tones[tone]}`;
-  const drawn = (lines: readonly Line<Tone>[]) =>
-    lines.map((line) => ({ ...line, className: toneClass(line.tone) }));
+  const drawing = useShownForm(props);
+  const { tones } = props;
+  const colored = <Item extends Line<Tone> | Drawing<Tone>["dots"][number]>(item: Item) => ({
+    ...item,
+    color: colorOf(item.tone, tones),
+  });
+  const soft = (surface: Surface<Tone>) => ({
+    ...surface,
+    color: cssColor(tones[surface.tone]),
+    quiet: cssColor(quietForm(tones[surface.tone])),
+  });
   const texts = (labels: readonly Label<Tone>[]) =>
     labels.map((label) => (
-      <Tag
-        key={label.key}
-        at={label.at}
-        anchor={label.anchor}
-        strength={label.strength}
-        className={`tag-${label.style}${label.strong ? " tag-strong" : ""}`}
-      >
-        {label.parts.map((part, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: the parts of a text have a fixed order and no state.
-          <span key={index} className={toneClass(part.tone)}>
-            {part.text}
-          </span>
-        ))}
+      <Tag key={label.key} label={label} className={label.strong ? "tag-strong" : ""}>
+        <Words label={label} tones={tones} />
       </Tag>
     ));
 
   return (
     <>
       <Lines
-        lines={drawn(drawing.lines)}
-        dots={drawing.dots.map((dot) => ({ ...dot, className: toneClass(dot.tone) }))}
+        surfaces={drawing.surfaces.map(soft)}
+        lines={drawing.lines.map(colored)}
+        dots={drawing.dots.map(colored)}
       />
       {drawing.areas
         // An area that can set nothing at this moment is not there: no pointer mark, no stop for the Tab key.
@@ -71,16 +87,24 @@ export function DrawingPage<Tone extends string>({ drawing, tones }: DrawingProp
             label={area.label}
             pressed={area.pressed}
             tabStop={area.tabStop}
-            {...(area.thin ? { className: "hit-line" } : {})}
-            onPress={() => control.set(area.set)}
+            onPress={() => {
+              const own = area.pressed && control.giveBack(Object.keys(area.set));
+              if (!own) {
+                control.set(area.set);
+              }
+            }}
           />
         ))}
       {texts(drawing.labels)}
       {drawing.moving !== undefined && (
-        <>
-          <Lines plates={drawing.moving.plates} lines={drawn(drawing.moving.lines)} />
+        <div className="moving">
+          <Lines
+            plates={drawing.moving.plates}
+            surfaces={drawing.moving.surfaces.map(soft)}
+            lines={drawing.moving.lines.map(colored)}
+          />
           {texts(drawing.moving.labels)}
-        </>
+        </div>
       )}
     </>
   );

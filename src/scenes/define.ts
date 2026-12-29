@@ -1,6 +1,7 @@
 import { createElement } from "react";
+import { smooth } from "../math/motion";
 import { type Overrides, type Range, takeOver } from "../timeline/takeover";
-import { compile, locate, type Step, type Values, valuesAt } from "../timeline/timeline";
+import { compile, locate, type Step, sumOf, type Values, valuesAt } from "../timeline/timeline";
 import type {
   Control,
   Frame,
@@ -16,6 +17,19 @@ import type {
 export type { Beat, Frame } from "./types";
 
 const DEFAULT_STAGE: StageOptions = { frame: "axes", camera: "free" };
+
+/**
+ * Seconds. A new caption in the picture comes softly in this time. An old one
+ * goes at once, so the end of each step still has all of its words.
+ */
+const CAPTION_COMES = 0.25;
+
+/** The count of the letters at the start of `after` that `before` has too, up to the end of a word. */
+function sameStart(before: string, after: string): number {
+  const [old, words] = [before, after].map((text) => text.split(/\b/)) as [string[], string[]];
+  const same = words.findIndex((word, i) => word !== old[i]);
+  return words.slice(0, same < 0 ? words.length : same).join("").length;
+}
 
 /** What the page shows during one part of the timeline: a plain step, or one beat of a step. */
 interface Part<M> {
@@ -174,6 +188,30 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
   });
 
   const timeline = compiled(definition.id, initial, timelineSteps, snap);
+  const stage = definition.stage ?? DEFAULT_STAGE;
+  const wordsOf = (words: Words<M>, model: M): string =>
+    typeof words === "function" ? words(model) : words;
+
+  // For each part, the first part with the same caption. The caption came there.
+  const cameAt: number[] = [];
+  parts.forEach(({ caption }, index) => {
+    cameAt.push(parts[index - 1]?.caption === caption ? (cameAt[index - 1] ?? 0) : index);
+  });
+  /** The time at which all of the caption of a part shows. */
+  const captionIsThere = (index: number): number => {
+    const first = cameAt[index] ?? 0;
+    const start = timeline.segments[first]?.start ?? 0;
+    return stage.caption === "picture" && first > 0 ? sumOf(start, CAPTION_COMES) : start;
+  };
+
+  /** The words that the page showed just before the caption of a part came. */
+  const wordsBefore = (index: number, overrides: Overrides): string => {
+    const old = (cameAt[index] ?? 0) - 1;
+    const [part, segment] = [parts[old], timeline.segments[old]];
+    return part === undefined || segment === undefined
+      ? ""
+      : wordsOf(part.caption, definition.model(takeOver(segment.to, part.ranges, overrides)));
+  };
 
   // Several parts of the page ask for the same moment. They share one calculation.
   let last: { readonly t: number; readonly overrides: Overrides; readonly frame: Frame } | null =
@@ -184,11 +222,15 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
     title: definition.title,
     source: definition.source,
     duration: timeline.duration,
-    steps: definition.steps.map((step, stepIndex) => ({
-      id: step.id,
-      start: timeline.segments[firstPart[stepIndex] ?? 0]?.start ?? 0,
-      title: step.title ?? null,
-    })),
+    steps: definition.steps.map((step, stepIndex) => {
+      const first = firstPart[stepIndex] ?? 0;
+      return {
+        id: step.id,
+        start: Math.max(timeline.segments[first]?.start ?? 0, captionIsThere(first)),
+        end: timeline.segments[firstPart[stepIndex + 1] ?? -1]?.start ?? timeline.duration,
+        title: step.title ?? null,
+      };
+    }),
     controls,
     kept: controls
       .filter(
@@ -196,7 +238,11 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
           control.kind === "answer" || (control.kind === "direct" && control.sticky === true),
       )
       .map((control) => control.key),
-    stage: definition.stage ?? DEFAULT_STAGE,
+    stage,
+    canvas: definition.View !== undefined,
+    more:
+      controls.some((control) => control.kind !== "direct") ||
+      parts.some((part) => part.formula !== undefined),
     frame(t: number, overrides: Overrides): Frame {
       if (last !== null && last.t === t && last.overrides === overrides) {
         return last.frame;
@@ -210,12 +256,18 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
       // A value from the person counts only where the step offers its control.
       const params = takeOver(valuesAt(timeline, t), part.ranges, overrides);
       const model = definition.model(params);
+      const caption = wordsOf(part.caption, model);
+      const missing = Math.max(0, captionIsThere(index) - t);
       const frame: Frame = {
         stepIndex: part.stepIndex,
         params,
-        caption: typeof part.caption === "function" ? part.caption(model) : part.caption,
+        caption,
+        fresh: {
+          from: missing > 0 ? sameStart(wordsBefore(index, overrides), caption) : 0,
+          strength: smooth(1 - missing / CAPTION_COMES),
+        },
         formula: part.formula?.(model) ?? null,
-        view: createElement(definition.View, { model }),
+        view: definition.View === undefined ? null : createElement(definition.View, { model }),
         overlay:
           definition.Overlay === undefined ? null : createElement(definition.Overlay, { model }),
         controls: part.controls,
