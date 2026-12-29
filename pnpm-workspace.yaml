@@ -1,0 +1,13 @@
+# pnpm reads project settings from this file only
+# (not from .npmrc and not from a "pnpm" field in package.json).
+
+# Refuse package versions that are less than 1 day old. This is the default.
+# The explicit value makes a too-new version an error, not a silent exception.
+minimumReleaseAge: 1440
+
+# Fail, not warn, when Node.js does not satisfy "engines.node".
+engineStrict: true
+
+# Build scripts of dependencies do not run unless they are listed here
+# (true = run, false = skip). The current dependencies need none.
+allowBuilds: {}

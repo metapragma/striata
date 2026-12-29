@@ -1,0 +1,221 @@
+/* Page layout and controls. Uses only the tokens from tokens.css. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-text);
+  font-size: var(--text-m);
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: var(--sym-2);
+}
+
+h1 {
+  margin: 0;
+  font-size: var(--text-l);
+  font-weight: 600;
+}
+
+p {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: var(--space-1) var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+button.primary {
+  min-width: 5rem;
+  border-color: var(--fg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--sym-2);
+  outline-offset: 2px;
+}
+
+input[type="range"] {
+  accent-color: var(--sym-2);
+}
+
+.page {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-3);
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.muted,
+.hint {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.message {
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.scene-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The 3D picture. The size is fixed by the layout, not by the content. */
+.stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* The layer for labels: page text at points of the scene. It lies on the picture and takes no input. */
+.stage-labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.axis-label {
+  color: var(--muted);
+  font-size: var(--text-s);
+  pointer-events: none;
+  user-select: none;
+}
+
+.narration {
+  display: grid;
+  gap: var(--space-2);
+  /* Room for a caption and a formula, so that the layout does not move between steps. */
+  min-height: 7rem;
+  align-content: start;
+}
+
+.caption {
+  font-size: var(--text-l);
+}
+
+.formula {
+  min-height: 2.5rem;
+  font-size: var(--text-l);
+  overflow-x: auto;
+}
+
+.transport,
+.controls {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.transport-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.transport-status {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-s);
+  font-variant-numeric: tabular-nums;
+}
+
+.scrubber {
+  width: 100%;
+  margin: 0;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps button[aria-current="step"] {
+  border-color: var(--sym-2);
+}
+
+.slider {
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) 1fr 4rem;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.slider output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.controls > button {
+  justify-self: start;
+}
+
+/* Symbol colors in formulas. The class names are the token names. */
+.sym-1 {
+  color: var(--sym-1);
+}
+
+.sym-2 {
+  color: var(--sym-2);
+}
+
+.sym-3 {
+  color: var(--sym-3);
+}
+
+.sym-4 {
+  color: var(--sym-4);
+}

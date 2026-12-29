@@ -1,0 +1,10 @@
+{
+  // Tool configuration and browser tests. They run in Node.js.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"]
+  },
+  "include": ["vite.config.ts", "vitest.setup.ts", "playwright.config.ts", "e2e"]
+}
