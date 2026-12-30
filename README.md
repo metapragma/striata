@@ -21,24 +21,30 @@ Use Node 26 (see `.node-version`) and pnpm. Node 22 (22.12 or later) and
 Node 24 also work.
 The pnpm version is pinned in `package.json`.
 
-| Command          | What it does                                                 |
-| ---------------- | ------------------------------------------------------------ |
-| `pnpm install`   | Installs the dependencies.                                   |
-| `pnpm dev`       | Starts the app with hot reload.                              |
-| `pnpm build`     | Type check, then production build to `dist/`.                |
-| `pnpm lint`      | Biome: format, lint, and the import rules.                   |
-| `pnpm lint:fix`  | The same, and applies the safe fixes.                        |
-| `pnpm typecheck` | TypeScript, all sub-projects.                                |
-| `pnpm test`      | Unit and property tests (Vitest and fast-check).             |
-| `pnpm test:deep` | The same tests with 5000 random cases for each property.     |
-| `pnpm e2e`       | Builds the app, opens each scene in Chromium, and checks it. |
-| `pnpm check`     | All of the checks above.                                     |
+| Command           | What it does                                                      |
+| ----------------- | ----------------------------------------------------------------- |
+| `pnpm install`    | Installs the dependencies.                                        |
+| `pnpm dev`        | Starts the app with hot reload.                                   |
+| `pnpm build`      | Type check, then production build to `dist/`.                     |
+| `pnpm build:page` | The app with all scenes as one HTML file, `dist-page/index.html`. |
+| `pnpm lint`       | Biome: format, lint, and the import rules.                        |
+| `pnpm lint:fix`   | The same, and applies the safe fixes.                             |
+| `pnpm typecheck`  | TypeScript, all sub-projects.                                     |
+| `pnpm test`       | Unit and property tests (Vitest and fast-check).                  |
+| `pnpm test:deep`  | The same tests with 5000 random cases for each property.          |
+| `pnpm e2e`        | Builds the app, opens each scene in Chromium, and checks it.      |
+| `pnpm check`      | All of the checks above.                                          |
+| `pnpm look <id>`  | Writes sheets with frames of one scene, and its sentences.        |
 
 Before the first `pnpm e2e`, run `pnpm exec playwright install chromium` one
 time. `pnpm e2e` writes one screenshot for each step of each scene to
 `artifacts/screenshots/`. They are for review by eye. The tests do not compare
-them with stored pictures. While you make a scene, `E2E_SCENE=join-look-up pnpm e2e`
-checks only this scene. Before you finish, run all of them.
+them with stored pictures. While you make a scene, `pnpm e2e --grep <scene id>` runs
+only its tests.
+
+On GitHub, the tests run in parts at the same time, and each part takes a share of the
+scenes. The check with the name `check` is green only if every part is green. The parts
+are in `.github/workflows/ci.yml`.
 
 ## The idea
 
@@ -119,6 +125,7 @@ src/
   app/         The start page, scene loading, links, and the way to the next scene.
   test/        Helpers for tests.
 public/        Files that the build copies: the licenses of the fonts.
+scripts/       `look.mjs` takes the pictures of a scene for your eyes.
 e2e/           Browser tests. scenes.spec.ts runs for every scene folder. A scene can have its own file.
                way.spec.ts checks the start page and the way from scene to scene.
                fonts.spec.ts compares the measures of the letters with the browser.
@@ -147,6 +154,10 @@ a scene in the manifest has no research file. The placeholder scenes do not need
 one.
 
 ## Add a scene
+
+The steps from the storyboard to the pull request are in
+`.claude/skills/build-scene/SKILL.md`, with the test that says when a scene is ready. The
+files of a scene are:
 
 1. Copy a placeholder scene from `src/scenes/` to a new folder:
    `placeholder-rotation` for a 3D picture, `placeholder-squares` for a flat

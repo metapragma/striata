@@ -17,6 +17,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:page": "vite build --config vite.page.config.ts",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "biome check .",
@@ -25,6 +26,7 @@
     "test:watch": "vitest",
     "test:deep": "FC_NUM_RUNS=5000 vitest run",
     "e2e": "playwright test",
+    "look": "node scripts/look.mjs",
     "check": "pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run e2e"
   },
   "dependencies": {
