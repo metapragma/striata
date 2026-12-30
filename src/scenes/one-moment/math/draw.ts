@@ -27,6 +27,8 @@ type Stroke = Line<Tone>;
 const GAP = 0.5;
 /** How well a version shows that the store does not have any more. */
 const GONE = 0.3;
+/** Its value is quiet, but a person can still read it. */
+const GONE_VALUE = 0.55;
 /** The place of a dot in its row, as a part of the thickness: below the price in the first row, and above it in the others. */
 const ASIDE: Readonly<Record<Row, number>> = { shop: 0.28, web: -0.28, shirts: -0.28 };
 /** The line of Ben starts to go to the next row after this time. */
@@ -45,6 +47,8 @@ export const PRICES = VERSIONS.filter(({ row }) => row === "shop")
 export interface Choice {
   readonly start: number;
   readonly kept: boolean;
+  /** What the person has chosen. If a value is not here, the picture shows its own one. */
+  readonly picked: readonly ("start" | "kept")[];
 }
 
 export function draw(form: Form, shot: Shot, choice: Choice): Drawing<Tone> {
@@ -67,6 +71,7 @@ export function draw(form: Form, shot: Shot, choice: Choice): Drawing<Tone> {
       x(to) - (to < END ? GAP / 2 : 0),
     ];
     const strength = mix(GONE, 1, shot.kept[id]) * showOf(own);
+    const ofValue = mix(GONE_VALUE, 1, shot.kept[id]) * showOf(own);
     const text = inMiddle<Tone>(
       id,
       [left + form.room, row[own]],
@@ -90,7 +95,7 @@ export function draw(form: Form, shot: Shot, choice: Choice): Drawing<Tone> {
               strength,
             } satisfies Soft,
             // The price shows when its version is long enough.
-            text: { ...text, strength: strength * smooth(within(right, end, end + form.room)) },
+            text: { ...text, strength: ofValue * smooth(within(right, end, end + form.room)) },
           },
         ];
   });
@@ -446,12 +451,14 @@ export function draw(form: Form, shot: Shot, choice: Choice): Drawing<Tone> {
                   [x(time) - half, row.shirts + thickness / 2],
                 ],
                 label: `Ben starts at ${clockAt(time)}`,
-                pressed: choice.start === time,
+                pressed: choice.start === time && choice.picked.includes("start"),
                 tabStop: true,
                 set: { start: time },
               };
             }),
-            ...keepPills.map((pill) => areaOf(pill, { kept: 1 - pill.i }, pill.on)),
+            ...keepPills.map((pill) =>
+              areaOf(pill, { store: pill.i + 1 }, pill.on && choice.picked.includes("kept")),
+            ),
           ]
         : []),
     ],

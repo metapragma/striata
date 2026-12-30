@@ -112,7 +112,7 @@ export const scene = defineScene<MomentParams, MomentModel>({
       snap: true,
       control: { kind: "direct", min: STARTS[0], max: STARTS[3] },
     },
-    kept: { initial: 1, snap: true, control: { kind: "direct", min: 0, max: 1 } },
+    store: { initial: 0, snap: true, control: { kind: "direct", min: 1, max: 2 } },
   },
   steps: [
     {
@@ -216,7 +216,7 @@ export const scene = defineScene<MomentParams, MomentModel>({
     {
       id: "try",
       title: "You choose the start",
-      controls: ["start", "kept"],
+      controls: ["start", "store"],
       beats: [
         { ...go(0.8, "new day", third), controls: [] },
         { ...rest(1.8, third), controls: [] },

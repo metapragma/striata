@@ -188,7 +188,7 @@ describe("the work in the scene", () => {
 });
 
 type Picture = Drawing<Tone>;
-const NOTHING: MomentParams = { shot: 0, when: 0, which: 0, start: 0, kept: 1 };
+const NOTHING: MomentParams = { shot: 0, when: 0, which: 0, start: 0, store: 0 };
 function at(shot: string, more: Partial<MomentParams> = {}): MomentParams {
   return { ...NOTHING, shot: shot === "mix" ? 0 : shotOf(shot), ...more };
 }
@@ -209,14 +209,14 @@ const params: fc.Arbitrary<MomentParams> = fc.oneof(
     when: fc.nat(3),
     which: fc.nat(2),
     start: fc.constant(0),
-    kept: fc.constant(1),
+    store: fc.constant(0),
   }),
   fc.record({
     shot: fc.constant(LAST),
     when: fc.constant(0),
     which: fc.constant(0),
     start: fc.constantFrom(0, ...STARTS),
-    kept: fc.nat(1),
+    store: fc.nat(2),
   }),
 );
 
@@ -394,8 +394,8 @@ describe("the picture", () => {
   );
 
   test.prop([params])("shows a value of Ben only after the read", (p) => {
-    const own = p.start > 0 || p.kept === 0;
-    const shot = own ? dayFrom(p.start || 2, p.kept === 1) : filmAfter(p.when).at(p.shot);
+    const own = p.start > 0 || p.store > 0;
+    const shot = own ? dayFrom(p.start || 2, p.store !== 2) : filmAfter(p.when).at(p.shot);
     for (const { picture } of formsOf(p)) {
       for (const row of ROWS) {
         if (hasText(picture, `got ${row}`)) {
@@ -457,43 +457,53 @@ describe("the picture", () => {
     expect(versionsOf("shop", DAY).map(({ value }) => value)).toEqual([60, 80, 70]);
   });
 
-  test.prop([fc.constantFrom(...STARTS), fc.nat(1)])(
+  test.prop([fc.constantFrom(...STARTS), fc.constantFrom(1, 2)])(
     "shows the reads of the person in the last step",
-    (start, kept) => {
-      const p = at("try", { start, kept });
-      const gets = getsOf(readsFrom(start), DAY, kept === 1);
+    (start, store) => {
+      const p = at("try", { start, store });
+      const kept = store === 1;
+      const gets = getsOf(readsFrom(start), DAY, kept);
       for (const { picture, form } of formsOf(p)) {
         checkDots(picture, ROWS);
         expect(ROWS.map((row) => numberIn(picture, `got ${row}`))).toEqual(valuesOf(gets));
-        expect(isUpright(picture, ROWS)).toBe(kept === 1);
+        expect(isUpright(picture, ROWS)).toBe(kept);
         const bright = brightOf(picture);
         expect(bright).toHaveLength(ROWS.length);
         for (const { id, row } of VERSIONS) {
           // Without old versions, the store has only the last one of each row.
           const isThere =
-            kept === 1 || bright.includes(id) || id === `${row} ${versionsOf(row, DAY).length - 1}`;
+            kept || bright.includes(id) || id === `${row} ${versionsOf(row, DAY).length - 1}`;
           expect(strengthOf(picture, id) === 1, id).toBe(isThere);
         }
         // If the values were true together by luck, a line shows when.
-        const moment = piecesOf(DAY).length > 0 && kept === 0 ? togetherAt(gets) : null;
+        const moment = piecesOf(DAY).length > 0 && !kept ? togetherAt(gets) : null;
         const line = lineOf(picture, "look");
         expect(line?.points[0]?.[0] ?? null).toEqual(moment && placeOf(form, moment));
         ROWS.forEach((row, i) => {
-          const time = kept === 1 ? start : start + i;
+          const time = kept ? start : start + i;
           expect(dotAt(picture, row)?.at[0]).toBeCloseTo(placeOf(form, time), 6);
         });
+        // The two choices of the person are pressed.
         expect(picture.areas.filter(({ pressed }) => pressed).map(({ set }) => set)).toEqual([
           { start },
-          { kept },
+          { store },
+        ]);
+        expect(picture.areas.map(({ set }) => set)).toEqual([
+          ...STARTS.map((time) => ({ start: time })),
+          { store: 1 },
+          { store: 2 },
         ]);
       }
       expect(model(p).own.together).toBe(sharedMoment(gets) !== null);
-      expect(dayFrom(start, kept === 1).one).toBe(sharedMoment(gets) === null ? 0 : 1);
+      expect(dayFrom(start, kept).one).toBe(sharedMoment(gets) === null ? 0 : 1);
     },
   );
 
   it("has the same picture at the end as after a click on the time that is already chosen", () => {
-    expect(model(at("try", { start: 2 })).drawing).toEqual(model(at("try")).drawing);
+    const [own, picked] = [model(at("try")).drawing, model(at("try", { start: 2 })).drawing];
+    expect({ ...picked, areas: [] }).toEqual({ ...own, areas: [] });
+    // Before the first click, no choice of the person is pressed.
+    expect(own.areas.filter(({ pressed }) => pressed)).toEqual([]);
   });
 
   test.prop([params])("keeps everything in the picture, without a double key", (p) => {
@@ -504,7 +514,7 @@ describe("the picture", () => {
   });
 
   test.prop([params])("never shows something that is after the time now", (p) => {
-    const own = p.start > 0 || p.kept === 0;
+    const own = p.start > 0 || p.store > 0;
     const now = own ? END : filmAfter(p.when).at(p.shot).now;
     for (const { picture, form } of formsOf(p)) {
       const end = placeOf(form, Math.min(now, END)) + 1e-6;
@@ -629,7 +639,7 @@ describe("the captions", () => {
         sharedMoment(getsOf(readsFrom(start), DAY, false)) !== null
           ? `All three were true at ${clockAt(togetherAt(getsOf(readsFrom(start), DAY, false)) ?? 0)}, by luck.`
           : "These three were never together.";
-      expect(scene.frame(end, { start, kept: 0 }).caption).toBe(together);
+      expect(scene.frame(end, { start, store: 2 }).caption).toBe(together);
     }
   });
 });

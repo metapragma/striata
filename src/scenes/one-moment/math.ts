@@ -26,8 +26,8 @@ export type MomentParams = {
   readonly which: number;
   /** When Ben starts in the last step. 0: the person has not chosen a time. */
   readonly start: number;
-  /** 1: the store keeps old versions. */
-  readonly kept: number;
+  /** 1: the store keeps old versions. 2: a new value replaces the old one. 0: the person has not chosen. */
+  readonly store: number;
 };
 
 export interface MomentModel {
@@ -74,9 +74,13 @@ const FIXED = {
   snapshot: valuesOf(true),
 };
 
-export function model({ shot, when, which, start, kept }: MomentParams): MomentModel {
-  const touched = start > 0 || kept === 0;
-  const choice: Choice = { start: start > 0 ? start : OWN_START, kept: kept === 1 };
+export function model({ shot, when, which, start, store }: MomentParams): MomentModel {
+  const choice: Choice = {
+    start: start > 0 ? start : OWN_START,
+    kept: store !== 2,
+    picked: [...(start > 0 ? (["start"] as const) : []), ...(store > 0 ? (["kept"] as const) : [])],
+  };
+  const touched = choice.picked.length > 0;
   const moment = momentOf(choice.start, choice.kept);
   const now = touched ? dayFrom(choice.start, choice.kept) : filmAfter(when).at(shot);
   return {
