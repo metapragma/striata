@@ -173,9 +173,10 @@ export function draw(form: Form, shot: Shot, picked: Question | null = null): Dr
   const idsInList = PILOTS.map(({ id }) => {
     const [from, to] = [placeInList(PILOTS, id), placeInList(AFTER_MOVE, id)];
     const [start, end] = [spotInList(from.base, from.index), spotInList(to.base, to.index)];
-    const k = smoother(shot.moved);
-    // An id that goes to another machine goes below the machines. From 0 to 1, in the middle of its way.
-    const below = from.base === to.base ? 0 : 4 * k * (1 - k);
+    const k = smoother(within(shot.moved, 0.2, 0.8));
+    // An id that goes to another machine goes down, then below the machines, and then up.
+    const [down, up] = [smooth(within(shot.moved, 0, 0.25)), smooth(within(shot.moved, 0.75, 1))];
+    const below = from.base === to.base ? 0 : down * (1 - up);
     const place: Place = [
       mix(start[0], end[0], k),
       mix(start[1], end[1], k) + below * (cardEnd - list.top),
@@ -281,7 +282,7 @@ export function draw(form: Form, shot: Shot, picked: Question | null = null): Dr
         [middleOf(machine) + 0.15 * card.width, cardEnd],
         shot.fromList[machine],
         "text",
-        { dip: (bases.y - bases.height / 2 - cardEnd) * 0.8 },
+        { dip: (bases.y - bases.height / 2 - cardEnd) * 0.5 },
       ),
     ),
   ];

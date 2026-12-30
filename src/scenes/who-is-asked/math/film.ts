@@ -181,18 +181,26 @@ const KYIV: Question = { by: "base", base: "Kyiv" };
 export const NEWEST = PILOTS.slice(-2).map(({ id }) => id);
 /** The base with the most pilots. */
 export const MOST: Base = "Oslo";
+const ALL_OF_MOST: Question = { by: "base", base: MOST };
 export const OF_MOST = PILOTS.filter(({ base }) => base === MOST).map(({ id }) => id);
 
 const RANGES: Ground = { rule: "ranges", list: false, bases: false, moved: false };
 const HASH: Ground = { ...RANGES, rule: "hash" };
-const BASES_THERE: Ground = { ...RANGES, bases: true };
-const LIST: Ground = { ...BASES_THERE, list: true };
+const BY_BASE: Ground = { ...HASH, bases: true };
+/** The picture with the second list. The person starts from its rule. */
+export const LIST: Ground = { ...BY_BASE, list: true };
 
 /** The question comes, it goes to the machines, and they answer. */
 const asking = (name: string, on: Ground, question: Question): [string, Shot][] => [
   [name, put(on, question)],
   [`${name}, goes`, goes(on, question)],
   [`${name}, answers`, answers(on, question)],
+];
+
+/** The list has named the ids. The question goes to their machines, and they answer. */
+const askingIds = (name: string, on: Ground, question: Question): [string, Shot][] => [
+  [`${name}, second trip`, { ...answers(on, question), fromList: done(on, question).fromList }],
+  [`${name}, found`, done(on, question)],
 ];
 
 const OLD_BASE: Base = PILOTS.find(({ id }) => id === MOVE.id)?.base ?? MOVE.to;
@@ -229,18 +237,15 @@ const SHOTS: readonly (readonly [name: string, shot: Shot])[] = [
   ...asking("one again", HASH, ONE),
   ...asking("how many", HASH, FEW),
 
-  ["bases", { ...quiet({ ...HASH, bases: true }), baseLight: bases(BASES) }],
-  ...asking("kyiv", { ...HASH, bases: true }, KYIV),
-  ["kyiv, rows go", { ...answers({ ...HASH, bases: true }, KYIV), rows: 0 }],
-  ["kyiv, other rule", { ...answers(BASES_THERE, KYIV), rows: 0 }],
-  ["kyiv with ranges", answers(BASES_THERE, KYIV)],
+  ["bases", { ...quiet(BY_BASE), baseLight: bases(BASES) }],
+  ...asking("kyiv", BY_BASE, KYIV),
 
   ["list", { ...quiet(LIST), listLight: bases(BASES) }],
   ["list, bases", { ...quiet(LIST), listLight: bases(BASES), baseLight: bases(BASES) }],
   ...asking("kyiv again", LIST, KYIV),
-  ["kyiv, second trip", { ...answers(LIST, KYIV), fromList: done(LIST, KYIV).fromList }],
-  ["kyiv, found", done(LIST, KYIV)],
-  ["most", { ...quiet(LIST), listLight: bases([MOST]), rowLight: ids(OF_MOST) }],
+  ...askingIds("kyiv again", LIST, KYIV),
+  ...asking("most", LIST, ALL_OF_MOST),
+  ...askingIds("most", LIST, ALL_OF_MOST),
   ["before the move", { ...quiet(LIST), rowLight: ids([MOVE.id]), listLight: bases([OLD_BASE]) }],
   [
     "moved",

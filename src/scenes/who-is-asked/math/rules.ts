@@ -51,22 +51,24 @@ export type Machine = (typeof MACHINES)[number];
 export const RULES = ["ranges", "hash"] as const;
 export type Rule = (typeof RULES)[number];
 
-/** The last id of each machine, for the rule with ranges. */
-const LAST_IDS = [20, 40, 60, 80] as const;
+/** The last id of each machine, for the rule with ranges. The last machine has no end. */
+const LAST_IDS: readonly number[] = [20, 40, 60];
 
 const machineAt = (index: number): Machine => MACHINES[index] ?? 0;
 
 export function machineOf(rule: Rule, id: number): Machine {
   return machineAt(
-    rule === "hash" ? id % MACHINES.length : LAST_IDS.findIndex((last) => id <= last),
+    rule === "hash" ? id % MACHINES.length : LAST_IDS.filter((last) => id > last).length,
   );
 }
 
 /** The rule of one machine, in words. */
 export function ruleWords(rule: Rule, machine: Machine): string {
-  return rule === "hash"
-    ? `remainder ${machine}`
-    : `${(LAST_IDS[machine - 1] ?? 0) + 1} to ${LAST_IDS[machine]}`;
+  if (rule === "hash") {
+    return `remainder ${machine}`;
+  }
+  const [first, last] = [(LAST_IDS[machine - 1] ?? 0) + 1, LAST_IDS[machine]];
+  return last === undefined ? `from ${first}` : `${first} to ${last}`;
 }
 
 /** The second list has one row for each base. It is divided by the base: one row on each machine. */
