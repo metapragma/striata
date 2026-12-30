@@ -71,7 +71,7 @@ const none = "No order keeps all three arrows.";
 
 const graph = "This is the precedence graph.";
 const name = "A ring: not conflict serializable.";
-const wrong = "With a ring, a price can be wrong.";
+const wrong = "With a ring, prices can be wrong.";
 
 const explore = ({ turned, touched }: FirstModel): string =>
   turned.order !== null
