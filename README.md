@@ -248,6 +248,8 @@ motions, and `mixAll` moves all places from one state of a picture to another.
 of the picture between two shots, and the number of a shot.
 `src/math/parts.ts` has the parts of such a picture: a piece of a row, a piece of
 work with a name in it, words in a pill with a click area, and the time on a clock.
+`src/math/cards.ts` is for things that have cards: a box from its corner, a text at a
+place in a box, and a line from a question to the card that must answer.
 `outsideOf` in `src/test/picture.ts` finds the parts that leave the picture. Use it
 in the test of each flat scene.
 
