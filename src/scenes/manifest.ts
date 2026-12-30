@@ -1,3 +1,4 @@
+import { inOrder } from "./path";
 import type { Scene, SceneListing } from "./types";
 
 /**
@@ -16,11 +17,6 @@ const listings = import.meta.glob<SceneListing>("./*/listing.ts", {
   eager: true,
 });
 const scenes = import.meta.glob<Scene>("./*/scene.ts", { import: "scene" });
-
-/** From the smallest place to the largest. At the same place, the id decides. */
-export function inOrder(a: SceneListing, b: SceneListing): number {
-  return a.place - b.place || (a.id < b.id ? -1 : 1);
-}
 
 export const manifest: readonly SceneEntry[] = Object.entries(listings)
   .flatMap(([path, listing]) => {

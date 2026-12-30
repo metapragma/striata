@@ -1,5 +1,12 @@
 /**
- * The address of the page selects the scene and, if wanted, an exact moment:
+ * The address of the page selects what the app shows. The links in the app use the
+ * short form, which works without a new load of the page:
+ *
+ *   #<scene id>                 open a scene
+ *   #scenes                     the start page
+ *
+ * The long form can also name an exact moment. If an address has both, the short
+ * form wins:
  *
  *   ?scene=<id>                 open a scene
  *   &t=<seconds>                go to a time
@@ -7,7 +14,7 @@
  *   &set.<parameter>=<number>   take control of a parameter
  *
  * A screenshot test uses this to ask for a moment directly. Pure: the caller
- * supplies the query string.
+ * supplies the end of the address, from the "?" or the "#".
  */
 export interface Link {
   readonly sceneId: string | null;
@@ -18,7 +25,17 @@ export interface Link {
 
 const SET_PREFIX = "set.";
 
-export function parseLink(search: string): Link {
+/** No scene can have this id. */
+export const START_PAGE = "scenes";
+
+export const startHref = `#${START_PAGE}`;
+
+export function parseLink(address: string): Link {
+  const [search = "", ...rest] = address.split("#");
+  const place = rest.join("#");
+  if (place !== "") {
+    return { sceneId: place === START_PAGE ? null : place, t: null, stepId: null, overrides: {} };
+  }
   const query = new URLSearchParams(search);
   const overrides: [string, number][] = [];
   for (const [name, text] of query) {
@@ -39,7 +56,7 @@ export function parseLink(search: string): Link {
 }
 
 export function sceneHref(sceneId: string): string {
-  return `?scene=${encodeURIComponent(sceneId)}`;
+  return `#${sceneId}`;
 }
 
 function nonEmpty(text: string | null): string | null {
