@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 640" font-family="KaTeX_Main, 'CMU Serif', 'Latin Modern Roman', 'Times New Roman', serif" role="img">
+<title>Two operator trees that always give the same relation, and two expressions that look the same but are not</title>
+<rect width="1260" height="640" fill="#000"/>
+<text x="630" y="38" fill="#f6f3ea" font-size="25" text-anchor="middle">Same result, different work</text>
+<line x1="330" y1="80" x2="330" y2="106" stroke="#8d8d93" stroke-width="2" stroke-linecap="round"/>
+<text x="342" y="99" fill="#f6f3ea" font-size="17" text-anchor="start">3 rows</text>
+<circle cx="330" cy="130" r="24" fill="#000" stroke="#f0608f" stroke-width="2"/>
+<text x="330" y="138" fill="#f0608f" font-size="24" text-anchor="middle">σ</text>
+<text x="366" y="136" fill="#8d8d93" font-size="16" text-anchor="start">base = Oslo</text>
+<line x1="330" y1="154" x2="330" y2="206" stroke="#8d8d93" stroke-width="2" stroke-linecap="round"/>
+<text x="342" y="186" fill="#f6f3ea" font-size="17" text-anchor="start">6 rows</text>
+<circle cx="330" cy="230" r="24" fill="#000" stroke="#f0608f" stroke-width="2"/>
+<text x="330" y="238" fill="#f0608f" font-size="24" text-anchor="middle">⋈</text>
+<text x="366" y="236" fill="#f0608f" font-size="18" text-anchor="start">30 pairs</text>
+<line x1="312" y1="247" x2="240" y2="312" stroke="#8d8d93" stroke-width="2" stroke-linecap="round"/>
+<text x="264" y="285.5" fill="#f6f3ea" font-size="17" text-anchor="end">5</text>
+<line x1="348" y1="247" x2="420" y2="312" stroke="#8d8d93" stroke-width="2" stroke-linecap="round"/>
+<text x="396" y="285.5" fill="#f6f3ea" font-size="17" text-anchor="start">6</text>
+<rect x="198" y="312" width="84" height="36" rx="6" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.5"/>
+<text x="240" y="336" fill="#f4d345" font-size="18" text-anchor="middle">pilot</text>
+<rect x="378" y="312" width="84" height="36" rx="6" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.5"/>
+<text x="420" y="336" fill="#58c4dd" font-size="18" text-anchor="middle">flies</text>
+<line x1="900" y1="80" x2="900" y2="146" stroke="#8d8d93" stroke-width="2" stroke-linecap="round"/>
+<text x="912" y="119" fill="#f6f3ea" font-size="17" text-anchor="start">3 rows</text>
+<circle cx="900" cy="170" r="24" fill="#000" stroke="#f0608f" stroke-width="2"/>
+<text x="900" y="178" fill="#f0608f" font-size="24" text-anchor="middle">⋈</text>
+<text x="936" y="176" fill="#3fbf8f" font-size="18" text-anchor="start">12 pairs</text>
+<line x1="882" y1="187" x2="810" y2="226" stroke="#8d8d93" stroke-width="2" stroke-linecap="round"/>
+<text x="822" y="204" fill="#f6f3ea" font-size="17" text-anchor="end">2 rows</text>
+<circle cx="810" cy="250" r="24" fill="#000" stroke="#f0608f" stroke-width="2"/>
+<text x="810" y="258" fill="#f0608f" font-size="24" text-anchor="middle">σ</text>
+<text x="774" y="256" fill="#8d8d93" font-size="16" text-anchor="end">base = Oslo</text>
+<line x1="810" y1="274" x2="810" y2="312" stroke="#8d8d93" stroke-width="2" stroke-linecap="round"/>
+<text x="798" y="299" fill="#f6f3ea" font-size="17" text-anchor="end">5</text>
+<line x1="918" y1="187" x2="990" y2="312" stroke="#8d8d93" stroke-width="2" stroke-linecap="round"/>
+<text x="966" y="255.5" fill="#f6f3ea" font-size="17" text-anchor="start">6</text>
+<rect x="768" y="312" width="84" height="36" rx="6" fill="#0c0c0d" stroke="#f4d345" stroke-width="1.5"/>
+<text x="810" y="336" fill="#f4d345" font-size="18" text-anchor="middle">pilot</text>
+<rect x="948" y="312" width="84" height="36" rx="6" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.5"/>
+<text x="990" y="336" fill="#58c4dd" font-size="18" text-anchor="middle">flies</text>
+<text x="615" y="210" fill="#f6f3ea" font-size="40" text-anchor="middle">=</text>
+<text x="615" y="240" fill="#8d8d93" font-size="16" text-anchor="middle">on every database</text>
+<line x1="60" y1="378" x2="1200" y2="378" stroke="#2c2c30" stroke-width="1.5" stroke-linecap="round"/>
+<text x="630" y="412" fill="#f6f3ea" font-size="25" text-anchor="middle">Looks the same, is not the same</text>
+<text x="330" y="448" fill="#f6f3ea" font-size="19" text-anchor="middle">Π base (pilot − high)</text>
+<text x="900" y="448" fill="#f6f3ea" font-size="19" text-anchor="middle">Π base (pilot) − Π base (high)</text>
+<text x="615" y="448" fill="#8d8d93" font-size="15" text-anchor="middle">high = σ hours &gt; 4000 (pilot)</text>
+<text x="60" y="498" fill="#8d8d93" font-size="16" text-anchor="start">our data</text>
+<rect x="291" y="474" width="78" height="34" rx="5" fill="#0c0c0d" stroke="#f6f3ea" stroke-width="2.5"/>
+<text x="330" y="496.78" fill="#f4d345" font-size="17" text-anchor="middle">Lima</text>
+<rect x="861" y="474" width="78" height="34" rx="5" fill="#0c0c0d" stroke="#f6f3ea" stroke-width="2.5"/>
+<text x="900" y="496.78" fill="#f4d345" font-size="17" text-anchor="middle">Lima</text>
+<text x="615" y="502" fill="#3fbf8f" font-size="34" text-anchor="middle">=</text>
+<text x="60" y="564" fill="#8d8d93" font-size="16" text-anchor="start">Dara: 3900 hours</text>
+<rect x="249" y="540" width="78" height="34" rx="5" fill="#0c0c0d" stroke="#f6f3ea" stroke-width="2.5"/>
+<text x="288" y="562.78" fill="#f4d345" font-size="17" text-anchor="middle">Lima</text>
+<rect x="333" y="540" width="78" height="34" rx="5" fill="#0c0c0d" stroke="#f6f3ea" stroke-width="2.5"/>
+<text x="372" y="562.78" fill="#f4d345" font-size="17" text-anchor="middle">Oslo</text>
+<rect x="861" y="540" width="78" height="34" rx="5" fill="#0c0c0d" stroke="#f6f3ea" stroke-width="2.5"/>
+<text x="900" y="562.78" fill="#f4d345" font-size="17" text-anchor="middle">Lima</text>
+<text x="615" y="568" fill="#f0608f" font-size="34" text-anchor="middle">≠</text>
+<text x="630" y="618" fill="#f6f3ea" font-size="18" text-anchor="middle">One equal result is not a proof. One different result is a proof that they are not equivalent.</text>
+</svg>

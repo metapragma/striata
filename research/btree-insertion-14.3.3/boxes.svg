@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 900" font-family="system-ui, sans-serif" role="img" xmlns:c2pa="http://c2pa.org/manifest">
+<title>Insertion of 4, drawn as a tree of nodes. A split makes two nodes from one, and a key goes to the parent.</title>
+<rect width="1260" height="900" fill="#14161a"/>
+<text x="24" y="34" fill="#e8e6e3" font-size="20" text-anchor="start" font-weight="600">1. Key 4 arrives. A leaf holds at most 4 keys.</text>
+<line x1="605" y1="182" x2="457" y2="222" stroke="#6b7280" stroke-width="1.6" stroke-linecap="round" />
+<line x1="645" y1="182" x2="631" y2="222" stroke="#6b7280" stroke-width="1.6" stroke-linecap="round" />
+<line x1="685" y1="182" x2="745" y2="222" stroke="#6b7280" stroke-width="1.6" stroke-linecap="round" />
+<line x1="725" y1="182" x2="859" y2="222" stroke="#6b7280" stroke-width="1.6" stroke-linecap="round" />
+<line x1="765" y1="182" x2="973" y2="222" stroke="#6b7280" stroke-width="1.6" stroke-linecap="round" />
+<text x="24" y="246" fill="#9aa0aa" font-size="16" text-anchor="start" font-weight="400">leaves</text>
+<text x="24" y="170" fill="#9aa0aa" font-size="16" text-anchor="start" font-weight="400">root</text>
+<rect x="357" y="222" width="200" height="36" rx="6" fill="#1c1f25" stroke="#cc79a7" stroke-width="3"/>
+<text x="377" y="246" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">3</text>
+<line x1="397" y1="226" x2="397" y2="254" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="417" y="246" fill="#cc79a7" font-size="18" text-anchor="middle" font-weight="700">4</text>
+<line x1="437" y1="226" x2="437" y2="254" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="457" y="246" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">5</text>
+<line x1="477" y1="226" x2="477" y2="254" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="497" y="246" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">6</text>
+<line x1="517" y1="226" x2="517" y2="254" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="537" y="246" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">8</text>
+<rect x="591" y="222" width="80" height="36" rx="6" fill="#1c1f25" stroke="#f0e442" stroke-width="1.6"/>
+<text x="611" y="246" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">11</text>
+<line x1="631" y1="226" x2="631" y2="254" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="651" y="246" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">14</text>
+<rect x="705" y="222" width="80" height="36" rx="6" fill="#1c1f25" stroke="#f0e442" stroke-width="1.6"/>
+<text x="725" y="246" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">20</text>
+<line x1="745" y1="226" x2="745" y2="254" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="765" y="246" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">23</text>
+<rect x="819" y="222" width="80" height="36" rx="6" fill="#1c1f25" stroke="#f0e442" stroke-width="1.6"/>
+<text x="839" y="246" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">35</text>
+<line x1="859" y1="226" x2="859" y2="254" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="879" y="246" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">38</text>
+<rect x="933" y="222" width="80" height="36" rx="6" fill="#1c1f25" stroke="#f0e442" stroke-width="1.6"/>
+<text x="953" y="246" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">44</text>
+<line x1="973" y1="226" x2="973" y2="254" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="993" y="246" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">47</text>
+<rect x="605" y="146" width="160" height="36" rx="6" fill="#1c1f25" stroke="#56b4e9" stroke-width="1.6"/>
+<text x="625" y="170" fill="#56b4e9" font-size="18" text-anchor="middle" font-weight="400">11</text>
+<line x1="645" y1="150" x2="645" y2="178" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="665" y="170" fill="#56b4e9" font-size="18" text-anchor="middle" font-weight="400">20</text>
+<line x1="685" y1="150" x2="685" y2="178" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="705" y="170" fill="#56b4e9" font-size="18" text-anchor="middle" font-weight="400">35</text>
+<line x1="725" y1="150" x2="725" y2="178" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="745" y="170" fill="#56b4e9" font-size="18" text-anchor="middle" font-weight="400">44</text>
+<line x1="561" y1="240" x2="585" y2="240" stroke="#6b7280" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4"/>
+<line x1="675" y1="240" x2="699" y2="240" stroke="#6b7280" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4"/>
+<line x1="789" y1="240" x2="813" y2="240" stroke="#6b7280" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4"/>
+<line x1="903" y1="240" x2="927" y2="240" stroke="#6b7280" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4"/>
+<text x="24" y="334" fill="#e8e6e3" font-size="20" text-anchor="start" font-weight="600">2. The leaf splits. 6 is copied into the node above.</text>
+<line x1="585" y1="482" x2="400" y2="522" stroke="#6b7280" stroke-width="1.6" stroke-linecap="round" />
+<line x1="625" y1="482" x2="534" y2="522" stroke="#6b7280" stroke-width="1.6" stroke-linecap="round" />
+<line x1="665" y1="482" x2="648" y2="522" stroke="#6b7280" stroke-width="1.6" stroke-linecap="round" />
+<line x1="705" y1="482" x2="762" y2="522" stroke="#6b7280" stroke-width="1.6" stroke-linecap="round" />
+<line x1="745" y1="482" x2="876" y2="522" stroke="#6b7280" stroke-width="1.6" stroke-linecap="round" />
+<line x1="785" y1="482" x2="990" y2="522" stroke="#6b7280" stroke-width="1.6" stroke-linecap="round" />
+<text x="24" y="546" fill="#9aa0aa" font-size="16" text-anchor="start" font-weight="400">leaves</text>
+<text x="24" y="470" fill="#9aa0aa" font-size="16" text-anchor="start" font-weight="400">root</text>
+<rect x="340" y="522" width="120" height="36" rx="6" fill="#1c1f25" stroke="#f0e442" stroke-width="1.6"/>
+<text x="360" y="546" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">3</text>
+<line x1="380" y1="526" x2="380" y2="554" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="400" y="546" fill="#cc79a7" font-size="18" text-anchor="middle" font-weight="700">4</text>
+<line x1="420" y1="526" x2="420" y2="554" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="440" y="546" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">5</text>
+<rect x="494" y="522" width="80" height="36" rx="6" fill="#1c1f25" stroke="#f0e442" stroke-width="1.6"/>
+<text x="514" y="546" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">6</text>
+<line x1="534" y1="526" x2="534" y2="554" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="554" y="546" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">8</text>
+<rect x="608" y="522" width="80" height="36" rx="6" fill="#1c1f25" stroke="#f0e442" stroke-width="1.6"/>
+<text x="628" y="546" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">11</text>
+<line x1="648" y1="526" x2="648" y2="554" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="668" y="546" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">14</text>
+<rect x="722" y="522" width="80" height="36" rx="6" fill="#1c1f25" stroke="#f0e442" stroke-width="1.6"/>
+<text x="742" y="546" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">20</text>
+<line x1="762" y1="526" x2="762" y2="554" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="782" y="546" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">23</text>
+<rect x="836" y="522" width="80" height="36" rx="6" fill="#1c1f25" stroke="#f0e442" stroke-width="1.6"/>
+<text x="856" y="546" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">35</text>
+<line x1="876" y1="526" x2="876" y2="554" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="896" y="546" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">38</text>
+<rect x="950" y="522" width="80" height="36" rx="6" fill="#1c1f25" stroke="#f0e442" stroke-width="1.6"/>
+<text x="970" y="546" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">44</text>
+<line x1="990" y1="526" x2="990" y2="554" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="1010" y="546" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">47</text>
+<rect x="585" y="446" width="200" height="36" rx="6" fill="#1c1f25" stroke="#cc79a7" stroke-width="3"/>
+<text x="605" y="470" fill="#cc79a7" font-size="18" text-anchor="middle" font-weight="700">6</text>
+<line x1="625" y1="450" x2="625" y2="478" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="645" y="470" fill="#56b4e9" font-size="18" text-anchor="middle" font-weight="400">11</text>
+<line x1="665" y1="450" x2="665" y2="478" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="685" y="470" fill="#56b4e9" font-size="18" text-anchor="middle" font-weight="400">20</text>
+<line x1="705" y1="450" x2="705" y2="478" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="725" y="470" fill="#56b4e9" font-size="18" text-anchor="middle" font-weight="400">35</text>
+<line x1="745" y1="450" x2="745" y2="478" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="765" y="470" fill="#56b4e9" font-size="18" text-anchor="middle" font-weight="400">44</text>
+<line x1="464" y1="540" x2="488" y2="540" stroke="#6b7280" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4"/>
+<line x1="578" y1="540" x2="602" y2="540" stroke="#6b7280" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4"/>
+<line x1="692" y1="540" x2="716" y2="540" stroke="#6b7280" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4"/>
+<line x1="806" y1="540" x2="830" y2="540" stroke="#6b7280" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4"/>
+<line x1="920" y1="540" x2="944" y2="540" stroke="#6b7280" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4"/>
+<text x="24" y="634" fill="#e8e6e3" font-size="20" text-anchor="start" font-weight="600">3. The inner node splits. 20 moves up, and a new root is made.</text>
+<line x1="474" y1="782" x2="400" y2="822" stroke="#6b7280" stroke-width="1.6" stroke-linecap="round" />
+<line x1="514" y1="782" x2="534" y2="822" stroke="#6b7280" stroke-width="1.6" stroke-linecap="round" />
+<line x1="554" y1="782" x2="648" y2="822" stroke="#6b7280" stroke-width="1.6" stroke-linecap="round" />
+<line x1="836" y1="782" x2="762" y2="822" stroke="#6b7280" stroke-width="1.6" stroke-linecap="round" />
+<line x1="876" y1="782" x2="876" y2="822" stroke="#6b7280" stroke-width="1.6" stroke-linecap="round" />
+<line x1="916" y1="782" x2="990" y2="822" stroke="#6b7280" stroke-width="1.6" stroke-linecap="round" />
+<line x1="675" y1="706" x2="514" y2="746" stroke="#6b7280" stroke-width="1.6" stroke-linecap="round" />
+<line x1="715" y1="706" x2="876" y2="746" stroke="#6b7280" stroke-width="1.6" stroke-linecap="round" />
+<text x="24" y="846" fill="#9aa0aa" font-size="16" text-anchor="start" font-weight="400">leaves</text>
+<text x="24" y="770" fill="#9aa0aa" font-size="16" text-anchor="start" font-weight="400">inner nodes</text>
+<text x="24" y="694" fill="#9aa0aa" font-size="16" text-anchor="start" font-weight="400">root</text>
+<rect x="340" y="822" width="120" height="36" rx="6" fill="#1c1f25" stroke="#f0e442" stroke-width="1.6"/>
+<text x="360" y="846" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">3</text>
+<line x1="380" y1="826" x2="380" y2="854" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="400" y="846" fill="#cc79a7" font-size="18" text-anchor="middle" font-weight="700">4</text>
+<line x1="420" y1="826" x2="420" y2="854" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="440" y="846" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">5</text>
+<rect x="494" y="822" width="80" height="36" rx="6" fill="#1c1f25" stroke="#f0e442" stroke-width="1.6"/>
+<text x="514" y="846" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">6</text>
+<line x1="534" y1="826" x2="534" y2="854" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="554" y="846" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">8</text>
+<rect x="608" y="822" width="80" height="36" rx="6" fill="#1c1f25" stroke="#f0e442" stroke-width="1.6"/>
+<text x="628" y="846" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">11</text>
+<line x1="648" y1="826" x2="648" y2="854" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="668" y="846" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">14</text>
+<rect x="722" y="822" width="80" height="36" rx="6" fill="#1c1f25" stroke="#f0e442" stroke-width="1.6"/>
+<text x="742" y="846" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">20</text>
+<line x1="762" y1="826" x2="762" y2="854" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="782" y="846" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">23</text>
+<rect x="836" y="822" width="80" height="36" rx="6" fill="#1c1f25" stroke="#f0e442" stroke-width="1.6"/>
+<text x="856" y="846" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">35</text>
+<line x1="876" y1="826" x2="876" y2="854" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="896" y="846" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">38</text>
+<rect x="950" y="822" width="80" height="36" rx="6" fill="#1c1f25" stroke="#f0e442" stroke-width="1.6"/>
+<text x="970" y="846" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">44</text>
+<line x1="990" y1="826" x2="990" y2="854" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="1010" y="846" fill="#f0e442" font-size="18" text-anchor="middle" font-weight="400">47</text>
+<rect x="474" y="746" width="80" height="36" rx="6" fill="#1c1f25" stroke="#56b4e9" stroke-width="1.6"/>
+<text x="494" y="770" fill="#56b4e9" font-size="18" text-anchor="middle" font-weight="400">6</text>
+<line x1="514" y1="750" x2="514" y2="778" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="534" y="770" fill="#56b4e9" font-size="18" text-anchor="middle" font-weight="400">11</text>
+<rect x="836" y="746" width="80" height="36" rx="6" fill="#1c1f25" stroke="#56b4e9" stroke-width="1.6"/>
+<text x="856" y="770" fill="#56b4e9" font-size="18" text-anchor="middle" font-weight="400">35</text>
+<line x1="876" y1="750" x2="876" y2="778" stroke="#6b7280" stroke-width="1" stroke-linecap="round" />
+<text x="896" y="770" fill="#56b4e9" font-size="18" text-anchor="middle" font-weight="400">44</text>
+<rect x="675" y="670" width="40" height="36" rx="6" fill="#1c1f25" stroke="#56b4e9" stroke-width="1.6"/>
+<text x="695" y="694" fill="#cc79a7" font-size="18" text-anchor="middle" font-weight="700">20</text>
+<line x1="464" y1="840" x2="488" y2="840" stroke="#6b7280" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4"/>
+<line x1="578" y1="840" x2="602" y2="840" stroke="#6b7280" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4"/>
+<line x1="692" y1="840" x2="716" y2="840" stroke="#6b7280" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4"/>
+<line x1="806" y1="840" x2="830" y2="840" stroke="#6b7280" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4"/>
+<line x1="920" y1="840" x2="944" y2="840" stroke="#6b7280" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4"/>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo0NjZlMDcwOS1mZDQ2LTRkZjYtODk4MS03ZGExNmRkNDFlMDYAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaGRw7ZH6+Esk7KD/S8z9BfkAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDplNTU3NDY3NC1jMTA1LTQ2YzMtYjRhYS04MmY5YTFhYmYwMzZscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo8Min6kTeGK4TnWe9YTgGPwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggZ1uHe7T6LNZqLAkDLp5hRiDNthcXJ0Q70mQlVF0k09mkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaLxXr4pW0VBX0tTKLeZt4M0AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIG10o/EvdIH3MLiCYlPKkVQZ7+g7LfE1uO4uRMTY4qRkZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GT7BZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjQ2NmUwNzA5LWZkNDYtNGRmNi04OTgxLTdkYTE2ZGQ0MWUwNi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjE1MzdhMWUwLWY2MmItNGZjYy1hOWU1LWY2YmE1YWM3MDA5YXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBnW4d7tPos1mosCQMunmFGIM22FxcnRDvSZCVUXSTT2aJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggicuidz5O1DL7+pe+CSZgsF+5qui6/+FLK+XaiJSaC0qiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggHx5/0+XKqDbHT1iWUm4ONjtw5c6bYiPgnkmJ3ANxYIt0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQNAEhSMCCjTbeQeFH+sZXdPxclocpPJaXRQ5wXESui2GpoTgbiP8mo2YNJj0on0LgBlqtna4dQzYXBVOaI742Ew=</c2pa:manifest></metadata></svg>

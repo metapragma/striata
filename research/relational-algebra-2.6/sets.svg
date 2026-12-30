@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 560" font-family="KaTeX_Main, 'CMU Serif', 'Latin Modern Roman', 'Times New Roman', serif" role="img">
+<title>Union, intersection and difference of the flight codes of Monday and of Friday: two lines on one axis, and two circles</title>
+<rect width="1260" height="560" fill="#000"/>
+<text x="330" y="40" fill="#f6f3ea" font-size="24" text-anchor="middle">Two lines on one axis</text>
+<text x="330" y="66" fill="#3fbf8f" font-size="17" text-anchor="middle">recommended</text>
+<text x="234" y="104" fill="#8d8d93" font-size="16" text-anchor="middle">only Mon</text>
+<text x="346" y="104" fill="#8d8d93" font-size="16" text-anchor="middle">both</text>
+<text x="514" y="104" fill="#8d8d93" font-size="16" text-anchor="middle">only Fri</text>
+<line x1="290" y1="88" x2="290" y2="412" stroke="#2c2c30" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="4 6"/>
+<line x1="402" y1="88" x2="402" y2="412" stroke="#2c2c30" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="4 6"/>
+<text x="150" y="136" fill="#58c4dd" font-size="19" text-anchor="end">mon</text>
+<text x="150" y="166" fill="#58c4dd" font-size="19" text-anchor="end">fri</text>
+<line x1="190" y1="130" x2="390" y2="130" stroke="#58c4dd" stroke-width="7" stroke-linecap="round"/>
+<line x1="302" y1="160" x2="614" y2="160" stroke="#58c4dd" stroke-width="7" stroke-linecap="round"/>
+<text x="150" y="222" fill="#f6f3ea" font-size="19" text-anchor="end">mon ∪ fri</text>
+<rect x="190" y="200" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#f6f3ea" stroke-width="2.5"/>
+<text x="234" y="221.78" fill="#58c4dd" font-size="17" text-anchor="middle">LM7</text>
+<rect x="302" y="200" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#f6f3ea" stroke-width="2.5"/>
+<text x="346" y="221.78" fill="#58c4dd" font-size="17" text-anchor="middle">OS1</text>
+<rect x="414" y="200" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#f6f3ea" stroke-width="2.5"/>
+<text x="458" y="221.78" fill="#58c4dd" font-size="17" text-anchor="middle">OS2</text>
+<rect x="526" y="200" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#f6f3ea" stroke-width="2.5"/>
+<text x="570" y="221.78" fill="#58c4dd" font-size="17" text-anchor="middle">KV4</text>
+<text x="644" y="222" fill="#f6f3ea" font-size="19" text-anchor="start">4</text>
+<text x="150" y="280" fill="#f6f3ea" font-size="19" text-anchor="end">mon ∩ fri</text>
+<rect x="190" y="258" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.5"/>
+<text x="234" y="279.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.5">LM7</text>
+<rect x="302" y="258" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#f6f3ea" stroke-width="2.5"/>
+<text x="346" y="279.78" fill="#58c4dd" font-size="17" text-anchor="middle">OS1</text>
+<rect x="414" y="258" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.5"/>
+<text x="458" y="279.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.5">OS2</text>
+<rect x="526" y="258" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.5"/>
+<text x="570" y="279.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.5">KV4</text>
+<text x="644" y="280" fill="#f6f3ea" font-size="19" text-anchor="start">1</text>
+<text x="150" y="338" fill="#f6f3ea" font-size="19" text-anchor="end">mon − fri</text>
+<rect x="190" y="316" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#f6f3ea" stroke-width="2.5"/>
+<text x="234" y="337.78" fill="#58c4dd" font-size="17" text-anchor="middle">LM7</text>
+<rect x="302" y="316" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.5"/>
+<text x="346" y="337.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.5">OS1</text>
+<rect x="414" y="316" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.5"/>
+<text x="458" y="337.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.5">OS2</text>
+<rect x="526" y="316" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.5"/>
+<text x="570" y="337.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.5">KV4</text>
+<text x="644" y="338" fill="#f6f3ea" font-size="19" text-anchor="start">1</text>
+<text x="150" y="396" fill="#f6f3ea" font-size="19" text-anchor="end">fri − mon</text>
+<rect x="190" y="374" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.5"/>
+<text x="234" y="395.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.5">LM7</text>
+<rect x="302" y="374" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4" opacity="0.5"/>
+<text x="346" y="395.78" fill="#58c4dd" font-size="17" text-anchor="middle" opacity="0.5">OS1</text>
+<rect x="414" y="374" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#f6f3ea" stroke-width="2.5"/>
+<text x="458" y="395.78" fill="#58c4dd" font-size="17" text-anchor="middle">OS2</text>
+<rect x="526" y="374" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#f6f3ea" stroke-width="2.5"/>
+<text x="570" y="395.78" fill="#58c4dd" font-size="17" text-anchor="middle">KV4</text>
+<text x="644" y="396" fill="#f6f3ea" font-size="19" text-anchor="start">2</text>
+<text x="330" y="440" fill="#8d8d93" font-size="17" text-anchor="middle">Union: at least one line. Intersection: two lines.</text>
+<text x="330" y="464" fill="#8d8d93" font-size="17" text-anchor="middle">Difference: the first line without the second.</text>
+<text x="980" y="40" fill="#f6f3ea" font-size="24" text-anchor="middle">Two circles</text>
+<text x="980" y="66" fill="#8d8d93" font-size="17" text-anchor="middle">the usual picture</text>
+<circle cx="910" cy="260" r="150" fill="#58c4dd" stroke="#58c4dd" stroke-width="2" fill-opacity="0.1"/>
+<circle cx="1050" cy="260" r="150" fill="#58c4dd" stroke="#58c4dd" stroke-width="2" fill-opacity="0.1"/>
+<text x="850" y="98" fill="#58c4dd" font-size="19" text-anchor="middle">mon</text>
+<text x="1110" y="98" fill="#58c4dd" font-size="19" text-anchor="middle">fri</text>
+<rect x="796" y="244" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4"/>
+<text x="840" y="265.78" fill="#58c4dd" font-size="17" text-anchor="middle">LM7</text>
+<rect x="936" y="244" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4"/>
+<text x="980" y="265.78" fill="#58c4dd" font-size="17" text-anchor="middle">OS1</text>
+<rect x="1078" y="214" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4"/>
+<text x="1122" y="235.78" fill="#58c4dd" font-size="17" text-anchor="middle">OS2</text>
+<rect x="1078" y="274" width="88" height="32" rx="5" fill="#0c0c0d" stroke="#58c4dd" stroke-width="1.4"/>
+<text x="1122" y="295.78" fill="#58c4dd" font-size="17" text-anchor="middle">KV4</text>
+<text x="980" y="440" fill="#8d8d93" font-size="17" text-anchor="middle">Correct for two sets, but the area says nothing,</text>
+<text x="980" y="464" fill="#8d8d93" font-size="17" text-anchor="middle">and many pages use it for joins, where it is wrong.</text>
+<text x="630" y="530" fill="#f6f3ea" font-size="18" text-anchor="middle">mon ← codes flown on Monday. fri ← codes flown on Friday. White outline = in the result.</text>
+</svg>
