@@ -297,7 +297,7 @@ describe("from one round to the next one", () => {
           looked: 7 * round,
           copied: round,
         });
-      at(1.5).forEach((picture, i) => {
+      at(1.7).forEach((picture, i) => {
         const [last, end] = [at(2 - 1e-4)[i] ?? picture, at(2)[i] ?? picture];
         ROWS.forEach((row, j) => {
           const word = row[PLACE[column]];

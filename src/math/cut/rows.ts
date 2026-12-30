@@ -2,7 +2,7 @@
  * The parts of a picture in which a table is cut: rows that melt into one row,
  * or one row that becomes some rows, and the names of the parts.
  */
-import { type Blend, type Label, type Place, type Surface, typeset } from "../drawing";
+import { type Blend, edgesOf, type Label, type Place, type Surface, typeset } from "../drawing";
 import { mix, smooth, smoother, within } from "../motion";
 import { type Column, type Corners, cells, cornersOf, type Row, rowOutline } from "../table";
 import { middleOf, mixSpans, type Span } from "./form";
@@ -133,8 +133,8 @@ export interface Way {
 
 /**
  * The flights get a copy of the column at the cut: each word comes out of this
- * column of the pilots and goes to its flight. When the words are there, they are a part of the
- * flights.
+ * column of the pilots and goes to its flight. It shows when it is beside the word that it
+ * comes from. When the words are there, they are a part of the flights.
  */
 export const keysOnWay = (
   column: Column<AnyColumn>,
@@ -150,5 +150,13 @@ export const keysOnWay = (
           { [column.name]: word } as Record<AnyColumn, string | number>,
           [mix(from, to, own), y],
           light,
-        ).map((copy) => ({ ...copy, strength: copy.strength * smooth(within(own, 0.05, 0.4)) })),
+        ).map((copy) => {
+          const [left, right] = edgesOf(copy);
+          // The part of the way after which the two words do not touch. On a very short way, it is near the end.
+          const clear = to > from ? Math.min((right - left) / (to - from), 0.9) : 0.9;
+          return {
+            ...copy,
+            strength: copy.strength * smooth(within(own, 0.95 * clear, mix(clear, 1, 0.6))),
+          };
+        }),
       );

@@ -216,7 +216,7 @@ describe("the two tables", () => {
           expect(textOf(picture, `pilot-${i}-0-name`)).toBe(words[0]);
           expect(textOf(picture, `pilot-${i}-0-base`)).toBe(words[1]);
           expect(textOf(picture, `pilot-${i}-0-id`)).toBe(words[2]);
-          for (const j of split > 1.3 ? rows : []) {
+          for (const j of split > 1.7 ? rows : []) {
             const id = textOf(picture, `key-${j}-id`) ?? textOf(picture, `flight-${j}-0-id`);
             expect(id).toBe(words[2]);
           }

@@ -97,6 +97,24 @@ describe("the words that go to the flights", () => {
       expect([...keysOnWay(key, ways, 0), ...keysOnWay(key, ways, 1)]).toEqual([]);
     },
   );
+
+  test.prop([forms, column, share])(
+    "show a word only when it does not lie on the word that it comes from",
+    (form, name, own) => {
+      const pilots = pilotRow(form, form.open, name, 0);
+      const flights = flightPart(form, form.open, name, 1, 0);
+      const key = columnOf(flights.row, name);
+      const from = wholeLeft(form) + columnOf(pilots, name).x;
+      const ways = TABLE.map((item, j) => {
+        const to = flights.left + key.x;
+        return { key: `key-${j}`, word: item[name], from, to, y: j, light: 1 };
+      });
+      for (const word of keysOnWay(key, ways, own)) {
+        const [left, right] = edgesOf(word);
+        expect(word.strength < 0.1 || left - from >= 0.95 * (right - left)).toBe(true);
+      }
+    },
+  );
 });
 
 describe("rows that melt", () => {
