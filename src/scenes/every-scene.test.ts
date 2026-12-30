@@ -69,17 +69,22 @@ function overridesOf(scene: Scene): fc.Arbitrary<Overrides> {
 /** Half of the width of a wide picture. */
 const RIGHT = 800 / 9;
 
-/** The end of each step, for each value that the person can set there in the picture or as an answer. */
+/** The end of each step, for all values that the person can set there in the picture or as an answer. */
 function endsOf(scene: Scene): Frame[] {
   return scene.steps.flatMap(({ end }) => {
     const t = end - 0.001;
     const offered = scene.controls.filter(({ key }) => scene.frame(t, NONE).controls.includes(key));
-    const values = offered.flatMap((control): Overrides[] =>
-      control.kind === "answer" || control.kind === "direct"
-        ? Array.from({ length: control.max - control.min + 1 }, (_, i) => ({
-            [control.key]: control.min + i,
-          }))
-        : [],
+    const values = offered.reduce<readonly Overrides[]>(
+      (all, control) =>
+        control.kind === "answer" || control.kind === "direct"
+          ? all.flatMap((others) =>
+              Array.from({ length: control.max - control.min + 1 }, (_, i) => ({
+                ...others,
+                [control.key]: control.min + i,
+              })),
+            )
+          : all,
+      [NONE],
     );
     return values.map((overrides) => scene.frame(t, overrides));
   });
