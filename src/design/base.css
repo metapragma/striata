@@ -27,11 +27,18 @@ a {
   text-underline-offset: 0.2em;
 }
 
-h1 {
+h1,
+h2 {
   margin: 0;
   font-family: var(--font-picture);
   font-size: var(--text-l);
   font-weight: 400;
+}
+
+h3 {
+  margin: 0;
+  font-size: var(--text-m);
+  font-weight: var(--weight-text);
 }
 
 p {
@@ -44,7 +51,8 @@ input {
   color: inherit;
 }
 
-button {
+button,
+.button {
   padding: var(--space-1) var(--space-3);
   background: var(--surface);
   border: 1px solid var(--border);
@@ -52,8 +60,19 @@ button {
   cursor: pointer;
 }
 
+/* A link that looks like a button, because it takes the place of one. */
+.button {
+  border-color: var(--muted);
+  text-align: center;
+  text-decoration: none;
+}
+
 button:hover {
   border-color: var(--muted);
+}
+
+.button:hover {
+  border-color: var(--fg);
 }
 
 button[aria-disabled="true"] {
@@ -70,6 +89,11 @@ button.primary {
 :focus-visible {
   outline: 2px solid var(--fg);
   outline-offset: 2px;
+}
+
+/* Everything that the app shows. It has the focus after a change of the address, and it is no control. */
+.view {
+  outline: none;
 }
 
 /* A thin quiet line with a round handle. */
@@ -114,6 +138,17 @@ input[type="range"]::-moz-range-thumb {
   gap: var(--space-2) var(--space-3);
 }
 
+/* A page that shows for a very short time only makes the window blink. */
+.page-soft {
+  animation: appear 0s 0.4s both;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}
+
 .muted,
 .hint {
   color: var(--muted);
@@ -127,12 +162,85 @@ input[type="range"]::-moz-range-thumb {
   border-radius: var(--radius);
 }
 
-.scene-list {
+.start-page h1 {
+  font-size: 2.5rem;
+  line-height: 1.2;
+}
+
+/* The start page: a shelf for each book, and in it the chapters with their scenes. */
+.shelf {
   display: grid;
-  gap: var(--space-2);
+  padding-block: var(--space-3);
+}
+
+.chapter {
+  display: grid;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.chapter h3 {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.chapter ul {
+  display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* The names of the chapters are beside the scenes. */
+@media (min-width: 48rem) {
+  .chapter {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    /* The name and the first title stand on one line. */
+    align-items: baseline;
+  }
+}
+
+/* The way to other scenes in the player. The link to all scenes keeps its full width. */
+.other-scenes > a {
+  flex: none;
+}
+
+/* The title and the length on one line, and the question below them. */
+.scene-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  padding-block: var(--space-2);
+}
+
+.chapter li + li > .scene-card {
+  border-top: 1px solid var(--border);
+}
+
+.scene-card > a {
+  font-family: var(--font-picture);
+  font-size: var(--text-l);
+  line-height: 1.3;
+  text-decoration-color: transparent;
+}
+
+.scene-card:hover > a {
+  text-decoration-color: var(--muted);
+}
+
+/* Each part of the card opens the scene. */
+.scene-card > a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.scene-card > p {
+  grid-column: 1 / -1;
 }
 
 /* The 3D picture. The size is fixed by the layout, not by the content. */
@@ -321,6 +429,39 @@ input[type="range"]::-moz-range-thumb {
   font-size: var(--text-s);
 }
 
+/* The scenes before and after this one. They have one line, and a long list ends with three dots. */
+.scene-links,
+.transport-after {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-s);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.step-name > .scene-links {
+  display: none;
+}
+
+/* The title of the next scene uses only the room that the row has. */
+.transport-after {
+  display: none;
+  flex: 1 1 0;
+  min-width: 0;
+  padding-left: var(--space-2);
+}
+
+/* The end of a scene shows the next one. */
+.next-scene {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.next-scene > h2 {
+  font-family: inherit;
+  font-size: var(--text-s);
+}
+
 .caption {
   font-family: var(--font-picture);
   font-size: 1.625rem;
@@ -386,6 +527,11 @@ input[type="range"]::-moz-range-thumb {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* "Next step" and the link that takes its place at the end have one width, so nothing beside them moves. */
+.forward {
+  min-width: 7rem;
 }
 
 .transport-status {
@@ -586,6 +732,23 @@ input[type="range"]::-moz-range-thumb {
   --picture-width: min(100%, calc((100dvh - var(--other-height)) * 16 / 9));
 }
 
+/* The title and the links have one line, so that the picture keeps its height. */
+.player > .page-header {
+  flex-wrap: nowrap;
+}
+
+.player > .page-header > h1 {
+  flex: none;
+}
+
+.other-scenes {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
 .player-picture,
 .player-words {
   display: grid;
@@ -668,6 +831,15 @@ input[type="range"]::-moz-range-thumb {
     padding-top: 0;
     border-top: 0;
   }
+
+  .player[data-caption="picture"] .next-scene {
+    grid-column: 1 / -1;
+  }
+
+  /* The next scene is below the words here, and often not in the window. */
+  .player[data-caption="picture"] .transport-after {
+    display: block;
+  }
 }
 
 /*
@@ -733,6 +905,15 @@ input[type="range"]::-moz-range-thumb {
   .player > :is(.page-header, .source) {
     order: 1;
     grid-column: 1 / -1;
+  }
+
+  /* The title is below the picture, so the start and the end of the scene name the other scenes here. */
+  .step-name > .scene-links {
+    display: block;
+  }
+
+  .step-name > .scene-links + span {
+    display: none;
   }
 
   .caption {
@@ -807,7 +988,7 @@ input[type="range"]::-moz-range-thumb {
   }
 
   /* The playback part is always in the window, so the page does not scroll when the Tab key goes to it. */
-  .transport :is(button, input) {
+  .transport :is(button, .button, input) {
     scroll-margin-block: 8rem -8rem;
   }
 }
@@ -829,12 +1010,26 @@ input[type="range"]::-moz-range-thumb {
     --other-height: 13.5rem;
   }
 
-  /* The Tab key follows the page, so the link to all scenes is below the words here. See `ScenePlayer`. */
+  /* The Tab key follows the page, so the links to other scenes are below the words here. See `ScenePlayer`. */
   .player > .page-header {
     order: 1;
+    flex-wrap: wrap;
   }
 
-  .player > .page-header > a {
+  .player > .page-header > h1 {
+    flex: initial;
+  }
+
+  .player > .page-header > .other-scenes {
+    display: none;
+  }
+
+  /* For the same reason, the start and the end of the scene name the other scenes here. */
+  .step-name > .scene-links {
+    display: block;
+  }
+
+  .step-name > .scene-links + span {
     display: none;
   }
 
@@ -896,8 +1091,12 @@ input[type="range"]::-moz-range-thumb {
     padding-block: var(--space-2);
   }
 
-  .transport button {
+  .transport :is(button, .button) {
     padding-inline: 0.75rem;
+  }
+
+  .forward {
+    min-width: 6.5rem;
   }
 
   .transport .steps {

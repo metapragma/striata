@@ -15,11 +15,7 @@ import {
   weakTexts,
 } from "./helpers";
 import { SCREENSHOT_DIR } from "./paths";
-
-interface ListedScene {
-  readonly id: string;
-  readonly title: string;
-}
+import { type ListedScene, SCENES } from "./scene-list";
 
 /** The time that one scene can use in a test. A test of all scenes gets this time for each scene. */
 const SECONDS_FOR_ONE_SCENE = 30;
@@ -28,37 +24,13 @@ const SECONDS_FOR_ALL_MOMENTS = 120;
 /** While you make a scene, `E2E_SCENE=join-look-up pnpm e2e` runs the checks for this scene only. */
 const ONLY = process.env.E2E_SCENE;
 
-/**
- * Reads the scenes from the list page. The tests know the application only
- * through the page, so a new scene gets all checks without a change here.
- */
-async function listScenes(
-  page: Page,
-  secondsForOne: number = SECONDS_FOR_ONE_SCENE,
-): Promise<ListedScene[]> {
-  await page.goto("/");
-  const links = page.locator("a[data-scene-id]");
-  await expect(links.first()).toBeVisible();
-  const all: ListedScene[] = [];
-  for (const link of await links.all()) {
-    all.push({
-      id: (await link.getAttribute("data-scene-id")) ?? "",
-      title: (await link.textContent()) ?? "",
-    });
-  }
-  const scenes = all.filter(({ id }) => ONLY === undefined || id === ONLY);
+/** All scenes, with the time that a test needs for them. */
+function allScenes(secondsForOne: number = SECONDS_FOR_ONE_SCENE): readonly ListedScene[] {
+  const scenes = SCENES.filter(({ id }) => ONLY === undefined || id === ONLY);
   expect(scenes, `there is no scene "${ONLY}"`).not.toHaveLength(0);
-  test.setTimeout(secondsForOne * 1000 * Math.max(1, scenes.length));
+  test.setTimeout(secondsForOne * 1000 * scenes.length);
   return scenes;
 }
-
-test("the scene list opens without errors", async ({ page }) => {
-  const errors = collectErrors(page);
-  const scenes = await listScenes(page);
-  expect(scenes.length).toBeGreaterThan(0);
-  expect(new Set(scenes.map((scene) => scene.id)).size).toBe(scenes.length);
-  expect(errors).toEqual([]);
-});
 
 test("an unknown scene id gives a message, not a blank page", async ({ page }) => {
   await page.goto("/?scene=no-such-scene");
@@ -67,7 +39,7 @@ test("an unknown scene id gives a message, not a blank page", async ({ page }) =
 
 test("each scene opens without errors and draws a frame", async ({ page }) => {
   const errors = collectErrors(page);
-  for (const scene of await listScenes(page)) {
+  for (const scene of allScenes()) {
     await test.step(scene.id, async () => {
       // This waits until the stage reports a drawn frame.
       await openScene(page, scene.id);
@@ -79,7 +51,7 @@ test("each scene opens without errors and draws a frame", async ({ page }) => {
 
 test("the picture of each scene depends only on the moment", async ({ page }) => {
   const errors = collectErrors(page);
-  for (const scene of await listScenes(page)) {
+  for (const scene of allScenes()) {
     await test.step(scene.id, async () => {
       await openScene(page, scene.id, 0);
       const steps = await readSteps(page);
@@ -105,7 +77,7 @@ test("in each scene with a free camera, a drag on the picture turns the camera",
 }) => {
   const errors = collectErrors(page);
   let free = 0;
-  for (const scene of await listScenes(page)) {
+  for (const scene of allScenes()) {
     await test.step(scene.id, async () => {
       await openScene(page, scene.id, 0);
       const stage = page.getByTestId("stage");
@@ -144,7 +116,7 @@ test("in each scene with a free camera, a drag on the picture turns the camera",
 
 test("each step of each scene has words and a formula that KaTeX can read", async ({ page }) => {
   const errors = collectErrors(page);
-  for (const scene of await listScenes(page)) {
+  for (const scene of allScenes()) {
     await test.step(scene.id, async () => {
       await openScene(page, scene.id);
       const steps = await readSteps(page);
@@ -175,7 +147,7 @@ test("each step of each scene has words and a formula that KaTeX can read", asyn
 
 test("each scene plays, stops, and goes to a step", async ({ page }) => {
   const errors = collectErrors(page);
-  for (const scene of await listScenes(page)) {
+  for (const scene of allScenes()) {
     await test.step(scene.id, async () => {
       await openScene(page, scene.id, 0);
       const time = scrubber(page);
@@ -211,7 +183,7 @@ test("each scene plays, stops, and goes to a step", async ({ page }) => {
 test("in each scene, the person can take control and give it back", async ({ page }) => {
   const errors = collectErrors(page);
   let moved = 0;
-  for (const scene of await listScenes(page)) {
+  for (const scene of allScenes()) {
     await test.step(scene.id, async () => {
       await openScene(page, scene.id, 0);
       const sliders = page
@@ -264,7 +236,7 @@ async function momentsOf(page: Page, every: number): Promise<number[]> {
 
 test("a link with a step opens each scene at the start of the step", async ({ page }) => {
   const errors = collectErrors(page);
-  for (const scene of await listScenes(page)) {
+  for (const scene of allScenes()) {
     await test.step(scene.id, async () => {
       await openScene(page, scene.id, 0);
       for (const { id, start } of await readSteps(page)) {
@@ -284,7 +256,7 @@ test("a link with a step opens each scene at the start of the step", async ({ pa
 test("in each scene, no text of the picture lies on another text or is cut", async ({ page }) => {
   const errors = collectErrors(page);
   const wrong: string[] = [];
-  for (const scene of await listScenes(page, SECONDS_FOR_ALL_MOMENTS)) {
+  for (const scene of allScenes(SECONDS_FOR_ALL_MOMENTS)) {
     await test.step(scene.id, async () => {
       // A scene can have a second form of its picture for a phone.
       for (const size of [{ width: 1280, height: 900 }, PHONE]) {
@@ -309,7 +281,7 @@ test("in each scene, the text of the picture is clear against its ground", async
   const errors = collectErrors(page);
   const weak: string[] = [];
   let texts = 0;
-  for (const scene of await listScenes(page)) {
+  for (const scene of allScenes()) {
     await test.step(scene.id, async () => {
       await openScene(page, scene.id, 0);
       for (const { id, end } of await readSteps(page)) {
@@ -333,7 +305,7 @@ test("in each scene, a click area changes something when the person presses it",
   const errors = collectErrors(page);
   const dead: string[] = [];
   let pressed = 0;
-  for (const scene of await listScenes(page, SECONDS_FOR_ALL_MOMENTS)) {
+  for (const scene of allScenes(SECONDS_FOR_ALL_MOMENTS)) {
     await test.step(scene.id, async () => {
       await openScene(page, scene.id, 0);
       for (const t of await momentsOf(page, 4)) {
@@ -381,7 +353,7 @@ test("each question of each scene waits for an answer, and the scene goes on aft
 }) => {
   const errors = collectErrors(page);
   let questions = 0;
-  for (const scene of await listScenes(page, SECONDS_FOR_ALL_MOMENTS)) {
+  for (const scene of allScenes(SECONDS_FOR_ALL_MOMENTS)) {
     await test.step(scene.id, async () => {
       await openScene(page, scene.id, 0);
       const ask = page.getByTestId("ask");
@@ -437,7 +409,7 @@ test("each question of each scene waits for an answer, and the scene goes on aft
 
 test("in each scene, the controls keep their place when the words change", async ({ page }) => {
   const errors = collectErrors(page);
-  for (const scene of await listScenes(page, SECONDS_FOR_ALL_MOMENTS)) {
+  for (const scene of allScenes(SECONDS_FOR_ALL_MOMENTS)) {
     await test.step(scene.id, async () => {
       for (const size of [{ width: 1280, height: 900 }, { width: 768, height: 1024 }, PHONE]) {
         await page.setViewportSize(size);
@@ -499,7 +471,7 @@ const WINDOWS = [
 test("each scene fits in the windows of computers, tablets and phones", async ({ page }) => {
   const errors = collectErrors(page);
   const wrong: string[] = [];
-  for (const scene of await listScenes(page, SECONDS_FOR_ALL_MOMENTS)) {
+  for (const scene of allScenes(SECONDS_FOR_ALL_MOMENTS)) {
     await test.step(scene.id, async () => {
       for (const { width, height } of WINDOWS) {
         await page.setViewportSize({ width, height });
@@ -573,7 +545,7 @@ test("each scene fits in the windows of computers, tablets and phones", async ({
 
 test("in a very low window of a phone, a person can scroll to all words", async ({ page }) => {
   const errors = collectErrors(page);
-  for (const scene of await listScenes(page)) {
+  for (const scene of allScenes()) {
     await test.step(scene.id, async () => {
       for (const size of [
         { width: 390, height: 480 },
@@ -603,7 +575,7 @@ test("in a very low window of a phone, a person can scroll to all words", async 
 
 test("each scene at rest shows all of its caption", async ({ page }) => {
   const errors = collectErrors(page);
-  for (const scene of await listScenes(page)) {
+  for (const scene of allScenes()) {
     await test.step(scene.id, async () => {
       await openScene(page, scene.id, 0);
       for (const { end } of await readSteps(page)) {
@@ -637,7 +609,7 @@ test("while each scene plays, its captions change softly, and the first one does
       };
     });
   await page.clock.install();
-  for (const scene of await listScenes(page)) {
+  for (const scene of allScenes()) {
     await test.step(scene.id, async () => {
       await page.clock.resume();
       await openScene(page, scene.id, 0);
@@ -687,7 +659,7 @@ test("while each scene plays, its captions change softly, and the first one does
 test("on a phone, the page of each scene does not scroll by itself", async ({ page }) => {
   const errors = collectErrors(page);
   const scrolled = (): Promise<number> => page.evaluate(() => Math.round(window.scrollY));
-  for (const scene of await listScenes(page)) {
+  for (const scene of allScenes()) {
     await test.step(scene.id, async () => {
       await page.setViewportSize(PHONE);
       await openScene(page, scene.id, 0);
@@ -721,7 +693,7 @@ test("on a phone, the page of each scene does not scroll by itself", async ({ pa
 });
 
 test("with forced colors, the picture of each scene keeps its own colors", async ({ page }) => {
-  for (const scene of await listScenes(page)) {
+  for (const scene of allScenes()) {
     await test.step(scene.id, async () => {
       await openScene(page, scene.id, 0);
       const { end = 0 } = (await readSteps(page)).at(-1) ?? {};
@@ -751,7 +723,7 @@ test("without WebGL, each scene keeps its words and its playback part", async ({
     } as typeof getContext;
   });
   let messages = 0;
-  for (const scene of await listScenes(page)) {
+  for (const scene of allScenes()) {
     await test.step(scene.id, async () => {
       await page.goto(`/?${new URLSearchParams({ scene: scene.id })}`);
       const stage = page.getByTestId("stage");

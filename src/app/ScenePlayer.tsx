@@ -1,22 +1,26 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { createPlayerStore, type Player, type PlayerStore, usePlayer } from "../player/store";
 import { useClock } from "../player/useClock";
+import type { Way } from "../scenes/path";
 import { sourceText } from "../scenes/source";
-import type { Scene } from "../scenes/types";
+import type { Scene, SceneListing } from "../scenes/types";
 import { Stage } from "../stage/Stage";
 import { progressStore } from "../storage/progress";
 import type { Overrides } from "../timeline/takeover";
 import { Controls } from "../ui/Controls";
 import { Narration } from "../ui/Narration";
 import { Transport } from "../ui/Transport";
-import type { Link } from "./link";
+import { type Link, sceneHref, startHref } from "./link";
 import { PictureWords } from "./PictureWords";
+import { SceneCard } from "./SceneCard";
 import { SceneOverlay } from "./SceneOverlay";
 import { SceneView } from "./SceneView";
 
 interface ScenePlayerProps {
   readonly scene: Scene;
   readonly link: Link;
+  /** The scenes before and after this one. */
+  readonly way: Way<SceneListing>;
 }
 
 /**
@@ -24,7 +28,7 @@ interface ScenePlayerProps {
  * sliders. Everything that changes on the page comes from
  * `scene.frame(t, overrides)`.
  */
-export function ScenePlayer({ scene, link }: ScenePlayerProps) {
+export function ScenePlayer({ scene, link, way: { before, next } }: ScenePlayerProps) {
   const [store] = useState(() =>
     createPlayerStore(
       scene.duration,
@@ -50,7 +54,7 @@ export function ScenePlayer({ scene, link }: ScenePlayerProps) {
     >
       <header className="page-header">
         <h1>{scene.title}</h1>
-        <a href="./">All scenes</a>
+        <OtherScenes before={before} />
       </header>
       <div className="player-picture">
         <Stage
@@ -67,16 +71,30 @@ export function ScenePlayer({ scene, link }: ScenePlayerProps) {
         >
           {scene.canvas ? <SceneView scene={scene} store={store} /> : null}
         </Stage>
-        <Transport scene={scene} store={store} />
+        <Transport
+          scene={scene}
+          store={store}
+          after={
+            next === null
+              ? { name: "All scenes", href: startHref }
+              : { name: "Next scene", href: sceneHref(next.id), title: next.title }
+          }
+        />
       </div>
       <div className="player-words">
-        <Narration scene={scene} store={store} />
+        <Narration
+          scene={scene}
+          store={store}
+          before={before.length > 0 && <SeeFirst scenes={before} />}
+          after={next !== null && <SceneLinks words="Next scene" scenes={[next]} />}
+        />
         <Controls scene={scene} store={store} />
+        {next !== null && <NextScene scene={next} store={store} />}
       </div>
-      {/* On a phone, the link of the header is here, because the title is below the words. */}
-      <a className="phone-only" href="./">
-        All scenes
-      </a>
+      {/* On a phone, the links of the header are here, because the title is below the words. */}
+      <div className="phone-only">
+        <OtherScenes before={before} />
+      </div>
       {scene.sources.length > 0 && (
         <div className="source muted">
           {scene.sources.map(sourceText).map((text) => (
@@ -86,6 +104,55 @@ export function ScenePlayer({ scene, link }: ScenePlayerProps) {
       )}
     </main>
   );
+}
+
+function OtherScenes({ before }: { readonly before: readonly SceneListing[] }) {
+  return (
+    <nav className="other-scenes" aria-label="Other scenes">
+      {before.length > 0 && <SeeFirst scenes={before} />}
+      <a href={startHref}>All scenes</a>
+    </nav>
+  );
+}
+
+function SeeFirst({ scenes }: { readonly scenes: readonly SceneListing[] }) {
+  return <SceneLinks words="See first" scenes={scenes} />;
+}
+
+interface SceneLinksProps {
+  readonly words: string;
+  readonly scenes: readonly SceneListing[];
+}
+
+function SceneLinks({ words, scenes }: SceneLinksProps) {
+  return (
+    <span className="scene-links">
+      {words}:{" "}
+      {scenes.map(({ id, title }, index) => (
+        <Fragment key={id}>
+          {index > 0 && ", "}
+          <a href={sceneHref(id)}>{title}</a>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
+/** At the end of a scene: the scene that follows it in the book. */
+function NextScene({
+  scene,
+  store,
+}: {
+  readonly scene: SceneListing;
+  readonly store: PlayerStore;
+}) {
+  const atEnd = usePlayer(store, ({ t, duration }) => t >= duration);
+  return atEnd ? (
+    <section className="next-scene" aria-label="Next scene">
+      <h2 className="muted">Next scene</h2>
+      <SceneCard scene={scene} />
+    </section>
+  ) : null;
 }
 
 /**
@@ -123,8 +190,8 @@ const SAVE_DELAY_MS = 500;
 
 /**
  * Opens the scene where the person stopped, and saves the position while it
- * changes and when the person leaves. A link that names a moment has priority,
- * so nothing is restored then.
+ * changes and when the person leaves. A finished scene starts again. A link that
+ * names a moment has priority, so nothing is restored then.
  */
 function useSavedProgress(scene: Scene, store: PlayerStore, link: Link): void {
   const sceneId = scene.id;
@@ -149,7 +216,7 @@ function useSavedProgress(scene: Scene, store: PlayerStore, link: Link): void {
       progress.load(sceneId).then(
         (saved) => {
           // The person can start to use the player before the saved position arrives.
-          if (current && !touched && saved !== null) {
+          if (current && !touched && saved !== null && saved.t < scene.duration) {
             store.getState().seek(saved.t);
             // The values of the link were given for the moment that opens. The start
             // of the scene dropped the values that it does not offer, so they are set again.

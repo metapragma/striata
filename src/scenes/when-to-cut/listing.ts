@@ -11,5 +11,5 @@ export const listing: SceneListing = {
   },
   first: ["cut-and-join"],
   place: 52,
-  seconds: 107,
+  seconds: 111,
 };
