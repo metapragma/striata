@@ -5,7 +5,7 @@
  *
  * Pure: no graphics, no DOM.
  */
-import { clamp, mixAll, smoother } from "./motion";
+import { clamp, mixAll, smooth, smoother, within } from "./motion";
 
 export interface Film<Shot> {
   /** The number of a shot, for the timeline. Throws an error if there is no such shot. */
@@ -48,3 +48,14 @@ export function filmOf<Shot>(
     },
   };
 }
+
+/** One number for each key. Many parts of a shot have this form. */
+export const forAll = <Key extends string>(keys: readonly Key[], value: (key: Key) => number) =>
+  Object.fromEntries(keys.map((key) => [key, value(key)])) as Readonly<Record<Key, number>>;
+
+/** 1 for the keys in the list `bright`, and 0 for the others. */
+export const lit = <Key extends string>(keys: readonly Key[], bright: readonly Key[]) =>
+  forAll(keys, (key) => (bright.includes(key) ? 1 : 0));
+
+/** When one text goes and another one comes at the same place, the first one is away before the second one shows. */
+export const afterOther = (strength: number): number => smooth(within(strength, 0.5, 1));

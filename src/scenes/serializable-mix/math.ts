@@ -8,9 +8,8 @@
  * the places of the two forms, and `draw.ts` the picture.
  */
 import type { Drawing } from "../../math/drawing";
-import { clamp, mixAll, smoother } from "../../math/motion";
 import { draw } from "./math/draw";
-import { FREE_SWAP, IN_THE_WAY, type Shot, shotsAfter } from "./math/film";
+import { FREE_SWAP, filmAfter, IN_THE_WAY } from "./math/film";
 import { TALL, WIDE } from "./math/form";
 import {
   ADA_FIRST,
@@ -75,17 +74,8 @@ const ENDS = {
 
 const FIRST: readonly MixModel["first"][] = [null, "Ada", "Ben", "nobody"];
 
-function shotAt(shots: readonly Shot[], at: number): Shot {
-  const place = clamp(at, 0, shots.length - 1);
-  const [before, after] = [shots[Math.floor(place)], shots[Math.ceil(place)]];
-  if (before === undefined || after === undefined) {
-    throw new Error("The scene has no shots.");
-  }
-  return mixAll(before, after, smoother(place - Math.floor(place)));
-}
-
 export function model({ shot, swap, first }: MixParams): MixModel {
-  const now = shotAt(shotsAfter(swap), shot);
+  const now = filmAfter(swap).at(shot);
   return {
     drawing: draw(WIDE, now),
     tall: draw(TALL, now),

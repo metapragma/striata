@@ -1,4 +1,6 @@
 /** The picture of a shot, in one of the two forms. */
+
+import { afterOther, boxAt, cornersOf, wire } from "../../../math/cards";
 import {
   type Area,
   type Drawing,
@@ -13,7 +15,6 @@ import {
   visible,
 } from "../../../math/drawing";
 import { mix, smooth, smoother, staggered, within } from "../../../math/motion";
-import { afterOther, boxAt, cornersOf, wire } from "../../../math/parts";
 import { COUNTS, NOTE_IDS, NOTES, type Shot } from "./film";
 import { type Form, LOWER, leftOfCard, middleOfId, type Spot } from "./form";
 import { clickOnBase, clickOnId } from "./pick";

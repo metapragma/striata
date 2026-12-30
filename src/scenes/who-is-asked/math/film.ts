@@ -2,9 +2,10 @@
  * The shots of the scene, in order. A shot is the state of the picture at a moment
  * of rest. The timeline goes from shot to shot.
  */
+
+import { AWAY, type Reach, reachBetween, THERE } from "../../../math/cards";
 import { filmOf } from "../../../math/film";
 import { mixAll } from "../../../math/motion";
-import { AWAY, type Reach, reachBetween, THERE } from "../../../math/parts";
 import {
   AFTER_MOVE,
   type Asked,

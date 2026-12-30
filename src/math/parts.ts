@@ -1,139 +1,130 @@
 /**
- * Parts of a flat drawing that some scenes have in common: a box from its corner, a
- * text at a place in a box, and a line from a question to the thing that must answer.
+ * Parts that flat scenes share: a piece of a row, a text in the middle of its
+ * height, a piece of work with its name, and words in a pill.
  *
  * Pure: no graphics, no DOM.
  */
 import {
-  type Dot,
+  type Area,
+  edgesOf,
   type Label,
-  type LabelStyle,
-  type Line,
   type Paint,
   type Place,
-  type Surface,
+  shifted,
   typeset,
 } from "./drawing";
-import { mix, smooth, within } from "./motion";
+import { smooth, within } from "./motion";
 import { roundedBox } from "./outline";
 
-const LINE_PARTS = 32;
+/** Half of the height of the digits and of the large letters, for the size 1: a text with this baseline is in the middle. */
+export const HALF = 0.327;
 
-/** A box with round corners, from its upper left corner. */
-export function boxAt<Tone extends string>(
-  key: string,
-  [left, top]: Place,
-  [width, height]: readonly [width: number, height: number],
+/** The words on the clock of a scene: 2 is 9:02. */
+export const clockAt = (time: number): string => `9:0${time}`;
+
+/** A piece of a row, from its left end to its right end. */
+export const piece = (
+  left: number,
+  right: number,
+  y: number,
+  height: number,
   radius: number,
-  tone: Tone,
-  { light = 1, strength = 1 }: { readonly light?: number; readonly strength?: number } = {},
-): Surface<Tone> {
-  return {
-    key,
-    outline: roundedBox(
-      [left + width / 2, top + height / 2],
-      [width, height],
-      [radius, radius, radius, radius],
-    ),
-    tone,
-    light,
-    strength,
-  };
-}
+): readonly Place[] =>
+  roundedBox([(left + right) / 2, y], [right - left, height], [radius, radius, radius, radius]);
 
-/** The four corners of a box from its upper left corner, for a click area. */
-export const cornersOf = (
-  [left, top]: Place,
-  [width, height]: readonly [width: number, height: number],
-): readonly Place[] => [
-  [left, top],
-  [left + width, top],
-  [left + width, top + height],
-  [left, top + height],
-];
-
-/** The place of a text in a box: from its left end or from its right end, and from its top to the baseline. */
-export interface Spot {
-  readonly x: number;
-  readonly down: number;
-  readonly anchor: "start" | "end";
-  readonly style: LabelStyle;
-  readonly size: number;
-}
-export const spot = (
-  x: number,
-  down: number,
-  style: LabelStyle,
-  size: number,
-  anchor: Spot["anchor"] = "start",
-): Spot => ({ x, down, anchor, style, size });
-
-/** A text at a spot of the box with this upper left corner and this width. */
-export const textIn = <Tone extends string>(
+/** A text in the picture font. The middle of its digits is at a place. */
+export const inMiddle = <Tone extends string>(
   key: string,
-  [left, top]: Place,
-  width: number,
-  { x, down, anchor, style, size }: Spot,
+  at: Place,
   words: string,
   tone: Paint<Tone>,
-  strength = 1,
+  size: number,
+  more: Partial<Pick<Label<Tone>, "anchor" | "strength">> = {},
 ): Label<Tone> =>
-  typeset<Tone>(
-    key,
-    [anchor === "start" ? left + x : left + width - x, top + down],
-    words,
-    tone,
-    style,
-    { anchor, size, strength },
-  );
+  typeset<Tone>(key, shifted(at, 0, HALF * size), words, tone, "value", { size, ...more });
 
-/** Which part of a line is there, and how well it shows. Both from 0 to 1. */
-export interface Reach {
-  readonly part: number;
-  readonly strength: number;
-}
-export const AWAY: Reach = { part: 0, strength: 0 };
-export const THERE: Reach = { part: 1, strength: 1 };
-
-/** A line on its way between two states. A line that goes does not run back: it becomes weak. */
-export const reachBetween = (before: Reach, after: Reach, k: number): Reach => ({
-  part: before.part > after.part ? before.part : mix(before.part, after.part, k),
-  strength: mix(before.strength, after.strength, k),
-});
-
-/**
- * A line from a question to the thing that must answer, with a dot at each end.
- * `dip`: how far the line goes down between its ends. `leaves`: the line goes away from
- * its two ends up and down, or to the sides.
- */
-export function wire<Tone extends string>(
+/** The words of a piece of work: in the piece if it is long enough, and beside it while it is short. */
+export function wordsOfWork<Tone extends string>(
   key: string,
-  from: Place,
-  to: Place,
-  { part, strength }: Reach,
-  tone: Paint<Tone>,
-  {
-    dip = 0,
-    leaves = "down",
-  }: { readonly dip?: number; readonly leaves?: "down" | "sideways" } = {},
-): { readonly line: Line<Tone>; readonly dots: readonly Dot<Tone>[] } {
-  const points = Array.from({ length: LINE_PARTS + 1 }, (_, i): Place => {
-    const k = (i / LINE_PARTS) * part;
-    const [across, down] = leaves === "down" ? [smooth(k), k] : [k, smooth(k)];
-    return [mix(from[0], to[0], across), mix(from[1], to[1], down) + dip * 4 * k * (1 - k)];
-  });
-  const dot = (name: string, at: Place, shown: number): Dot<Tone> => ({
-    key: `${key} ${name}`,
-    at,
-    radius: 0.75,
-    tone,
-    strength: shown,
-  });
-  return {
-    line: { key, points, width: 0.5, tone, strength },
-    dots: [dot("start", from, strength), dot("end", to, part >= 1 ? strength : 0)],
-  };
+  words: string,
+  [left, right]: readonly [left: number, right: number],
+  y: number,
+  size: number,
+  tones: { readonly inside: Tone; readonly beside: Tone | null },
+): readonly Label<Tone>[] {
+  const text = inMiddle<Tone>(`${key} words`, [(left + right) / 2, y], words, tones.inside, size);
+  const [first, last] = edgesOf(text);
+  const fits = smooth(within(right - left, last - first + 0.4, last - first + 2));
+  const inside = { ...text, strength: fits };
+  return tones.beside === null
+    ? [inside]
+    : [
+        inside,
+        inMiddle<Tone>(`${key} beside`, [right + 1, y], words, tones.beside, size, {
+          anchor: "start",
+          // The words come in with the piece.
+          strength: smooth(within(1 - fits, 0.5, 1)) * smooth(within(right - left, 0, 1)),
+        }),
+      ];
 }
 
-/** For a text that comes to the place of another one: the other one is away before this one shows. */
-export const afterOther = (strength: number): number => smooth(within(strength, 0.5, 1));
+/** The place of a row of pills: from the left end, at the height of their middle. */
+export interface PillForm {
+  readonly at: Place;
+  readonly height: number;
+  /** The space between the words and the end of the pill. */
+  readonly room: number;
+  readonly gap: number;
+  readonly size: number;
+}
+
+export interface Pill<Tone extends string> {
+  readonly key: string;
+  /** The place in the row. The first one is 0. */
+  readonly i: number;
+  readonly words: string;
+  readonly text: Label<Tone>;
+  readonly outline: readonly Place[];
+  readonly strength: number;
+  readonly on: boolean;
+}
+
+/** Words in pills, side by side. Each pill is as wide as its words. `isOn`: the choice of this pill shows now. */
+export function pillsOf<Tone extends string>(
+  { at, height, room, gap, size }: PillForm,
+  key: string,
+  texts: readonly string[],
+  strength: number,
+  tones: { readonly on: Tone; readonly off: Tone },
+  isOn: (i: number) => boolean = () => false,
+): readonly Pill<Tone>[] {
+  let left = at[0];
+  return texts.map((words, i) => {
+    const text = typeset<Tone>(
+      `${key} ${i}`,
+      [left + room, at[1] + 0.3 * size],
+      words,
+      isOn(i) ? tones.on : tones.off,
+      "value",
+      { size, anchor: "start", strength },
+    );
+    const right = edgesOf(text)[1] + room;
+    const outline = piece(left, right, at[1], height, height / 2);
+    left = right + gap;
+    return { key: `${key} ${i}`, i, words, text, outline, strength, on: isOn(i) };
+  });
+}
+
+/** The place for a click on a pill. */
+export const areaOf = (
+  { key, words, outline }: Pill<string>,
+  set: Readonly<Record<string, number>>,
+  pressed?: boolean,
+): Area => ({
+  key,
+  corners: outline,
+  label: words,
+  tabStop: true,
+  set,
+  ...(pressed === undefined ? {} : { pressed }),
+});

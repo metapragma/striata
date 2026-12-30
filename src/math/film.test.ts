@@ -2,7 +2,7 @@ import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
 import { expectClose } from "../test/approx";
 import { between, real } from "../test/arbitraries";
-import { filmOf } from "./film";
+import { afterOther, filmOf, forAll, lit } from "./film";
 
 const shot = fc.record({ size: real(50), inner: fc.record({ light: real(1) }) });
 const shots = fc.array(shot, { minLength: 2, maxLength: 6 });
@@ -51,5 +51,17 @@ describe("a film", () => {
     expect(() => filmOf([one, one])).toThrow('more than one shot "a"');
     expect(() => filmOf([one]).numberOf("b")).toThrow('no shot "b"');
     expect(() => filmOf([]).at(0)).toThrow("no shots");
+  });
+});
+
+describe("the small helpers for a shot", () => {
+  it("give one number for each key", () => {
+    expect(forAll(["x", "yy"], (key) => key.length)).toEqual({ x: 1, yy: 2 });
+    expect(lit(["x", "y"], ["y"])).toEqual({ x: 0, y: 1 });
+  });
+
+  test.prop([between(0, 1)])("never show two texts at one place", (k) => {
+    expect(Math.min(afterOther(k), afterOther(1 - k))).toBe(0);
+    expect(afterOther(1)).toBe(1);
   });
 });
