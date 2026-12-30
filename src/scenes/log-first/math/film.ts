@@ -102,6 +102,9 @@ const START: Shot = {
   free: 0,
 };
 
+/** The note is in the memory, and the page has the old price there. */
+const NOTED: Shot = { ...START, lifted: 1, noted: 1, light: lights("memoryPage", "memoryNote") };
+
 /** The page and the note are in the memory, and nothing is on the disk yet. */
 const READY: Shot = {
   ...START,
@@ -131,9 +134,10 @@ const SQUARE: Shot = { ...REPAIRED, square: 1 };
 const FILM: readonly (readonly [string, Shot])[] = [
   ["price", START],
   ["copy", { ...START, lifted: 1, light: lights("memoryPage") }],
-  ["new price", { ...START, lifted: 1, edited: 1, light: lights("memoryPage") }],
-  ["rule", { ...START, lifted: 1, edited: 1, light: lights("memoryPage"), notes: note("rule") }],
-  ["with note", READY],
+  // In the memory, too, the note comes before the change.
+  ["with note", NOTED],
+  ["rule", { ...NOTED, notes: note("rule") }],
+  ["new price", { ...READY, light: lights("memoryPage") }],
   ["early", { ...READY, notes: note("early") }],
   ["which first", { ...READY, asksFirst: 1 }],
 

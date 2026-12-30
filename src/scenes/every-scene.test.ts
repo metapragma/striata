@@ -94,8 +94,8 @@ function allTogether(controls: readonly Control[]): readonly Overrides[] {
 /** With more ways than this, the test tries each two controls together, and not all of them. */
 const MANY_WAYS = 500;
 
-/** The end of each step, for the values that the person can set there in the picture or as an answer. */
-function endsOf(scene: Scene): Frame[] {
+/** The caption at the end of each step, for the values that the person can set there. */
+function captionsAtEnds(scene: Scene): string[] {
   return scene.steps.flatMap(({ end }) => {
     const t = end - 0.001;
     const offered = scene.controls.filter(
@@ -104,12 +104,28 @@ function endsOf(scene: Scene): Frame[] {
     );
     const ways = offered.reduce((product, control) => product * valuesOf(control).length, 1);
     const values =
-      ways <= MANY_WAYS
+      ways <= MANY_WAYS || offered.length === 1
         ? allTogether(offered)
         : offered.flatMap((one, i) =>
             offered.slice(i + 1).flatMap((other) => allTogether([one, other])),
           );
-    return [scene.frame(t, NONE), ...values.map((overrides) => scene.frame(t, overrides))];
+    return [NONE, ...values].map((overrides) => scene.frame(t, overrides).caption);
+  });
+}
+
+/** With more answers than this, a test over the time takes only some of them. */
+const MANY_ANSWERS = 50;
+
+/** The captions after an answer to a question. They can say what the person chose. */
+function captionsAfterAnswers(scene: Scene): string[] {
+  const answers = scene.controls.filter(({ kind }) => kind === "answer");
+  return answers.flatMap((control) => {
+    const values = valuesOf(control);
+    const every = Math.ceil(values.length / MANY_ANSWERS);
+    const some = values.filter((_, i) => i % every === 0 || i === values.length - 1);
+    return momentsOf(scene)
+      .filter((t) => scene.frame(t, NONE).controls.includes(control.key))
+      .flatMap((t) => some.map((value) => scene.frame(t, { [control.key]: value }).caption));
   });
 }
 
@@ -197,14 +213,18 @@ describe.each(scenes.map((scene) => [scene.id, scene] as const))("the scene %s",
   );
 
   it("has room for each caption in the picture", () => {
-    const all = [...momentsOf(scene).map((t) => scene.frame(t, NONE)), ...endsOf(scene)];
-    const captions = scene.stage.caption === "picture" ? all : [];
+    const all = new Set([
+      ...momentsOf(scene).map((t) => scene.frame(t, NONE).caption),
+      ...captionsAtEnds(scene),
+      ...captionsAfterAnswers(scene),
+    ]);
+    const captions = scene.stage.caption === "picture" ? [...all] : [];
     const cut = captions.filter(
-      ({ caption }) =>
+      (caption) =>
         edgesOf(typeset("caption", CAPTION, caption, "text", "title", { anchor: "start" }))[1] >
         RIGHT,
     );
-    expect([...new Set(cut.map(({ caption }) => caption))]).toEqual([]);
+    expect(cut).toEqual([]);
   });
 
   it("gives a person the time to read each caption", () => {

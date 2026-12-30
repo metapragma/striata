@@ -23,8 +23,8 @@ const quiet = (beats: readonly RecoveryBeat[]): RecoveryBeat[] =>
 
 const costs = ({ old }: LogFirstModel): string => `This page says: a shirt costs ${old}.`;
 const copies = "A copy goes up to the memory.";
+const keeps = ({ now }: LogFirstModel): string => `Ada wants ${now}. First comes a note.`;
 const writes = ({ now }: LogFirstModel): string => `Ada writes ${now}, but is not finished.`;
-const keeps = "So a note keeps the old price.";
 const both = "Both must go down to the disk.";
 const oneByOne = "But only one can go at a time.";
 const which = "Which one must go first?";
@@ -141,11 +141,12 @@ export const scene = defineScene<LogFirstParams, LogFirstModel>({
           rest(2.6, costs),
           go(1.4, "copy", copies),
           rest(1.4, copies),
-          go(0.9, "new price", writes),
-          go(0.5, "rule", writes),
-          rest(2.8, writes),
           go(0.9, "with note", keeps),
-          rest(1.6, keeps),
+          rest(1, keeps),
+          go(0.5, "rule", keeps),
+          rest(2.8, keeps),
+          go(0.9, "new price", writes),
+          rest(1.8, writes),
           go(0.6, "early", both),
           rest(2.8, both),
           rest(2.4, oneByOne),
@@ -233,7 +234,7 @@ export const scene = defineScene<LogFirstParams, LogFirstModel>({
       id: "try",
       title: "Send them, and cut the power",
       controls: ["sendNote", "sendPage", "cut"],
-      beats: [go(0.25, "try", explore), rest(6, explore)],
+      beats: [...quiet([go(0.25, "try", explore)]), rest(6, explore)],
     },
   ],
   model,

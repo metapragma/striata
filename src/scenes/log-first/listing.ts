@@ -6,13 +6,13 @@ export const listing: SceneListing = {
   question: "The log or the data: which must reach the disk first, and why?",
   source: {
     book: "database-system-concepts",
-    chapter: "19, sections 19.3.1, 19.5.1 and 19.5.2",
+    chapter: "19, sections 19.3, 19.3.1, 19.5.1 and 19.5.2",
     pages: [
-      [913, 913],
+      [912, 913],
       [926, 928],
     ],
   },
   first: [],
   place: 60,
-  seconds: 115,
+  seconds: 116,
 };

@@ -450,12 +450,12 @@ function areasOf(
         }),
       ];
   // The button is first in the list, so it keeps its place when the two others go. After
-  // a cut, a second press gives back all that the person did: the lost memory does not come back.
+  // a cut, it gives back all that the person did: the lost memory does not come back.
   return [
     areaAt(form.power.at, form.power.size, "round", {
       key: "cut",
       label: powerWords(pressed),
-      pressed: cut,
+      startsAgain: cut,
       set: cut ? { cut: 1, sendNote: noteDown ? 1 : 0, sendPage: pageDown ? 1 : 0 } : { cut: 1 },
     }),
     ...send,

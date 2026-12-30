@@ -111,6 +111,18 @@ describe("the picture", () => {
     }
   });
 
+  it("makes the note before the change, also in the memory", () => {
+    for (let shot = 0; shot <= shotOf("which first"); shot += 0.05) {
+      const { drawing } = model({ ...NOBODY, shot });
+      if (textOf(drawing, "memory page number") === `${NEW}`) {
+        expect(textOf(drawing, "memory note words"), `${shot}`).toBe(`was ${OLD}, now ${NEW}`);
+      }
+    }
+    const { drawing } = at("rule");
+    expect(textOf(drawing, "memory page number")).toBe(`${OLD}`);
+    expect(textOf(drawing, "memory note words")).toBe(`was ${OLD}, now ${NEW}`);
+  });
+
   it("starts again without a part that flies back", () => {
     for (const [from, to] of [
       ["was new", "again"],
@@ -180,7 +192,9 @@ describe("the areas for a click", () => {
     }
     // After a cut, one press gives back all that the person did.
     const done = { cut: 1, sendNote: 0, sendPage: 1 };
-    expect(at("try", done).drawing.areas).toMatchObject([{ key: "cut", pressed: true, set: done }]);
+    expect(at("try", done).drawing.areas).toMatchObject([
+      { key: "cut", label: "Start again", startsAgain: true, set: done },
+    ]);
     for (const sets of setsAt("which disk")) {
       expect(sets[`pick ${BAD_DISK}`]).toEqual({ disk: BAD_DISK + 1 });
       expect(Object.keys(sets)).toHaveLength(DISKS.length);
