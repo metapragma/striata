@@ -15,5 +15,5 @@ export const listing: SceneListing = {
   },
   first: ["join-look-up"],
   place: 80,
-  seconds: 132,
+  seconds: 120,
 };
