@@ -275,8 +275,7 @@ export function shotsAfter(one: number, two: number): readonly Shot[] {
 
 /** The person has turned some arrows. */
 export function afterTurns(turns: Turns): Shot {
-  const mix = turned(turns);
-  return whole(mix, { buttons: 1, order: orderOf(arrowsOf(mix)) === null ? 0 : 1 });
+  return whole(turned(turns), { buttons: 1 });
 }
 
 /** The number of a shot, for the timeline. */

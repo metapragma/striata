@@ -2,7 +2,8 @@ import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
 import type { Drawing, Place } from "../../math/drawing";
 import { real } from "../../test/arbitraries";
-import { boxOf, doubleKeys, labelsOf, outsideOf, textOf } from "../../test/picture";
+import { restsOf } from "../../test/film";
+import { boxOf, doubleKeys, jumpsOf, labelsOf, outsideOf, textOf } from "../../test/picture";
 import { type FirstParams, model, type Tone } from "./math";
 import { AROUND, NOTES, shotOf, shotsAfter } from "./math/film";
 import {
@@ -298,14 +299,9 @@ describe("the picture", () => {
       const order = orderOf(arrowsOf(mix));
       for (const picture of formsOf(p)) {
         checkArrows(picture, mix);
-        // The steps keep their mix, so no line says that they lie apart.
+        // The steps keep their mix. So no line and no words below them say that they lie apart.
         expect(picture.lines).toEqual([]);
-        const words = [0, 1, 2].map((i) => textOf(picture, `order ${i}`));
-        expect(words).toEqual(
-          order === null
-            ? [undefined, undefined, undefined]
-            : [`${order[0]} first`, `then ${order[1]}`, `then ${order[2]}`],
-        );
+        expect(textOf(picture, "order 0")).toBeUndefined();
         expect(picture.areas.map(({ pressed }) => pressed)).toEqual(
           PLACES.map((where) => own[where] === 1),
         );
@@ -358,7 +354,87 @@ describe("the picture", () => {
           expect(left).toBeGreaterThanOrEqual(from - 1e-9);
           expect(right).toBeLessThanOrEqual(to + 1e-9);
         }
+        // The words are below the line. They are the answer, so they are cream.
+        const words = picture.labels.find(({ key }) => key === `order ${i}`);
+        expect(words && textOf(picture, words.key)).toBe(
+          i === 0 ? `${person} first` : `then ${person}`,
+        );
+        expect(words?.parts[0]?.tone).toBe("answer");
+        expect(Math.abs((words?.at[0] ?? 0) - (from + to) / 2)).toBeLessThan((to - from) / 2);
       });
+    }
+  });
+
+  it("never draws an arrow over a person that it does not join", () => {
+    for (const shot of ["fly 3", "row", "order", "ring"]) {
+      for (const picture of formsOf(at(shot))) {
+        for (const { where, from, to } of arrowsOf(shot === "ring" ? RING : GOOD)) {
+          const outline =
+            surfacesOf(picture).find((surface) => surface.key === `arrow ${where}`)?.outline ?? [];
+          for (const person of PEOPLE.filter((one) => one !== from && one !== to)) {
+            const { left, right } = boxOf(picture, person);
+            const [x, y] = middleOf(picture, person);
+            // Also between two corners: a straight arrow has corners only at its ends.
+            outline.forEach(([ax, ay], i) => {
+              const [bx, by] = outline[(i + 1) % outline.length] ?? [ax, ay];
+              for (let k = 0; k <= 1; k += 0.05) {
+                const far = Math.hypot(ax + k * (bx - ax) - x, ay + k * (by - ay) - y);
+                expect(far, shot).toBeGreaterThan((right - left) / 2);
+              }
+            });
+          }
+        }
+      }
+    }
+  });
+
+  it("has the name of each price near the middle of its arrow, on the outer side of the ring", () => {
+    for (const picture of formsOf(at("ring"))) {
+      const [xs, ys] = [0, 1].map((i) => PEOPLE.map((person) => middleOf(picture, person)[i] ?? 0));
+      const mean = (all: readonly number[] = []) => all.reduce((a, b) => a + b, 0) / all.length;
+      const [mx, my] = [mean(xs), mean(ys)];
+      for (const where of PLACES) {
+        const [start, tip] = endsOfArrow(picture, `arrow ${where}`);
+        const [ax, ay] = [(start[0] + tip[0]) / 2, (start[1] + tip[1]) / 2];
+        const [x = 0, y = 0] =
+          labelsOf(picture).find(({ key }) => key === `arrow ${where}`)?.at ?? [];
+        expect(Math.hypot(x - ax, y - ay)).toBeLessThan(12);
+        expect(Math.hypot(x - mx, y - my)).toBeGreaterThan(Math.hypot(ax - mx, ay - my));
+      }
+    }
+  });
+
+  it("looks at the first person, then asks again without this person", () => {
+    const [first, second, third] = ["Cem", "Ada", "Ben"] as const;
+    const between = arrowsOf(GOOD).filter(({ from, to }) => from !== first && to !== first);
+    expect(between.map(({ from, to }) => [from, to])).toEqual([[second, third]]);
+    const brightIn = (shot: string): readonly (readonly string[])[] =>
+      formsOf(at(shot)).map((picture) =>
+        [...PLACES.map((where) => `arrow ${where}`), ...PEOPLE].filter(
+          (own) => picture.surfaces.find((surface) => surface.key === own)?.light === 1,
+        ),
+      );
+    for (const bright of brightIn("winner")) {
+      expect(bright.filter((key) => !key.startsWith("arrow"))).toEqual([first]);
+    }
+    for (const bright of brightIn("next")) {
+      expect(bright).toEqual([...between.map(({ where }) => `arrow ${where}`), second, third]);
+    }
+  });
+
+  it("has no jump: only a copy comes at once, where its steps lie, and goes where the people are", () => {
+    for (const form of ["drawing", "tall"] as const) {
+      const jumps = jumpsOf((shot) => model({ ...NOTHING, shot })[form], LAST);
+      const landings = PLACES.flatMap((_, i) => [
+        shotOf(`fly ${i + 1}`) - 1,
+        shotOf(`fly ${i + 1}`),
+      ]);
+      const others = jumps.filter(
+        (jump) => !landings.some((shot) => jump.endsWith(` at ${shot.toFixed(3)}`)),
+      );
+      expect(others).toEqual([]);
+      // The name of a price is there before its copy lands.
+      expect(jumps.filter((jump) => jump.startsWith("text arrow"))).toEqual([]);
     }
   });
 
@@ -482,6 +558,23 @@ describe("the questions", () => {
           ["Cem", 3],
           ["Nobody", 4],
         ]);
+        // Each place for a click lies on the person or on the word.
+        [...PEOPLE, "nobody"].forEach((name, i) => {
+          const corners = areas[i]?.corners ?? [];
+          const [mx, my] = middleOf(picture, name);
+          const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)];
+          expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeCloseTo(mx, 6);
+          expect((Math.min(...ys) + Math.max(...ys)) / 2).toBeCloseTo(my, 6);
+        });
+        // The word does not lie on an arrow.
+        const { left, right, top, bottom } = boxOf(picture, "nobody");
+        for (const { outline } of surfacesOf(picture).filter(({ key }) =>
+          key.startsWith("arrow"),
+        )) {
+          expect(outline.some(([x, y]) => left < x && x < right && top < y && y < bottom)).toBe(
+            false,
+          );
+        }
       }
     }
   });
@@ -511,6 +604,28 @@ describe("the captions", () => {
     expect(NOTES.started).toBe(
       `On the clock, ${GOOD[0]?.person} was first. In turns, ${first} is.`,
     );
+  });
+
+  it("stand at the shot that shows what they say", () => {
+    const said: Readonly<Record<string, string>> = {
+      "Is this mix as good as taking turns?": "turns",
+      "Now each arrow goes forward.": "row",
+      "Two people in two rows can pass.": "apart",
+      "In one row, the order stays.": "apart",
+      "It is as good as taking turns.": "started",
+      "In the app, Ben is now before Cem.": "app turned",
+      "An arrow goes to each of them.": "each",
+      "The arrows make a ring.": "ring",
+      "Any two fit. These three do not.": "ring",
+      "No order keeps all three arrows.": "stuck",
+      "This is the precedence graph.": "graph",
+      "A ring: not conflict serializable.": "name",
+      "With a ring, prices can be wrong.": "luck",
+    };
+    const seen = restsOf(scene);
+    for (const [words, shot] of Object.entries(said)) {
+      expect(seen.get(words), words).toBe(shotOf(shot));
+    }
   });
 
   test.prop([turns])("say in the last step what the arrows of the person make", (own) => {

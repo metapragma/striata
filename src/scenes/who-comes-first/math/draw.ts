@@ -16,6 +16,7 @@ import {
 } from "../../../math/drawing";
 import { mix, mixAll, smooth, within } from "../../../math/motion";
 import { arrowAlong, roundedBox } from "../../../math/outline";
+import { clockAt, HALF } from "../../../math/parts";
 import { afterOther } from "../../../math/shots";
 import { NOTE_IDS, NOTES, type Shot, TIMES } from "./film";
 import { type Form, middleAt } from "./form";
@@ -36,17 +37,12 @@ import type { Tone } from "./tones";
 type Text = Label<Tone>;
 type Soft = Surface<Tone>;
 
-/** Half of the height of the digits and of the large letters, for the size 1: a text with this baseline is in the middle. */
-const HALF = 0.327;
 /** The empty space between a shape and an arrow, or between an arrow and its name. */
 const GAP = 1;
 /** The count of the parts of a bent arrow. */
 const PARTS = 32;
 
 export const NAMES: Readonly<Record<Where, string>> = { shop: "Shop", web: "Web", app: "App" };
-
-/** The words on the clock at a time. The first time is 1. */
-const clockAt = (time: number): string => `9:0${time}`;
 
 /** A step shows when it comes over the end of its groove. */
 const thereAt = (time: number): number => smooth(within(TIMES + 0.9 - time, 0, 0.55));
@@ -195,10 +191,24 @@ export function draw(form: Form, shot: Shot, turns: Turns): Drawing<Tone> {
     return arrowOf(`tie ${where}`, wayBetween(a, b, 0, grown), light, grown);
   });
 
+  const middle: Place = [
+    PEOPLE.reduce((sum, person) => sum + form.people[person][0], 0) / PEOPLE.length,
+    PEOPLE.reduce((sum, person) => sum + form.people[person][1], 0) / PEOPLE.length,
+  ];
+  /** The outer side of an arrow between the people. The arrow keeps it on the way to the row. */
+  const sideOf = ({ from, to }: Arrow): number => {
+    const [p, q] = [form.people[from], form.people[to]];
+    const right = (q[0] - p[0]) * (middle[1] - p[1]) - (q[1] - p[1]) * (middle[0] - p[0]) < 0;
+    return right ? 1 : -1;
+  };
+  const nameOfArrow = (arrow: Arrow, from: Shape, to: Shape, strength: number, around = 0): Text =>
+    besideArrow(form, arrow, from, to, { around, side: sideOf(arrow), strength });
+
   // A copy of the two steps at a price goes to the circles, and its arrow goes with it.
   const flying = arrows.filter(({ where }) => shot.fly[where] > 0 && shot.fly[where] < 1);
   const landed = arrows.filter(({ where }) => shot.fly[where] === 1);
-  const copies = flying.map(({ where, from, to }) => {
+  const copies = flying.map((arrow) => {
+    const { where, from, to } = arrow;
     const [a, b] = [from, to].map((person) => ({
       person,
       shape: mixShape(inGroove(person, where), inCircle(person), shot.fly[where]),
@@ -208,9 +218,13 @@ export function draw(form: Form, shot: Shot, turns: Turns): Drawing<Tone> {
         arrowOf(`copy ${where}`, wayBetween(a.shape, b.shape, 0, 1), 1, 1),
         ...[a, b].map(({ person, shape }) => surfaceOf(shape, `copy ${person} ${where}`, 1, 1)),
       ],
-      labels: [a, b].map(({ person, shape }) =>
-        nameOf(person, shape, `copy ${person} ${where} name`, 1),
-      ),
+      labels: [
+        ...[a, b].map(({ person, shape }) =>
+          nameOf(person, shape, `copy ${person} ${where} name`, 1),
+        ),
+        // The name of the price comes in before the copy is there.
+        nameOfArrow(arrow, a.shape, b.shape, afterOther(shot.fly[where])),
+      ],
     };
   });
 
@@ -224,23 +238,15 @@ export function draw(form: Form, shot: Shot, turns: Turns): Drawing<Tone> {
       name: nameOf(person, shape, `${person} name`, light),
     };
   });
-  const middle: Place = [
-    PEOPLE.reduce((sum, person) => sum + form.people[person][0], 0) / PEOPLE.length,
-    PEOPLE.reduce((sum, person) => sum + form.people[person][1], 0) / PEOPLE.length,
-  ];
   const people = landed.map((arrow) => {
     const { where, from, to } = arrow;
     const [a, b] = [inCircle(from), inCircle(to)];
     const grown = shot.link[where];
-    // The outer side of an arrow between the people. The arrow keeps it on the way to the row.
-    const [p, q] = [form.people[from], form.people[to]];
-    const right = (q[0] - p[0]) * (middle[1] - p[1]) - (q[1] - p[1]) * (middle[0] - p[0]) < 0;
-    const side = right ? 1 : -1;
     const skips = order.indexOf(to) - order.indexOf(from) > 1;
-    const around = skips ? side * form.around * shot.row : 0;
+    const around = skips ? sideOf(arrow) * form.around * shot.row : 0;
     return {
       surface: arrowOf(`arrow ${where}`, wayBetween(a, b, around, grown), shot.arrow[where], grown),
-      name: besideArrow(form, arrow, a, b, { around, side, strength: afterOther(grown) }),
+      name: nameOfArrow(arrow, a, b, afterOther(grown), around),
     };
   });
 

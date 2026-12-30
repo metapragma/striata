@@ -224,6 +224,8 @@ The color of a line, a dot or a text can be between two tones: `{ from, to, k }`
 motions, and `mixAll` moves all places from one state of a picture to another.
 `src/math/shots.ts` is for a scene that is a list of shots: `shotAt` gives the
 state of the picture between two shots, and `numberOf` the number of a shot.
+`src/math/parts.ts` has the parts of such a picture: a piece of a row, a piece of
+work with a name in it, words in a pill with a click area, and the time on a clock.
 `outsideOf` in `src/test/picture.ts` finds the parts that leave the picture. Use it
 in the test of each flat scene.
 

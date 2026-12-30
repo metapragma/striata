@@ -93,3 +93,51 @@ export function doubleKeys({ surfaces, lines, dots, labels, areas, moving }: Dra
     return keys.filter((key, i) => keys.indexOf(key) !== i);
   });
 }
+
+/** How well each part shows. A surface that grows from nothing comes in slowly too. */
+function strengthsOf(drawing: Drawing<string>): ReadonlyMap<string, number> {
+  const all = [
+    ...[...drawing.surfaces, ...(drawing.moving?.surfaces ?? [])].map(
+      ({ key, outline, strength }) => {
+        const x = outline.map(([one]) => one);
+        const width = Math.max(...x) - Math.min(...x);
+        return [`surface ${key}`, strength * Math.min(1, width / 2)] as const;
+      },
+    ),
+    ...drawing.dots.map(({ key, strength }) => [`dot ${key}`, strength] as const),
+    ...labelsOf(drawing).map(({ key, strength }) => [`text ${key}`, strength ?? 1] as const),
+  ];
+  return new Map(all);
+}
+
+/**
+ * The parts of a film that come or go at once. `pictureAt` gives the picture at a place
+ * from 0 to `last`. If a part changes a lot in a small step, the function looks into the
+ * step again and again: a fast motion becomes small there, and a jump stays.
+ */
+export function jumpsOf(pictureAt: (place: number) => Drawing<string>, last: number): string[] {
+  const at = (place: number) => ({ place, strengths: strengthsOf(pictureAt(place)) });
+  type Moment = ReturnType<typeof at>;
+  const changeOf = (key: string, a: Moment, b: Moment): number =>
+    Math.abs((a.strengths.get(key) ?? 0) - (b.strengths.get(key) ?? 0));
+  const jumps: string[] = [];
+  let before = at(0);
+  for (let i = 1; i <= last * STEPS; i++) {
+    const now = at(i / STEPS);
+    for (const key of new Set([...before.strengths.keys(), ...now.strengths.keys()])) {
+      let [low, high] = [before, now];
+      for (let k = 0; k < 8 && changeOf(key, low, high) > JUMP; k++) {
+        const middle = at((low.place + high.place) / 2);
+        [low, high] =
+          changeOf(key, low, middle) > changeOf(key, middle, high) ? [low, middle] : [middle, high];
+      }
+      if (changeOf(key, low, high) > JUMP) {
+        jumps.push(`${key} at ${high.place.toFixed(3)}`);
+      }
+    }
+    before = now;
+  }
+  return jumps;
+}
+const STEPS = 40;
+const JUMP = 0.2;

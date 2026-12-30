@@ -15,6 +15,7 @@ import {
 } from "../../../math/drawing";
 import { mix, smooth, within } from "../../../math/motion";
 import { roundedBox } from "../../../math/outline";
+import { clockAt, HALF } from "../../../math/parts";
 import { afterOther } from "../../../math/shots";
 import { NOTE_IDS, NOTES, PUSHED, type Shot, TIMES } from "./film";
 import { type Form, middleAt } from "./form";
@@ -35,11 +36,7 @@ type Text = Label<Tone>;
 
 /** How much a number grows when a step pushes against it. */
 const JAMMED = 0.2;
-/** Half of the height of the letters, for the size 1: a text with this baseline is in the middle. */
-const HALF = 0.327;
 
-/** The words on the clock at a time. The first time is 1. */
-const clockAt = (time: number): string => `9:0${time}`;
 const TIMES_OF_CLOCK = Array.from({ length: TIMES }, (_, i) => i + 1);
 
 /** The possible answers to the two questions of the scene, in words. */
