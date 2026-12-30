@@ -12,7 +12,10 @@ interface State {
   readonly message: string | null;
 }
 
-/** Shows other words in place of a part of the page that throws an error. The rest of the page stays. */
+/**
+ * Shows other words in place of a part of the page that throws an error. The rest of
+ * the page stays. A new address of the page is a new start.
+ */
 export class ErrorBoundary extends Component<Props, State> {
   override state: State = { message: null };
 
@@ -23,6 +26,18 @@ export class ErrorBoundary extends Component<Props, State> {
   override componentDidCatch(): void {
     this.props.onError?.(this.state.message ?? "");
   }
+
+  override componentDidMount(): void {
+    window.addEventListener("hashchange", this.startAgain);
+  }
+
+  override componentWillUnmount(): void {
+    window.removeEventListener("hashchange", this.startAgain);
+  }
+
+  private readonly startAgain = (): void => {
+    this.setState({ message: null });
+  };
 
   override render(): ReactNode {
     const { message } = this.state;

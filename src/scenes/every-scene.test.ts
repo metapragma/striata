@@ -4,10 +4,12 @@
  */
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
+import { parseLink, sceneHref } from "../app/link";
 import { CAPTION, edgesOf, typeset } from "../math/drawing";
 import type { Overrides } from "../timeline/takeover";
 import { bookOf } from "./books";
 import { loadScene, manifest } from "./manifest";
+import { chapterNumber } from "./path";
 import { rangesOf, sourcesOf } from "./source";
 import type { Frame, Scene, SceneControl } from "./types";
 
@@ -125,10 +127,16 @@ describe.each(manifest.map((entry) => [entry.id, entry] as const))(
       );
     });
 
+    it("has an id that works in a link", () => {
+      expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      // The start page has a name in the address too.
+      expect(parseLink(sceneHref(id)).sceneId).toBe(id);
+    });
+
     it("names a chapter that the book has, so that the start page has a place for the scene", () => {
       const sources = sourcesOf(entry);
       const unknown = sources.filter(
-        ({ book, chapter }) => bookOf(book).chapters[Number.parseInt(chapter, 10)] === undefined,
+        ({ book, chapter }) => bookOf(book).chapters[chapterNumber(chapter)] === undefined,
       );
       expect(unknown).toEqual([]);
       // Only a sample for authors has no book.
