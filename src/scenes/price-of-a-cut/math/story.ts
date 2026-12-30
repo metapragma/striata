@@ -46,6 +46,8 @@ type Name = "base" | "teacher" | "trainee";
 /** What is bright. All numbers are rows of the table: also a teacher is named by a row. */
 interface Light {
   readonly teachers: readonly number[];
+  /** Only the base of the teacher, in the one table. */
+  readonly bases: readonly number[];
   readonly lessons: readonly number[];
   readonly lines: readonly number[];
   /** The one table beside the two tables. */
@@ -54,7 +56,14 @@ interface Light {
   readonly names: readonly Name[];
 }
 
-const NOTHING: Light = { teachers: [], lessons: [], lines: [], beside: false, names: [] };
+const NOTHING: Light = {
+  teachers: [],
+  bases: [],
+  lessons: [],
+  lines: [],
+  beside: false,
+  names: [],
+};
 const ROWS = [...ALL_LESSONS.keys()];
 const rowsWith = (trainee: string): readonly number[] =>
   ROWS.filter((j) => ALL_LESSONS[j]?.trainee === trainee);
@@ -70,7 +79,7 @@ export const LIGHTS = {
   finn: { ...same(old(FINN)), names: ["trainee", "base"] },
   gil: { ...same(GIL), names: ["trainee", "base"] },
   bo: { ...NOTHING, teachers: BO },
-  oneKey: { ...NOTHING, teachers: BO, names: ["trainee", "base"] },
+  oneKey: { ...NOTHING, bases: ROWS, lessons: ROWS, names: ["trainee", "base"] },
   noKey: { ...NOTHING, teachers: BO, names: ["teacher", "base"] },
   parts: same(ROWS),
   key: { ...NOTHING, teachers: ROWS, names: ["teacher"] },
@@ -100,8 +109,9 @@ export interface Design {
   readonly strength: number;
   /** The base in each row of the one table. After the cut, the first row of a teacher counts. */
   readonly bases: readonly Word[];
-  /** The light of the teacher and of the lesson in each row. */
+  /** The light of the teacher, of the base alone, and of the lesson in each row. */
   readonly teachers: readonly number[];
+  readonly baseLights: readonly number[];
   readonly lessons: readonly number[];
   /** The look-ups: how far each line has come from the lesson to the teacher, and its light. */
   readonly lines: readonly { readonly way: number; readonly light: number }[];
@@ -131,7 +141,7 @@ export function storyOf(params: PriceParams): Story {
   // After a change of the person, the lessons that break the rule are bright. If the rules hold, the teacher is bright.
   const broken = brokenIn(teachers, LESSONS).flatMap(({ rows }) => rows);
   const shown = broken.length > 0 ? broken : (ROWS_OF[picked] ?? []);
-  const lit = (kind: "teachers" | "lessons" | "lines"): readonly number[] =>
+  const lit = (kind: "teachers" | "bases" | "lessons" | "lines"): readonly number[] =>
     ROWS.map((j) =>
       isPicked ? (shown.includes(j) ? 1 : 0) : between((light) => light[kind].includes(j)),
     );
@@ -147,6 +157,7 @@ export function storyOf(params: PriceParams): Story {
     strength: 1,
     bases: basesWith(isPicked ? 0 : params.change),
     teachers: lit("teachers"),
+    baseLights: isPicked || params.split > 0 ? ROWS.map(() => 0) : lit("bases"),
     lessons: lit("lessons"),
     lines: ROWS.map((j) => ({
       way: isPicked ? 1 : smooth(FINN.includes(j) ? params.lines : params.others),
@@ -166,6 +177,7 @@ export function storyOf(params: PriceParams): Story {
       strength: smooth(within(compare, 0.6, 1)),
       bases: basesWith(1),
       teachers: ROWS.map((j) => (BO.includes(j) ? beside : 0)),
+      baseLights: ROWS.map(() => 0),
       lessons: ROWS.map(() => 0),
       lines: ROWS.map(() => ({ way: 0, light: 0 })),
       link: 1,
