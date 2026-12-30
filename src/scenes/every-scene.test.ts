@@ -1,6 +1,6 @@
 /**
  * Checks that every scene must pass, whatever it explains. They run for each
- * scene in the manifest, so a new scene gets them without a change here.
+ * scene folder, so a new scene gets them without a change here.
  */
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
@@ -87,6 +87,23 @@ function isText({ caption, formula }: Frame): boolean {
     !/undefined|NaN|null|Infinity/.test(`${caption} ${formula ?? ""}`)
   );
 }
+
+describe("the scene folders", () => {
+  it("have a listing and a scene each, so that no scene is missing in the list", () => {
+    const files = new Set(Object.keys(import.meta.glob("./*/*")));
+    const folders = new Set([...files].map((path) => path.slice(0, path.lastIndexOf("/") + 1)));
+    const missing = [...folders]
+      .flatMap((folder) => [`${folder}listing.ts`, `${folder}scene.ts`])
+      .filter((path) => !files.has(path));
+    expect(missing).toEqual([]);
+    expect(manifest).toHaveLength(folders.size);
+  });
+
+  it("have different scene ids", () => {
+    const ids = manifest.map(({ id }) => id);
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+  });
+});
 
 describe.each(scenes.map((scene) => [scene.id, scene] as const))("the scene %s", (_, scene) => {
   it("has full sentences at each moment", () => {

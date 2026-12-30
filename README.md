@@ -104,8 +104,8 @@ src/
                `math/table.ts` the parts of a table, and `math/letters.ts`
                the measures of the letters in the two fonts.
   timeline/    Pure: steps, interpolation, takeover, playback state.
-  scenes/      One folder for each scene, the scene types, and the manifest.
-               `every-scene.test.ts` runs for every scene in the manifest.
+  scenes/      One folder for each scene, the scene types, and the manifest. The manifest
+               finds the scene folders by itself. `every-scene.test.ts` runs for every scene.
   stage/       The 3D stage. The only place that uses three.js and React Three Fiber.
                Also the page elements that lie on the picture: text, lines and click areas.
   ui/          Page parts: formula (KaTeX), caption, transport, controls.
@@ -155,7 +155,13 @@ one.
    that lie on the picture are in `overlay.tsx`. A flat picture without `boxes`
    has only an `overlay.tsx`. Then the page makes no canvas and needs no WebGL.
 5. `scene.ts`: the id, the title, the source, the parameters, and the steps.
-6. Add one entry to `src/scenes/manifest.ts`.
+6. `listing.ts`: the id and the title again, and the place in the scene list. The
+   list goes from the smallest number to the largest. The numbers have gaps, so a scene
+   can go between two others. Two scenes can have the same number: then the id decides.
+
+The app finds the new folder by itself. Do not change `src/scenes/manifest.ts`. So two
+people can add scenes at the same time without a conflict. The scene list loads the
+`listing.ts` of every scene, and no other scene code. Thus this file imports only its type.
 
 For a flat picture, the model gives a `Drawing` (see `src/math/drawing.ts`). All
 of its parts use the same places: x to the right and y down, from the middle of
