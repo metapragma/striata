@@ -149,7 +149,7 @@ export function totalSteps(form: Form): NamedShot[] {
   ]);
   /** The words that a new total covers go when it is there. */
   const covered = (arrived: readonly Total[]): Record<string, Turn> =>
-    Object.fromEntries(Object.keys(rowsWith(arrived, true)).map((key) => [key, [0.8, 1] as const]));
+    Object.fromEntries(Object.keys(rowsWith(arrived, true)).map((key) => [key, [0.6, 0.9] as const]));
   const come = ofBusy.flatMap((total, i): NamedShot[] => {
     const arrived = ofBusy.slice(0, i + 1);
     const turns = { ...covered(arrived.slice(0, -1)), [ownKey(total)]: [0, 0.9] as const };

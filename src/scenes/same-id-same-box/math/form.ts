@@ -158,7 +158,7 @@ export const TALL: Form = {
     size: [22.5, 6.6],
     pitch: 7.4,
     text: 3.5,
-    count: { at: [-37, -6.6], size: 19 },
+    count: { at: [-37, -6.6], size: 17 },
     words: { at: [-25.4, -6.6], size: 4.2 },
   },
 };
