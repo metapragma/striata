@@ -13,6 +13,11 @@ const NONE: Overrides = {};
 /** The time between two moments that a test looks at. */
 const EVERY = 0.25;
 
+/** The time between two moments of the test for the time to read. */
+const READING_STEP = 0.05;
+/** A person reads the lines below a film at about this speed. */
+const LETTERS_A_SECOND = 20;
+
 const scenes: readonly Scene[] = await Promise.all(manifest.map(loadScene));
 
 function momentsOf(scene: Scene): number[] {
@@ -105,6 +110,18 @@ describe.each(scenes.map((scene) => [scene.id, scene] as const))("the scene %s",
         RIGHT,
     );
     expect([...new Set(cut.map(({ caption }) => caption))]).toEqual([]);
+  });
+
+  it("gives a person the time to read each caption", () => {
+    const seconds = new Map<string, number>();
+    for (let t = 0; t < scene.duration; t += READING_STEP) {
+      const { caption, change } = scene.frame(t, NONE);
+      if (change.comes * change.goes > 0.5) {
+        seconds.set(caption, (seconds.get(caption) ?? 0) + READING_STEP);
+      }
+    }
+    const fast = [...seconds].filter(([caption, time]) => caption.length > LETTERS_A_SECOND * time);
+    expect(fast).toEqual([]);
   });
 
   it("asks each question one time", () => {

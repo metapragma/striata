@@ -112,7 +112,7 @@ export const scene = defineScene<CutParams, CutModel>({
       title: "Join it again",
       controls: [],
       beats: [
-        rest(1.4, again),
+        rest(2.4, again),
         move(0.3, { light: lightOf("found") }, looks),
         move(3.4, { looked: LOOK_UPS }, looks),
         rest(0.4, looks),

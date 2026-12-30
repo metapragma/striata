@@ -198,10 +198,14 @@ The option `stage: { frame, camera, formula, caption, tall }` in `scene.ts`:
 - With `caption: "picture"` the caption is one large sentence at the upper left
   of the picture. Keep that place free, and write at most about 35 letters. The
   picture then has the full width of the page. On a phone, the caption is below
-  the picture. Do not use it together with `formula: "picture"`. While the scene
-  plays, a new caption comes softly in the first quarter of a second of its beat.
-  Words that were there before do not blink. A scene at rest shows all of the
-  caption. A link to a step and the buttons go to the moment after that quarter.
+  the picture. Do not use it together with `formula: "picture"`.
+- While the scene plays, each caption goes softly in its last 0.4 seconds, and the
+  next one comes softly in its first 0.6 seconds. If two captions start with the
+  same two words or more, these words stay. A scene at rest shows all of the
+  caption. Give a caption enough time: a test checks that a person can read it.
+- With `caption: "picture"`, a link to a step and the buttons go to the moment a
+  quarter of a second after the start of the step. Let the picture stand still in
+  that time, or let it do a quick change there.
 - With `tall: true` the picture has a second form for a phone: 4 wide and 5 high.
   There x goes from -40 to 40. The model gives a second `Drawing`, and
   `DrawingBoxes` and `DrawingPage` get it as `tall`. They show one of the two. If
