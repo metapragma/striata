@@ -1,76 +1,44 @@
-import type { Scene } from "./types";
+import type { Scene, SceneListing } from "./types";
 
 /**
  * The list of all scenes. The app shows this list without loading any scene
  * code, and loads the code of one scene when the person opens it.
  *
- * To add a scene: make its folder, then add one entry here.
+ * Do not add a scene here. Each folder with a `listing.ts` and a `scene.ts` is in
+ * the list by itself. A test finds a folder without one of the two files.
  */
-export interface SceneEntry {
-  /** Stable. Used in links and in saved progress. Must equal the id in the scene's definition. */
-  readonly id: string;
-  readonly title: string;
+export interface SceneEntry extends SceneListing {
   readonly load: () => Promise<Scene>;
 }
 
-export const manifest: readonly SceneEntry[] = [
-  {
-    id: "btree-split",
-    title: "B-tree: cut the full page",
-    load: () => import("./btree-split/scene").then((module) => module.scene),
-  },
-  {
-    id: "join-look-up",
-    title: "Join: look it up",
-    load: () => import("./join-look-up/scene").then((module) => module.scene),
-  },
-  {
-    id: "serializable-mix",
-    title: "Serializability: slide it apart",
-    load: () => import("./serializable-mix/scene").then((module) => module.scene),
-  },
-  {
-    id: "write-it-once",
-    title: "Normalization: write it once",
-    load: () => import("./write-it-once/scene").then((module) => module.scene),
-  },
-  {
-    id: "cut-and-join",
-    title: "Normalization: cut and join",
-    load: () => import("./cut-and-join/scene").then((module) => module.scene),
-  },
-  {
-    id: "when-to-cut",
-    title: "Normalization: when to cut",
-    load: () => import("./when-to-cut/scene").then((module) => module.scene),
-  },
-  {
-    id: "price-of-a-cut",
-    title: "Normalization: the price of a cut",
-    load: () => import("./price-of-a-cut/scene").then((module) => module.scene),
-  },
-  {
-    id: "placeholder-rotation",
-    title: "Placeholder: rotate a vector",
-    load: () => import("./placeholder-rotation/scene").then((module) => module.scene),
-  },
-  {
-    id: "placeholder-squares",
-    title: "Placeholder: odd numbers make a square",
-    load: () => import("./placeholder-squares/scene").then((module) => module.scene),
-  },
-];
+const listings = import.meta.glob<SceneListing>("./*/listing.ts", {
+  import: "listing",
+  eager: true,
+});
+const scenes = import.meta.glob<Scene>("./*/scene.ts", { import: "scene" });
+
+/** From the smallest place to the largest. At the same place, the id decides. */
+export function inOrder(a: SceneListing, b: SceneListing): number {
+  return a.place - b.place || (a.id < b.id ? -1 : 1);
+}
+
+export const manifest: readonly SceneEntry[] = Object.entries(listings)
+  .flatMap(([path, listing]) => {
+    const load = scenes[path.replace("listing.ts", "scene.ts")];
+    return load === undefined ? [] : [{ ...listing, load }];
+  })
+  .sort(inOrder);
 
 export function findEntry(id: string): SceneEntry | undefined {
   return manifest.find((entry) => entry.id === id);
 }
 
-/** Loads the code of a scene and checks that it is the scene that the manifest names. */
+/** Loads the code of a scene and checks that it is the scene that its listing names. */
 export async function loadScene(entry: SceneEntry): Promise<Scene> {
   const scene = await entry.load();
   if (scene.id !== entry.id || scene.title !== entry.title) {
     throw new Error(
-      `The manifest entry "${entry.id}" ("${entry.title}") does not match its scene "${scene.id}" ("${scene.title}").`,
+      `The listing "${entry.id}" ("${entry.title}") does not match its scene "${scene.id}" ("${scene.title}").`,
     );
   }
   return scene;

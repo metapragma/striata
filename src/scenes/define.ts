@@ -13,8 +13,8 @@ import type {
   Words,
 } from "./types";
 
-/** For a scene that makes its beats with a function, and for its tests. */
-export type { Beat, Frame } from "./types";
+/** For the files of a scene: its listing, its beats if a function makes them, and its tests. */
+export type { Beat, Frame, SceneListing } from "./types";
 
 const DEFAULT_STAGE: StageOptions = { frame: "axes", camera: "free" };
 

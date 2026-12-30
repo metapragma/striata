@@ -14,6 +14,22 @@ export interface SourceRef {
   readonly pages?: readonly [first: number, last: number];
 }
 
+/**
+ * What the scene list shows. Lives in `listing.ts` of the scene folder. The list
+ * loads this file of every scene, so the file imports nothing but this type.
+ */
+export interface SceneListing {
+  /** Stable. Used in links and in saved progress. Must equal the id in the scene's definition. */
+  readonly id: string;
+  /** Must equal the title in the scene's definition. */
+  readonly title: string;
+  /**
+   * The list goes from the smallest number to the largest. Two scenes can have
+   * the same number: then the id decides. So two new scenes never block each other.
+   */
+  readonly place: number;
+}
+
 /** A slider for a number in a range. */
 export interface SliderControl {
   readonly kind: "slider";
