@@ -50,7 +50,7 @@ const first = ({ good }: FirstModel): string => `${good.order?.[0]} goes first. 
 const next = ({ good }: FirstModel): string =>
   `${good.order?.[1]} is next, and ${good.order?.[2]} is last.`;
 const row = "Now each arrow goes forward.";
-const pass = "Steps in different rows can pass.";
+const pass = "Two people in two rows can pass.";
 const stays = "In one row, the order stays.";
 const good = "It is as good as taking turns.";
 
@@ -66,7 +66,7 @@ const along =
   ({ around }: FirstModel): string =>
     `${i === AROUND.length - 1 ? "And " : ""}${around[i]?.from} comes before ${around[i]?.to}.`;
 const ring = "The arrows make a ring.";
-const pairs = "Any two arrows fit. Three do not.";
+const pairs = "Any two fit. These three do not.";
 const none = "No order keeps all three arrows.";
 
 const graph = "This is the precedence graph.";
