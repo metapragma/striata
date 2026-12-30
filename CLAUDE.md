@@ -9,6 +9,9 @@ code. Follow `.claude/skills/research-pictures/SKILL.md`. It gives one file in
 `research/`, and the owner chooses the pictures from it. A scene without a
 research file fails in `pnpm test`.
 
+After the choice, follow `.claude/skills/build-scene/SKILL.md`. It has the steps from
+the storyboard to the pull request, and the six points that make a scene ready.
+
 ## Rules for a scene
 
 - `math.ts` is pure. No imports from React, three.js, or the app. All geometry
