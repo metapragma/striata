@@ -220,10 +220,11 @@ code of its own. The parts are:
 - `boxes`: many small cells.
 - `surfaces`: a row, a card, a half of a large card, or a strip that flows. The
   value `light` goes from 0 (quiet) to 1 (bright). `src/math/outline.ts` makes
-  the outlines: `roundedBox`, `strip`, and `cutOut` for a surface that grows or
-  comes out from behind an edge. If you cut a surface, give the full outline as
-  `whole`, so the light stays at its place. A surface in a color without a quiet
-  form is flat when its `light` is 0, for example an empty place.
+  the outlines: `roundedBox`, `strip`, `arrowAlong` for an arrow along a way, and
+  `cutOut` for a surface that grows or comes out from behind an edge. If you cut a
+  surface, give the full outline as `whole`, so the light stays at its place. A
+  surface in a color without a quiet form is flat when its `light` is 0, for example
+  an empty place.
 - `lines` and `dots`. A thin line in the color of the ground divides a surface.
 - `labels`: text. Each style has a font and a size, and `size` changes the size.
   `typeset` puts the baseline and the edge of the letters at a place, so texts of
@@ -240,6 +241,10 @@ The color of a line, a dot or a text can be between two tones: `{ from, to, k }`
 `rowOutline` and `cornersOf` for the form of a row, `cells` for its words, and
 `heads` for the names above the columns. `src/math/motion.ts` has the soft
 motions, and `mixAll` moves all places from one state of a picture to another.
+`src/math/film.ts` is for a scene that is a list of shots: `filmOf` gives the state
+of the picture between two shots, and the number of a shot.
+`src/math/parts.ts` has the parts of such a picture: a piece of a row, a piece of
+work with a name in it, words in a pill with a click area, and the time on a clock.
 `outsideOf` in `src/test/picture.ts` finds the parts that leave the picture. Use it
 in the test of each flat scene.
 
