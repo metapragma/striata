@@ -17,9 +17,12 @@ import {
   slotsOf,
   totalsIn,
 } from "./math/rules";
-import { lostWith, PAIRS } from "./math/stand";
+import { lostIn, PAIRS, standBy } from "./math/stand";
+import { SHARED } from "./math/steps/busy";
 import { BUSY, FLIGHTS, MEMORY, PILOTS } from "./math/tables";
 import { scene } from "./scene";
+
+const base: BoxParams = { shot: 0, guess: 0, pilotRule: 0, flightRule: 0 };
 
 /** Any table: only the ids count. Few different ids, so that many of them are equal. */
 const rows = fc.array(
@@ -118,16 +121,48 @@ describe("a rule for the boxes", () => {
   });
 });
 
+/** The rows that are read or written, if one after the other goes through the memory. */
+function rowsMoved(small: number, big: number, memory: number, boxes: boolean): number {
+  let moved = 0;
+  if (boxes) {
+    for (let row = 0; row < small + big; row += 1) {
+      moved += 2; // To its box: read and write.
+      moved += 1; // For the join: read.
+    }
+    return moved;
+  }
+  for (let load = 0; load < small; load += memory) {
+    moved += Math.min(memory, small - load) + big;
+  }
+  return moved;
+}
+
 describe("the tables of the scene", () => {
   it("have the numbers that the scene speaks about", () => {
     expect(PAIRS).toHaveLength(FLIGHTS.length);
-    expect(lostWith({ pilots: "rest", flights: "rest" })).toHaveLength(0);
-    expect(lostWith({ pilots: "rest", flights: "turn" })).toHaveLength(7);
-    expect(COST.withoutBoxes(PILOTS.length, FLIGHTS.length, MEMORY)).toBe(33);
-    expect(COST.withBoxes(PILOTS.length, FLIGHTS.length)).toBe(45);
-    const { busy, shared, loads } = model({ shot: 0, guess: 0, pilotRule: 0, flightRule: 0 });
+    const { busy, shared, loads, dealt, fair, apart, together } = model(base);
+    expect([dealt, apart, together]).toEqual([7, 6, 0]);
+    expect(fair * BOXES).toBe(FLIGHTS.length);
     expect(busy).toEqual({ name: "Ada", id: BUSY, flights: 4, box: 1, machine: 1, totals: 3 });
     expect([shared, loads]).toEqual([[10, 40], 3]);
+  });
+
+  test.prop([
+    fc.integer({ min: 1, max: 30 }),
+    fc.integer({ min: 1, max: 30 }),
+    fc.integer({ min: 1, max: 9 }),
+  ])("have the price that a count of the moved rows gives", (small, big, memory) => {
+    expect(COST.withoutBoxes(small, big, memory)).toBe(rowsMoved(small, big, memory, false));
+    expect(COST.withBoxes(small, big)).toBe(rowsMoved(small, big, memory, true));
+  });
+
+  it("give each machine the same work, if the busy pilot is there two times", () => {
+    expect(sizesOf(SHARED.flights)).toEqual([3, 3, 3]);
+    // Each flight still finds its pilot: the copy is on the machine of the second half.
+    for (const [j, { id }] of FLIGHTS.entries()) {
+      const home = SHARED.pilots[PILOTS.findIndex((pilot) => pilot.id === id)] ?? -1;
+      expect(id === BUSY ? [home, home + 1] : [home]).toContain(SHARED.flights[j]);
+    }
   });
 
   it("have no box that is full by a rule and could not be in the memory", () => {
@@ -143,7 +178,6 @@ describe("the tables of the scene", () => {
 });
 
 type Picture = Drawing<Tone>;
-const base: BoxParams = { shot: 0, guess: 0, pilotRule: 0, flightRule: 0 };
 const formsAt = (shot: number, more: Partial<BoxParams> = {}): readonly Picture[] => {
   const { drawing, tall } = model({ ...base, ...more, shot });
   return [drawing, tall];
@@ -183,6 +217,8 @@ describe("the picture", () => {
     for (const [shot, key, count] of [
       ["no line leaves", "leave number", 0],
       ["leaving", "lost number", 7],
+      ["two rules", "chosen number", 6],
+      ["one rule", "chosen number", 0],
     ] as const) {
       for (const picture of formsAt(shotOf(shot))) {
         expect(picture.lines).toHaveLength(FLIGHTS.length);
@@ -195,7 +231,7 @@ describe("the picture", () => {
   it("shows the count for each choice of the person", () => {
     for (const [i, pilots] of RULE_IDS.entries()) {
       for (const [j, flights] of RULE_IDS.entries()) {
-        const lost = lostWith({ pilots, flights }).length;
+        const lost = lostIn(standBy({ pilots, flights })).length;
         for (const picture of formsAt(shotOf("try"), { pilotRule: i + 1, flightRule: j + 1 })) {
           expect(linesThatLeave(picture), `${pilots} ${flights}`).toBe(lost);
           expect(wordsAt(picture, "chosen number")).toBe(`${lost}`);
@@ -253,7 +289,7 @@ describe("the picture", () => {
   });
 
   it("shows the right sum for each id at the end of the count", () => {
-    for (const picture of formsAt(shotOf("all sums"))) {
+    for (const picture of formsAt(shotOf("all totals"))) {
       const words = picture.labels.filter(({ key }) => /-(id|code)$/.test(key)).map(wordsOf);
       const said = words.flatMap((id, i) => (i % 2 === 0 ? [`${id}: ${words[i + 1]}`] : []));
       const right = [...new Set(FLIGHTS.map(({ id }) => id))].map((id) => {
@@ -285,9 +321,9 @@ describe("the captions", () => {
   it("name what the two rules of the person do", () => {
     const say = (pilotRule: number, flightRule: number): string =>
       scene.frame(scene.duration, { pilotRule, flightRule }).caption;
-    expect(say(1, 1)).toBe("The same function: 0 lines leave.");
-    expect(say(2, 2)).toBe("The same function: 0 lines leave.");
-    expect(say(1, 2)).toBe("Two functions: 6 lines leave.");
+    expect(say(1, 1)).toBe("The same rule: 0 lines leave.");
+    expect(say(2, 2)).toBe("The same rule: 0 lines leave.");
+    expect(say(1, 2)).toBe("Two rules: 6 lines leave.");
     expect(say(3, 3)).toBe("In turn ignores the id: 7 leave.");
   });
 });

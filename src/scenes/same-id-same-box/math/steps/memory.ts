@@ -1,22 +1,8 @@
 /** Step 1: all flights are read for each memory load of pilots. */
+import { ALL, type NamedShot, NO_SHOT, NOBODY, only, word } from "../../../../math/shots/parts";
 import type { Parts, WordPart } from "../../../../math/shots/shot";
 import type { Form } from "../form";
-import {
-  ALL,
-  linksOf,
-  memoryAt,
-  type NamedShot,
-  NO_SHOT,
-  NOBODY,
-  namesOf,
-  only,
-  PAIRS,
-  pairsWith,
-  reading,
-  rowsAt,
-  SAME,
-  word,
-} from "../stand";
+import { linksOf, memoryAt, namesOf, PAIRS, pairsWith, reading, rowsAt, SAME } from "../stand";
 import { FLIGHT_KEYS, isPilot, MEMORY, PILOT_KEYS, PILOTS } from "../tables";
 
 /** The count of the memory loads of the pilot table. */
@@ -28,9 +14,9 @@ export function memorySteps(form: Form): NamedShot[] {
     ...namesOf(form, "flights", "table"),
   };
   const rows = (lit: (key: string) => boolean) =>
-    rowsAt(form, { rules: SAME, put: NOBODY, lit, besideWord: true });
+    rowsAt(form, { stand: SAME, put: NOBODY, lit, besideWord: true });
   const reads = (count: number): Parts<WordPart> => {
-    const words = count === 1 ? "time read" : "times read";
+    const words = count === 1 ? "read" : "reads";
     return count === 0
       ? {}
       : {

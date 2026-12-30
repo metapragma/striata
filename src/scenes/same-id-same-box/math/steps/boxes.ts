@@ -1,22 +1,28 @@
 /** Step 2: the rows go to the boxes, first the pilots, one after the other, and then the flights. */
+import {
+  ALL,
+  type NamedShot,
+  NO_SHOT,
+  NOBODY,
+  only,
+  withWords,
+  word,
+} from "../../../../math/shots/parts";
 import { inTurn, type Parts, type Shot, type WordPart } from "../../../../math/shots/shot";
 import type { Form } from "../form";
 import { BOXES, RULES } from "../rules";
 import {
-  ALL,
-  boxesOf,
   boxNumbers,
   boxPlates,
-  type NamedShot,
-  NO_SHOT,
-  NOBODY,
+  inBoxes,
+  level,
   namesOf,
-  only,
+  REMAINDER,
+  readsOf,
   rowsAt,
   ruleWord,
   SAME,
   withId,
-  word,
 } from "../stand";
 import { BUSY, FLIGHT_KEYS, isPilot, keysWith, PILOT_KEYS, PILOTS } from "../tables";
 
@@ -35,14 +41,15 @@ const division = (form: Form, id: number): Parts<WordPart> => ({
 
 export function boxSteps(form: Form): NamedShot[] {
   const inTables = { ...namesOf(form, "pilots", "table"), ...namesOf(form, "flights", "table") };
-  const boxOf = boxesOf(SAME).pilots;
+  /** Until the answer, all boxes have the same height. */
+  const stand = level(SAME);
   const shot = (more: Partial<Shot>): Shot => ({
     ...NO_SHOT,
-    plates: boxPlates(form, SAME),
+    plates: boxPlates(form, stand),
     ...more,
   });
   const rows = (put: (key: string) => boolean, lit: (key: string) => boolean) =>
-    rowsAt(form, { rules: SAME, put, lit });
+    rowsAt(form, { stand, put, lit });
 
   const pilots = PILOTS.flatMap(({ id }, i): NamedShot[] => {
     const key = PILOT_KEYS[i] ?? "";
@@ -50,7 +57,7 @@ export function boxSteps(form: Form): NamedShot[] {
     const words = {
       ...inTables,
       ...division(form, id),
-      ...boxNumbers(form, SAME, { bright: boxOf[i] ?? 0 }),
+      ...boxNumbers(form, stand, { bright: stand.pilots[i] ?? 0 }),
     };
     return [
       [`divide ${i + 1}`, shot({ rows: rows(only(...before), only(key)), words })],
@@ -64,28 +71,46 @@ export function boxSteps(form: Form): NamedShot[] {
   const names = {
     ...namesOf(form, "pilots", "boxes"),
     ...namesOf(form, "flights", "table"),
-    ...ruleWord(form, `id mod ${BOXES}`),
+    ...ruleWord(form, REMAINDER),
   };
-  const withFlights =
-    (flights: readonly string[]) =>
-    (key: string): boolean =>
-      isPilot(key) || flights.includes(key);
   const busy = keysWith(FLIGHT_KEYS, BUSY);
   const others = FLIGHT_KEYS.filter((key) => !busy.includes(key));
+  const bright = { bright: RULES.rest(BUSY) };
   const asked = shot({
-    rows: rows(withFlights([]), withId(BUSY)),
-    words: { ...names, ...boxNumbers(form, SAME) },
+    rows: rows(isPilot, withId(BUSY)),
+    words: { ...names, ...boxNumbers(form, stand) },
   });
-  const answer = {
-    ...asked,
-    words: { ...names, ...boxNumbers(form, SAME, { bright: RULES.rest(BUSY) }) },
-  };
+  /** Now each box gets as high as its rows need. */
+  const full = inBoxes(form, SAME);
   return [
-    ["boxes", shot({ rows: rows(NOBODY, ALL), words: { ...inTables, ...boxNumbers(form, SAME) } })],
+    [
+      "boxes",
+      shot({ rows: rows(NOBODY, ALL), words: { ...inTables, ...boxNumbers(form, stand) } }),
+    ],
     ...pilots,
     ["ask", asked],
-    ["answer", answer],
-    ["put busy", { ...answer, rows: rows(withFlights(busy), withId(BUSY)), turns: inTurn(busy) }],
-    ["put flights", { ...asked, rows: rows(ALL, ALL), turns: inTurn(others, [0, 1], 1.4) }],
+    ["answer", { ...asked, words: { ...names, ...boxNumbers(form, stand, bright) } }],
+    [
+      "put busy",
+      {
+        ...full,
+        rows: rowsAt(form, {
+          stand: SAME,
+          put: (key) => isPilot(key) || busy.includes(key),
+          lit: withId(BUSY),
+        }),
+        words: { ...names, ...boxNumbers(form, SAME, bright) },
+        turns: inTurn(busy),
+      },
+    ],
+    [
+      "put flights",
+      {
+        ...full,
+        words: { ...names, ...boxNumbers(form, SAME) },
+        turns: inTurn(others, [0, 1], 1.4),
+      },
+    ],
+    ["read once", withWords(full, readsOf(form, 1))],
   ];
 }

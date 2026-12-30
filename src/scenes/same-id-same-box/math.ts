@@ -13,11 +13,11 @@ import type { Tone } from "../../math/shots/shot";
 import { FILMS, SHOT_NAMES } from "./math/film";
 import { type Form, TALL, WIDE } from "./math/form";
 import { BOXES, EVERY_BOX, RULE_IDS, RULES, type RuleId } from "./math/rules";
-import { lostWith, type Rules } from "./math/stand";
-import { busyMachine } from "./math/steps/busy";
+import { DEALT, lostIn, type Rules, SAME, standBy } from "./math/stand";
+import { busyMachine, COPY_ROW } from "./math/steps/busy";
 import { LOADS } from "./math/steps/memory";
 import { TOTAL_ROWS, TOTALS_OF_BUSY } from "./math/steps/totals";
-import { choicesOf } from "./math/steps/try";
+import { choicesOf, END_RULES, SIDES, TWO_RULES } from "./math/steps/try";
 import { BUSY, FLIGHT_KEYS, FLIGHTS, keysWith, MEMORY, PILOT_KEYS, PILOTS } from "./math/tables";
 
 export type { Tone } from "../../math/shots/shot";
@@ -56,8 +56,12 @@ export interface BoxModel {
   readonly shared: readonly number[];
   /** What the person answered. */
   readonly guess: "none" | "right" | "wrong";
-  /** How many lines leave their box if the flights are dealt out in turn. */
+  /** How many flights each box gets if the flights are dealt out in turn, and how many lines leave then. */
+  readonly fair: number;
   readonly dealt: number;
+  /** How many lines leave their box at the end: with two different rules, and with one rule for both tables. */
+  readonly apart: number;
+  readonly together: number;
   /** The rules of the last step, and how many lines leave their box. */
   readonly rules: {
     readonly chosen: boolean;
@@ -68,6 +72,7 @@ export interface BoxModel {
 
 const ROWS: ReadonlyMap<string, RowOf> = new Map([
   ...TOTAL_ROWS,
+  COPY_ROW,
   ...PILOTS.map((pilot, i): [string, RowOf] => [
     PILOT_KEYS[i] ?? "",
     { side: "left", words: { ...pilot } },
@@ -98,13 +103,16 @@ const FACTS = {
     id: BUSY,
     flights: keysWith(FLIGHT_KEYS, BUSY).length,
     box: BUSY_BOX,
-    machine: busyMachine({ pilots: "rest", flights: "rest" }).machine,
+    machine: busyMachine(SAME).machine,
     totals: TOTALS_OF_BUSY,
   },
   shared: PILOTS.map(({ id }) => id)
     .filter((id) => RULES.rest(id) === BUSY_BOX)
     .toSorted((a, b) => a - b),
-  dealt: lostWith({ pilots: "rest", flights: "turn" }).length,
+  fair: FLIGHTS.length / BOXES,
+  dealt: lostIn(DEALT).length,
+  apart: lostIn(standBy(TWO_RULES)).length,
+  together: lostIn(standBy(END_RULES)).length,
 };
 
 const LAST = SHOT_NAMES.length - 1;
@@ -113,29 +121,35 @@ type Chosen = Pick<BoxParams, "pilotRule" | "flightRule">;
 
 /** The areas of the rules. They are there only when the picture shows them. */
 const areasOf = (form: Form, chosen: Chosen): readonly Area[] =>
-  choicesOf(form).map(({ side, rule, words, box: [[left, top], [right, bottom]] }) => {
+  SIDES.flatMap((side) => {
     const [param, table] =
       side === "pilots" ? (["pilotRule", "Pilots"] as const) : (["flightRule", "Flights"] as const);
-    const choice = RULE_IDS.indexOf(rule) + 1;
-    return {
-      key: `${side} ${rule}`,
-      corners: [
-        [left, top],
-        [right, top],
-        [right, bottom],
-        [left, bottom],
-      ],
-      label: `${table}: ${words}`,
-      pressed: chosen[param] === choice,
-      tabStop: true,
-      set: { [param]: choice },
-    };
+    return choicesOf(form, side).map(({ id, words, box: [[left, top], [right, bottom]] }) => {
+      const choice = RULE_IDS.indexOf(id) + 1;
+      return {
+        key: `${side} ${id}`,
+        corners: [
+          [left, top],
+          [right, top],
+          [right, bottom],
+          [left, bottom],
+        ],
+        label: `${table}: ${words}`,
+        pressed: chosen[param] === choice,
+        tabStop: true,
+        set: { [param]: choice },
+      };
+    });
   });
 
-const ruleAt = (choice: number): RuleId => RULE_IDS[choice - 1] ?? "rest";
+/** Until the person chooses, the rule of the end stays. */
+const ruleAt = (choice: number, end: RuleId): RuleId => RULE_IDS[choice - 1] ?? end;
 
 export function model({ shot, guess, pilotRule, flightRule }: BoxParams): BoxModel {
-  const rules: Rules = { pilots: ruleAt(pilotRule), flights: ruleAt(flightRule) };
+  const rules: Rules = {
+    pilots: ruleAt(pilotRule, END_RULES.pilots),
+    flights: ruleAt(flightRule, END_RULES.flights),
+  };
   const draw = (name: "wide" | "tall", form: Form): Drawing<Tone> => ({
     ...drawMoment(form.look, FILMS[name](rules).at(shot), rowOf),
     areas: shot >= LAST ? areasOf(form, { pilotRule, flightRule }) : [],
@@ -153,7 +167,7 @@ export function model({ shot, guess, pilotRule, flightRule }: BoxParams): BoxMod
           : rules.pilots === rules.flights
             ? "same"
             : "different",
-      leaving: lostWith(rules).length,
+      leaving: lostIn(standBy(rules)).length,
     },
   };
 }

@@ -130,14 +130,14 @@ function mixParts<I extends Item>(
 
 /** The picture on the way from one shot to the next one. `k` goes from 0 to 1. */
 export function mixShots(before: Shot, after: Shot, k: number): Moment {
-  const { turns = {}, below = false, jumps } = after;
+  const { turns = {}, below = false, jumps = () => false } = after;
   const progress = (key: string): number => within(k, ...(turns[key] ?? [0, 1]));
   const isAway = (key: string): boolean => {
     const [a, b] = [before.rows[key]?.start, after.rows[key]?.start];
     return a !== undefined && b !== undefined && Math.hypot(a[0] - b[0], a[1] - b[1]) > 0;
   };
   return {
-    rows: mixParts(before.rows, after.rows, progress, jumps),
+    rows: mixParts(before.rows, after.rows, progress, (key) => jumps(key) && isAway(key)),
     links: mixParts(before.links, after.links, progress),
     plates: mixParts(before.plates, after.plates, progress),
     words: mixParts(before.words, after.words, progress),

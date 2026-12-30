@@ -1,5 +1,6 @@
 /** Step 6: for a count, each machine first adds up its own rows. Then only the totals travel. */
 import type { RowOf } from "../../../../math/shots/draw";
+import { countOf, type NamedShot, row, withWords } from "../../../../math/shots/parts";
 import {
   inTurn,
   type Parts,
@@ -11,16 +12,14 @@ import type { Form } from "../form";
 import { boxesBy, RULES, type Total, totalsIn } from "../rules";
 import {
   boxNumbers,
-  countOf,
   DEALT,
   flightsIn,
   inBoxes,
-  type NamedShot,
   namesOf,
   placeInBox,
-  row,
-  sumNames,
-  withWords,
+  REMAINDER,
+  ruleWord,
+  totalNames,
 } from "../stand";
 import { BUSY, FLIGHT_KEYS, FLIGHTS, isPilot } from "../tables";
 
@@ -75,7 +74,7 @@ export function totalSteps(form: Form): NamedShot[] {
   const numbers = boxNumbers(form, DEALT, { name: "machine" });
   const flies = namesOf(form, "flights", "boxes");
   const onlyIds = Object.fromEntries(
-    Object.entries(flies).filter(([key]) => ["flights", "flights id"].includes(key)),
+    Object.entries(flies).filter(([key]) => ["name right", "head right id"].includes(key)),
   );
   const spread: Shot = {
     ...dealt,
@@ -136,15 +135,18 @@ export function totalSteps(form: Form): NamedShot[] {
     rows: { ...Object.fromEntries(melted), ...rowsWith([], true) },
     words: { ...onlyIds, ...numbers },
   };
-  const names = { ...own.words, ...sumNames(form) };
-  const shot = (arrived: readonly Total[], done: boolean): Shot =>
-    withWords(
-      { ...own, rows: rowsWith(arrived, done), words: names },
-      countOf(form, "totals", Math.min(arrived.length, TOTALS_OF_BUSY), [
-        arrived.length === 1 ? "total" : "totals",
-        `for id ${BUSY}`,
-      ]),
-    );
+  /** The totals go to the machine that the id gives them. */
+  const names = { ...own.words, ...totalNames(form), ...ruleWord(form, REMAINDER) };
+  const shot = (arrived: readonly Total[], done: boolean): Shot => ({
+    ...own,
+    rows: rowsWith(arrived, done),
+    words: names,
+  });
+  /** The number comes when the totals of the busy id have met. */
+  const limit = countOf(form.count, "totals", TOTALS_OF_BUSY, [
+    `totals for id ${BUSY},`,
+    "1 per machine",
+  ]);
   /** The words that a new total covers go when it is there. */
   const covered = (arrived: readonly Total[]): Record<string, Turn> =>
     Object.fromEntries(Object.keys(rowsWith(arrived, true)).map((key) => [key, [0.8, 1] as const]));
@@ -159,23 +161,31 @@ export function totalSteps(form: Form): NamedShot[] {
   return [
     ["spread", spread],
     ["own totals", own],
-    ["own totals, alone", { ...own, rows: rowsWith([], true) }],
+    ["own totals, alone", { ...own, rows: rowsWith([], true), words: names }],
     ...come,
     [
       "first totals",
       {
-        ...shot([...ofBusy, ...firsts], true),
+        ...withWords(shot([...ofBusy, ...firsts], true), limit),
         turns: inTurn(firsts.map(ownKey)),
       },
     ],
     [
       "later totals",
       {
-        ...shot(OWN, false),
+        ...withWords(shot(OWN, false), limit),
         rows: { ...rowsWith(OWN, false), ...rowsOf(BUSY, rowsWith(OWN, true)) },
         turns: { ...covered(firsts), ...inTurn(later.map(ownKey), [0, 0.9]) },
       },
     ],
-    ["all sums", shot(OWN, true)],
+    [
+      "all totals",
+      {
+        ...shot(OWN, true),
+        words: Object.fromEntries(
+          Object.entries({ ...names, ...limit }).filter(([key]) => !(key in onlyIds)),
+        ),
+      },
+    ],
   ];
 }

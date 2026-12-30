@@ -1,23 +1,20 @@
 /** Step 3: no line leaves its box, so the join goes box by box. */
+import { ALL, countOf, type NamedShot, only, withWords } from "../../../../math/shots/parts";
 import type { Form } from "../form";
 import { COST, EVERY_BOX } from "../rules";
 import {
-  ALL,
-  countOf,
   inBoxes,
   keysIn,
   LINES_LEAVE,
   linksOf,
-  lostWith,
+  lostIn,
   memoryAt,
-  type NamedShot,
-  only,
   PAIRS,
   pairsWith,
   reading,
+  readsOf,
   rowsAt,
   SAME,
-  withWords,
 } from "../stand";
 import { FLIGHT_KEYS, FLIGHTS, MEMORY, PILOTS } from "../tables";
 
@@ -30,10 +27,14 @@ export function joinSteps(form: Form): NamedShot[] {
   const boxes = EVERY_BOX.flatMap((box): NamedShot[] => {
     const [pilots, flights] = [keysIn(SAME, "pilots", box), keysIn(SAME, "flights", box)];
     const pairs = pairsWith(pilots);
-    const { plates, words } = memoryAt(form, { box, rules: SAME });
-    const shot = withWords({ ...base, plates: { ...base.plates, ...plates } }, words);
+    const { plates, words } = memoryAt(form, { box, stand: SAME });
+    const shot = withWords(
+      { ...base, plates: { ...base.plates, ...plates } },
+      words,
+      readsOf(form, 1),
+    );
     const rows = (lit: readonly string[]) =>
-      rowsAt(form, { rules: SAME, put: ALL, lit: only(...lit) });
+      rowsAt(form, { stand: SAME, put: ALL, lit: only(...lit) });
     return [
       [`memory ${box}`, { ...shot, rows: rows(pilots), links: linksOf(pairs, { way: 0 }) }],
       [
@@ -48,6 +49,7 @@ export function joinSteps(form: Form): NamedShot[] {
     ];
   });
   const all = { ...base, links: linksOf(PAIRS) };
+  const price = [`${WITH} rows read or written,`, `without boxes only ${WITHOUT}.`];
   return [
     ["lines, ready", { ...base, links: linksOf(PAIRS, { way: 0 }) }],
     ["lines", { ...all, turns: reading(FLIGHT_KEYS, PAIRS) }],
@@ -55,22 +57,12 @@ export function joinSteps(form: Form): NamedShot[] {
       "no line leaves",
       withWords(
         all,
-        countOf(form, "leave", lostWith(SAME).length, LINES_LEAVE, { tone: "answer" }),
+        countOf(form.count, "leave", lostIn(SAME).length, LINES_LEAVE, { tone: "answer" }),
       ),
     ],
     ...boxes,
-    [
-      "two times",
-      withWords(
-        all,
-        countOf(form, "twice", 2, ["times read", "written once"], {
-          notes: [
-            "Here boxes do not pay:",
-            `${WITH} rows read or written,`,
-            `without boxes only ${WITHOUT}.`,
-          ],
-        }),
-      ),
-    ],
+    ["read twice", withWords(all, readsOf(form, 2))],
+    ["price", withWords(all, readsOf(form, 2, price))],
+    ["hash", withWords(all, readsOf(form, 2))],
   ];
 }

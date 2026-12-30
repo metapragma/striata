@@ -3,17 +3,18 @@
  * state of the picture at a moment of rest. The timeline goes from shot to shot.
  */
 import { type Film, filmWith } from "../../../math/film";
+import type { NamedShot } from "../../../math/shots/parts";
 import { type Moment, mixShots } from "../../../math/shots/shot";
 import { type Form, TALL, WIDE } from "./form";
 import { RULE_IDS } from "./rules";
-import type { NamedShot, Rules } from "./stand";
+import type { Rules } from "./stand";
 import { boxSteps } from "./steps/boxes";
 import { breakSteps } from "./steps/break";
 import { busySteps } from "./steps/busy";
 import { joinSteps } from "./steps/join";
 import { memorySteps } from "./steps/memory";
 import { totalSteps } from "./steps/totals";
-import { tryShot } from "./steps/try";
+import { END_RULES, endSteps, tryShot } from "./steps/try";
 
 const stepsOf = (form: Form): readonly NamedShot[] => [
   ...memorySteps(form),
@@ -22,6 +23,7 @@ const stepsOf = (form: Form): readonly NamedShot[] => [
   ...breakSteps(form),
   ...busySteps(form),
   ...totalSteps(form),
+  ...endSteps(form),
 ];
 
 const EVERY_RULES = RULE_IDS.flatMap((pilots) =>
@@ -50,7 +52,4 @@ function filmsOf(form: Form): (rules: Rules) => Film<Moment> {
 export const FILMS = { wide: filmsOf(WIDE), tall: filmsOf(TALL) } as const;
 
 /** The names and the numbers of the shots are the same in all films. */
-export const { names: SHOT_NAMES, numberOf: shotOf } = FILMS.wide({
-  pilots: "rest",
-  flights: "rest",
-});
+export const { names: SHOT_NAMES, numberOf: shotOf } = FILMS.wide(END_RULES);

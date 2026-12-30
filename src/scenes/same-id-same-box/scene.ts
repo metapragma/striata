@@ -20,21 +20,23 @@ const closed = (beats: readonly BoxBeat[]): BoxBeat[] =>
   beats.map((beat) => ({ ...beat, controls: [] }));
 
 const join = "Which pilot flies which flight?";
+const disk = "Both tables are on a slow disk.";
 const memory = (m: BoxModel): string => `The memory holds only ${m.memory} pilots.`;
-const readAll = "Read all flights to find theirs.";
-const next = "Next 2 pilots: read all again.";
-const hundred = "With 100 loads, it is 100 times.";
+const readAll = "No index, so read all flights.";
+const next = "Next load: read all flights again.";
+const hundred = "With 100 loads, it is 100 reads.";
 
-const boxes = "So first, put the rows in boxes.";
-const divide = (m: BoxModel): string => `Divide the id by ${m.boxes}. Take the rest.`;
-const isBox = "The rest is the number of the box.";
+const boxes = "So write the rows to boxes on disk.";
+const divide = (m: BoxModel): string => `Divide by ${m.boxes}. Take the remainder.`;
+const isBox = "The remainder is the box number.";
 const busy = (m: BoxModel): string =>
   `${m.busy.name} has ${m.busy.flights} flights with id ${m.busy.id}.`;
 const where = (m: BoxModel): string => `Which box gets these ${m.busy.flights} flights?`;
 const reply = ({ guess, busy: { flights, box } }: BoxModel): string =>
   `${guess === "right" ? "Right: all" : guess === "wrong" ? "No, all" : "All"} ${flights} go to box ${box}.`;
-const same = "The same id has the same rest.";
+const same = "Equal ids have equal remainders.";
 const others = "Do the same for all flights.";
+const once = "Now each flight was read one time.";
 
 const lines = "Join each flight to its pilot.";
 const none = "No line leaves its box.";
@@ -43,36 +45,41 @@ const shares = ({ shared, busy: { box } }: BoxModel): string =>
   `Ids ${shared.join(" and ")} share box ${box}.`;
 const compare = "So still compare the ids.";
 const lastBox = "Now each flight is read 2 times.";
-const still = "With 100 loads, it is still 2.";
-const name = "This is a hash join.";
+const still = "100 loads, 100 boxes: still 2 reads.";
+const price = (m: BoxModel): string => `But with ${m.loads} loads, boxes cost more.`;
+const hash = "The rule is a hash: a hash join.";
 
-const dealt = "Now deal the flights out in turn.";
+const dealt = (m: BoxModel): string => `What if each box gets ${m.fair} flights?`;
 const leave = (m: BoxModel): string => `${m.dealt} lines leave their box.`;
 const lost = "A join box by box loses them.";
-const larger = (m: BoxModel): string => `Or ask for ids above ${m.busy.id}, not equal.`;
-const each = "Now partners are in every box.";
+const larger = (m: BoxModel): string => `Or join ${m.busy.name} to all larger ids.`;
+const each = (m: BoxModel): string => `${m.busy.name}'s partners are in every box.`;
 const equalOnly = "Boxes work only for equal ids.";
 
-const machines = "Now each box is a machine.";
-const parallel = "They all work at the same time.";
-const waits = (m: BoxModel): string => `But all must wait for machine ${m.busy.machine}.`;
+const machines = "Or give each box its own machine.";
+const waits = (m: BoxModel): string => `The result waits for machine ${m.busy.machine}.`;
 const piece = (m: BoxModel): string => `${m.busy.name}'s flights are one piece.`;
 const another = "Another function moves the piece.";
 const never = "No function of the id can cut it.";
+const copy = (m: BoxModel): string => `Or copy ${m.busy.name}, and cut the flights.`;
 
-const count = "Now only count the flights per id.";
-const own = "First, each adds up its own rows.";
-const travel = "Then only the totals travel.";
-const million = (m: BoxModel): string => `A million flights: still ${m.busy.totals} totals.`;
+const count = "Now count the flights of each id.";
+const anywhere = "At first they lie on any machine.";
+const own = "Each machine counts its own rows.";
+const meet = "Then the totals of one id meet.";
+const most = (m: BoxModel): string => `At most ${m.busy.totals} totals for each id.`;
+const million = (m: BoxModel): string => `A million flights: still at most ${m.busy.totals}.`;
 
-const choose = "Choose a rule for each table.";
+const two = (m: BoxModel): string => `Two different rules: ${m.apart} lines leave.`;
+const one = (m: BoxModel): string => `One rule for both: ${m.together} lines leave.`;
+const choose = "Now choose a rule for each table.";
 const result = ({ rules: { chosen, kind, leaving } }: BoxModel): string =>
   !chosen
     ? choose
     : kind === "same"
-      ? `The same function: ${leaving} lines leave.`
+      ? `The same rule: ${leaving} lines leave.`
       : kind === "different"
-        ? `Two functions: ${leaving} lines leave.`
+        ? `Two rules: ${leaving} lines leave.`
         : `In turn ignores the id: ${leaving} leave.`;
 
 /**
@@ -112,18 +119,19 @@ export const scene = defineScene<BoxParams, BoxModel>({
       title: "Too big for the memory",
       controls: [],
       beats: [
-        rest(2.4, join),
+        rest(2.2, join),
+        rest(2.15, disk),
         go(0.9, "load 1", memory),
         rest(1.2, memory),
         go(2.4, "read 1", readAll),
-        rest(0.5, readAll),
+        rest(0.3, readAll),
         go(0.7, "load 2", next),
         go(1.6, "read 2", next),
         go(0.7, "load 3", next),
         go(1.4, "read 3", next),
         rest(0.3, next),
         go(0.7, "all loads", hundred),
-        rest(2.2, hundred),
+        rest(1.8, hundred),
       ],
     },
     {
@@ -133,25 +141,27 @@ export const scene = defineScene<BoxParams, BoxModel>({
       beats: [
         ...closed([
           go(1.2, "boxes", boxes),
-          rest(0.9, boxes),
+          rest(1.1, boxes),
           go(0.6, "divide 1", divide),
-          rest(1.7, divide),
-          go(1, "put 1", isBox),
-          rest(1, isBox),
+          rest(1.55, divide),
+          go(0.9, "put 1", isBox),
+          rest(0.7, isBox),
           ...[2, 3, 4, 5, 6].flatMap((i) => [
-            go(0.45, `divide ${i}`, isBox),
-            go(0.7, `put ${i}`, isBox),
+            go(0.4, `divide ${i}`, isBox),
+            go(0.6, `put ${i}`, isBox),
           ]),
-          go(1, "ask", busy),
-          rest(1.4, busy),
+          go(0.9, "ask", busy),
+          rest(1.2, busy),
         ]),
-        { ...rest(10, where), ask: "guess" as const },
+        { ...rest(7, where), ask: "guess" as const },
         go(0.4, "answer", reply),
         rest(1.2, reply),
-        go(2.2, "put busy", same),
-        rest(1, same),
-        go(2.4, "put flights", others),
-        rest(0.4, others),
+        go(2.1, "put busy", same),
+        rest(0.7, same),
+        go(2.2, "put flights", others),
+        rest(0.2, others),
+        go(0.6, "read once", once),
+        rest(1.6, once),
       ],
     },
     {
@@ -159,24 +169,26 @@ export const scene = defineScene<BoxParams, BoxModel>({
       title: "Join box by box",
       controls: [],
       beats: [
-        go(0.8, "lines, ready", lines),
-        go(1.8, "lines", lines),
-        rest(0.3, lines),
+        go(0.6, "lines, ready", lines),
+        go(1.6, "lines", lines),
+        rest(0.2, lines),
         go(0.6, "no line leaves", none),
-        rest(2.2, none),
+        rest(1.9, none),
         go(0.9, "memory 0", alone),
         go(0.7, "join 0", alone),
-        rest(0.4, alone),
-        go(0.7, "memory 1", shares),
-        rest(1.2, shares),
-        go(1.7, "join 1", compare),
-        rest(0.6, compare),
-        go(0.7, "memory 2", lastBox),
-        go(1, "join 2", lastBox),
-        go(0.7, "two times", lastBox),
-        rest(1.2, lastBox),
-        rest(2.4, still),
-        rest(2.2, name),
+        go(0.7, "memory 1", alone),
+        rest(1.85, shares),
+        go(1.6, "join 1", compare),
+        rest(0.3, compare),
+        go(0.6, "memory 2", lastBox),
+        go(0.9, "join 2", lastBox),
+        go(0.6, "read twice", lastBox),
+        rest(0.9, lastBox),
+        rest(2.35, still),
+        go(0.6, "price", price),
+        rest(2.2, price),
+        go(0.5, "hash", hash),
+        rest(1.8, hash),
       ],
     },
     {
@@ -184,16 +196,16 @@ export const scene = defineScene<BoxParams, BoxModel>({
       title: "When it breaks",
       controls: [],
       beats: [
-        go(1, "back", dealt),
-        go(2.1, "dealt", dealt),
-        go(0.7, "leaving", leave),
-        rest(1.7, leave),
-        rest(2.1, lost),
-        go(1.4, "not equal", larger),
-        rest(1, larger),
-        go(1.2, "larger", each),
-        rest(1.6, each),
-        rest(2.2, equalOnly),
+        go(0.9, "back", dealt),
+        go(2, "dealt", dealt),
+        go(0.6, "leaving", leave),
+        rest(1.4, leave),
+        rest(2, lost),
+        go(1.2, "not equal", larger),
+        rest(0.85, larger),
+        go(1.1, "larger", each),
+        rest(1, each),
+        rest(2, equalOnly),
       ],
     },
     {
@@ -201,18 +213,18 @@ export const scene = defineScene<BoxParams, BoxModel>({
       title: "One busy id",
       controls: [],
       beats: [
-        go(1.1, "machines", machines),
-        rest(1, machines),
-        rest(2.1, parallel),
+        go(1, "machines", machines),
+        rest(1.2, machines),
         go(0.6, "busy", waits),
-        rest(1.6, waits),
-        go(0.9, "piece", piece),
-        rest(1.2, piece),
-        go(2, "other rule", another),
-        rest(1, another),
-        rest(1.4, never),
-        go(0.5, "copies", never),
-        rest(3, never),
+        rest(1.5, waits),
+        go(0.8, "piece", piece),
+        rest(1.15, piece),
+        go(1.9, "other rule", another),
+        rest(0.5, another),
+        go(0.5, "never", never),
+        rest(2.2, never),
+        go(1.7, "copies", copy),
+        rest(1.8, copy),
       ],
     },
     {
@@ -220,28 +232,38 @@ export const scene = defineScene<BoxParams, BoxModel>({
       title: "Add up first",
       controls: [],
       beats: [
-        go(1.6, "spread", count),
-        rest(1.1, count),
-        go(1.1, "own totals", own),
-        rest(1.1, own),
-        go(0.05, "own totals, alone", travel),
-        go(1.2, "total 1", travel),
-        go(0.05, "sum 1", travel),
-        go(1.1, "total 2", travel),
-        go(0.5, "sum 2", travel),
-        go(1.1, "total 3", travel),
-        go(0.5, "sum 3", travel),
-        go(2.1, "first totals", million),
-        go(0.9, "later totals", million),
-        go(0.5, "all sums", million),
-        rest(2, million),
+        go(1.4, "spread", count),
+        rest(0.8, count),
+        rest(2.15, anywhere),
+        go(1, "own totals", own),
+        rest(1.2, own),
+        go(0.05, "own totals, alone", meet),
+        go(1, "total 1", meet),
+        go(0.05, "sum 1", meet),
+        go(0.9, "total 2", meet),
+        go(0.45, "sum 2", meet),
+        go(0.9, "total 3", meet),
+        go(0.45, "sum 3", meet),
+        go(1.8, "first totals", most),
+        go(0.8, "later totals", most),
+        go(0.5, "all totals", most),
+        rest(2.3, million),
       ],
     },
     {
       id: "try",
       title: "Choose the rules",
       controls: ["pilotRule", "flightRule"],
-      beats: [...closed([go(1.2, "try", choose)]), rest(5, result)],
+      beats: [
+        ...closed([
+          go(1.3, "two rules", two),
+          rest(1.4, two),
+          go(1.3, "one rule", one),
+          rest(1.4, one),
+          go(0.05, "try", choose),
+        ]),
+        rest(3.6, result),
+      ],
     },
   ],
   model,

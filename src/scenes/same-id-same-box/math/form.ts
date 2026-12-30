@@ -3,22 +3,12 @@
  * phone. All numbers are in hundredths of the picture height. In the wide form
  * the boxes are between the two tables. In the tall form they are below them.
  */
-import { CAPTION, LABEL_STYLES, type LabelStyle, type Place } from "../../../math/drawing";
-import type { Look } from "../../../math/shots/draw";
-import type { PlatePart, Tone } from "../../../math/shots/shot";
-import type { Column } from "../../../math/table";
-import { BOXES } from "./rules";
-
-/** The place and the size of a text that stands alone. */
-export interface Spot {
-  readonly at: Place;
-  readonly size: number;
-}
+import { CAPTION, LABEL_STYLES, type Place } from "../../../math/drawing";
+import { type TablesLook, tallLook, wideLook } from "../../../math/shots/looks";
+import type { ChoicesForm, CountForm, Spot } from "../../../math/shots/parts";
 
 export interface Form {
-  readonly look: Look;
-  /** From the upper edge of a row to the upper edge of the next one. */
-  readonly pitch: number;
+  readonly look: TablesLook;
   /** The two tables before their rows go to the boxes. The pilots first leave room for the word "memory". */
   readonly table: {
     readonly pilots: number;
@@ -58,72 +48,21 @@ export interface Form {
     readonly besideBox: boolean;
   };
   /** The number of the step, and the words below it. */
-  readonly count: {
-    readonly at: Place;
-    readonly size: number;
-    readonly words: Spot;
-    readonly line: number;
-    readonly notes: Spot;
-    readonly noteLine: number;
-  };
+  readonly count: CountForm;
   /** The count of the readings in the first step, and the words next to it. */
   readonly reads: { readonly number: Spot; readonly words: Spot };
   /** The rules that the person can choose. */
-  readonly chips: {
+  readonly chips: Omit<ChoicesForm, "at"> & {
     readonly pilots: Place;
     readonly flights: Place;
-    readonly size: readonly [width: number, height: number];
-    readonly pitch: number;
-    readonly text: number;
     /** The number of the lines that leave is lower here, so that the rules have room. */
     readonly count: Spot;
     readonly words: Spot;
   };
 }
 
-type Own = Pick<Column<string>, "style" | "size" | "down">;
-const own = (style: LabelStyle, size: number, down: number): Own => ({ style, size, down });
-const from = (x: number, name: string, look: Own): Column<string> => ({
-  name,
-  x,
-  anchor: "start",
-  headUp: 0,
-  ...look,
-});
-const upTo = (x: number, name: string, look: Own): Column<string> => ({
-  ...from(x, name, look),
-  anchor: "end",
-});
-
-const WIDE_ROW = {
-  word: own("value", 4.1, 1.45),
-  data: own("data", 2.7, 1.45),
-  id: own("count", 5.2, 1.7),
-};
-
 export const WIDE: Form = {
-  look: {
-    left: {
-      width: 24,
-      height: 5.45,
-      radius: 2.72,
-      columns: [from(2.6, "name", WIDE_ROW.word), upTo(22.6, "id", WIDE_ROW.id)],
-    },
-    right: {
-      width: 34,
-      height: 5.45,
-      radius: 2.72,
-      columns: [
-        from(1.8, "id", WIDE_ROW.id),
-        from(11.6, "code", WIDE_ROW.word),
-        from(23.6, "day", WIDE_ROW.data),
-      ],
-    },
-    slit: 0.4,
-    line: [0.4, 0.26],
-    dot: [0.7, 0.5],
-  },
-  pitch: 5.85,
+  look: wideLook("name"),
   table: {
     pilots: CAPTION[0],
     pilotsBesideWord: -65,
@@ -168,40 +107,13 @@ export const WIDE: Form = {
     size: [23.5, 7],
     pitch: 8,
     text: 4.1,
-    count: { at: [48.4, 35], size: 36 },
+    count: { at: [48.4, 34.6], size: 32 },
     words: { at: [49, 42], size: 4.9 },
   },
 };
 
-const TALL_ROW = {
-  word: own("value", 3.3, 1.15),
-  data: own("data", 2.5, 1.15),
-  id: own("count", 4, 1.3),
-};
-
 export const TALL: Form = {
-  look: {
-    left: {
-      width: 19.5,
-      height: 3.75,
-      radius: 1.87,
-      columns: [from(1.8, "name", TALL_ROW.word), upTo(18.4, "id", TALL_ROW.id)],
-    },
-    right: {
-      width: 27.5,
-      height: 3.75,
-      radius: 1.87,
-      columns: [
-        from(1.4, "id", TALL_ROW.id),
-        from(9.4, "code", TALL_ROW.word),
-        from(19.4, "day", TALL_ROW.data),
-      ],
-    },
-    slit: 0.3,
-    line: [0.34, 0.24],
-    dot: [0.6, 0.42],
-  },
-  pitch: 4.05,
+  look: tallLook("name"),
   table: {
     pilots: -38,
     pilotsBesideWord: -24.5,
@@ -251,30 +163,20 @@ export const TALL: Form = {
   },
 };
 
-/** The upper and the lower edge of each box, if it has this count of rows. */
+/** The upper and the lower edge of each box, if it has room for this count of rows. */
 export function edgesOfBoxes(
-  { boxes, pitch, look }: Form,
+  { boxes, look }: Form,
   rows: readonly number[],
 ): readonly (readonly [top: number, bottom: number])[] {
   let top = boxes.top;
-  return Array.from({ length: BOXES }, (_, box) => {
+  return rows.map((count) => {
     const start = top;
-    const bottom = start + 2 * boxes.pad + (rows[box] ?? 0) * pitch - look.slit;
+    const bottom = start + 2 * boxes.pad + count * look.pitch - look.slit;
     top = bottom + boxes.gap;
     return [start, bottom] as const;
   });
 }
 
 /** The middle of the height of a row at a place in a list that starts at `top`. */
-export const rowAt = ({ pitch, look }: Form, top: number, slot: number): number =>
-  top + look.left.height / 2 + slot * pitch;
-
-export function plateOf(
-  from: Place,
-  to: Place,
-  radius: number,
-  tone: Tone,
-  strength = 1,
-): PlatePart {
-  return { from, to, radius, tone, light: tone === "empty" ? 0 : 1, strength };
-}
+export const rowAt = ({ look }: Form, top: number, slot: number): number =>
+  top + look.left.height / 2 + slot * look.pitch;
