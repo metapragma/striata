@@ -2,8 +2,8 @@ import type { SceneListing } from "../define";
 
 export const listing: SceneListing = {
   id: "log-first",
-  title: "Recovery: the note goes first",
-  question: "Why must the log reach the disk before the data?",
+  title: "Recovery: which goes first?",
+  question: "The log or the data: which must reach the disk first, and why?",
   source: {
     book: "database-system-concepts",
     chapter: "19, sections 19.3.1, 19.5.1 and 19.5.2",

@@ -44,7 +44,7 @@ const reply = ({ first }: LogFirstModel): string => {
 const covers = ({ old, now }: LogFirstModel): string => `On the disk, ${now} replaces ${old}.`;
 const fails = "Then the power fails.";
 const gone = "All that was in memory is gone.";
-const sees = "The repair sees only this disk.";
+const sees = "A program must repair this disk.";
 const before = ({ now }: LogFirstModel): string => `Is this ${now} old, or is it Ada's?`;
 const maybeOld = ({ old }: LogFirstModel): string => `Perhaps Ada wrote it over a ${old}.`;
 const maybeNew = ({ now }: LogFirstModel): string => `Perhaps it was ${now} all the time.`;
@@ -53,7 +53,7 @@ const nobody = "So no program can repair it.";
 
 const again = "Once more, but the note goes first.";
 const between = "Again, the power fails in between.";
-const still = ({ old }: LogFirstModel): string => `The note says ${old}. The page, too.`;
+const still = ({ old }: LogFirstModel): string => `The note says: was ${old}. It still is.`;
 const too = "This time, both of them go down.";
 const failsLater = "The power fails after both.";
 const says = ({ now, old }: LogFirstModel): string => `${now} must go. The note says: was ${old}.`;
@@ -89,7 +89,9 @@ const explore = ({ pressed: { note, page, cut }, old, now }: LogFirstModel): str
   if (page) {
     return note ? `The note brings the ${old} back.` : `${old} or ${now}? Nobody can know it.`;
   }
-  return note ? `The note says ${old}. The page, too.` : `The page still says ${old}. All is good.`;
+  return note
+    ? `The note says: was ${old}. It still is.`
+    : `The page still says ${old}. All is good.`;
 };
 
 const PRESS = { initial: 0, snap: true, control: { kind: "direct", min: 0, max: 1 } } as const;
@@ -215,10 +217,9 @@ export const scene = defineScene<LogFirstParams, LogFirstModel>({
         ...quiet([
           go(0.8, "first disk", start),
           rest(1.7, start),
-          go(0.6, "last disk", end),
+          go(0.6, "two ways", end),
           rest(1.6, end),
-          go(0.5, "two ways", harmless),
-          rest(1.7, harmless),
+          rest(2.2, harmless),
           go(0.5, "bad way", through),
           rest(2.1, through),
           go(0.7, "good way", rule),

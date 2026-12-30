@@ -16,7 +16,9 @@ import {
 
 export const NOTES = {
   rule: `If Ada does not finish, the ${OLD} must come back.`,
-  early: "Memory is small. The page cannot wait for Ada.",
+  early: "Memory is small. A page can go before Ada ends.",
+  /** In the third step, too, Ada stops before the end. */
+  still: `Ada did not finish. So the ${OLD} must come back.`,
   lost: `If Ada wrote the ${NEW}, it must go.`,
   log: "All notes together are the log.",
 } as const;
@@ -149,15 +151,14 @@ const FILM: readonly (readonly [string, Shot])[] = [
   ["note repair", { ...NOTE_CRASH, repair: 1 }],
   ["power again", NOTE_DOWN],
   ["both down", BOTH_DOWN],
-  ["both crash", BOTH_CRASH],
-  ["both repair", REPAIRED],
+  ["both crash", { ...BOTH_CRASH, notes: note("still") }],
+  ["both repair", { ...REPAIRED, notes: note("still") }],
 
   ["square", SQUARE],
   ["which disk", { ...SQUARE, asksDisk: 1 }],
   ["your disk", { ...SQUARE, disks: disks(BAD_DISK), chosen: 1 }],
   ["this disk", { ...SQUARE, disks: disks(BAD_DISK) }],
   ["first disk", { ...SQUARE, disks: disks(START_DISK), ways: { page: 1, note: 1 } }],
-  ["last disk", { ...SQUARE, disks: disks(END_DISK), ways: { page: 1, note: 1 } }],
   ["two ways", { ...SQUARE, disks: disks(START_DISK, END_DISK), ways: { page: 1, note: 1 } }],
   [
     "bad way",
