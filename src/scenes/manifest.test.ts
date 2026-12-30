@@ -1,6 +1,6 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect } from "vitest";
-import { inOrder } from "./manifest";
+import { inOrder } from "./path";
 import type { SceneListing } from "./types";
 
 /** Few places, so that many scenes have the same one. */

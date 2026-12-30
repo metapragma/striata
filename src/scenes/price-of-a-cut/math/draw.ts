@@ -1,11 +1,12 @@
 /** The picture: a story with the places of one form. */
 import { drawArc } from "../../../math/cut/arc";
-import { middleOf, mixSpans, type Span } from "../../../math/cut/form";
+import { cellOf, middleOf, mixSpans, type Span } from "../../../math/cut/form";
 import { drawLookUp } from "../../../math/cut/look-up";
 import { columnNames, partName } from "../../../math/cut/names";
 import { drawBlock, keysOnWay, oneRow, type Tone, text } from "../../../math/cut/rows";
-import { type Area, type Drawing, visible } from "../../../math/drawing";
+import { type Area, type Drawing, inkOn, type Surface, visible } from "../../../math/drawing";
 import { mix, mixAll } from "../../../math/motion";
+import { cutOut } from "../../../math/outline";
 import { columnOf, rowOutline } from "../../../math/table";
 import {
   type Layout,
@@ -116,7 +117,33 @@ function drawDesign(start: string, layout: Layout, way: number, design: Design) 
       "pilot",
       (index, column) => (column === "base" ? (design.bases[own[index] ?? -1]?.strength ?? 1) : 1),
     );
-    return { ...block, span };
+    const labels = block.labels.map((word) => {
+      const j = own.findIndex((_, index) => word.key === `${start}teacher-${i}-${index}-base`);
+      const light = design.baseLights[own[j] ?? -1] ?? 0;
+      return light > (design.teachers[own[j] ?? -1] ?? 0)
+        ? { ...word, parts: word.parts.map((part) => ({ ...part, tone: inkOn(light) })) }
+        : word;
+    });
+    return { ...block, labels, span };
+  });
+
+  // In a row of the one table, the base can be bright alone.
+  const [, afterBase] = cellOf(teacher, "base", left);
+  const bases = LESSONS.flatMap((_, j): Surface<Tone>[] => {
+    const light = design.baseLights[j] ?? 0;
+    const whole = rowOutline([left, middleOf(lessonSpan(j))], teacher, "right");
+    return light > (design.teachers[j] ?? 0)
+      ? [
+          {
+            key: `${start}base-${j}`,
+            outline: cutOut(whole, Number.NEGATIVE_INFINITY, afterBase),
+            whole,
+            tone: "pilot",
+            light,
+            strength: 1,
+          },
+        ]
+      : [];
   });
 
   // The lessons. The new one comes from the right.
@@ -204,7 +231,11 @@ function drawDesign(start: string, layout: Layout, way: number, design: Design) 
   ];
 
   return {
-    surfaces: faded([...blocks, ...lessons].flatMap(({ surfaces }) => surfaces)),
+    surfaces: faded([
+      ...blocks.flatMap(({ surfaces }) => surfaces),
+      ...bases,
+      ...lessons.flatMap(({ surfaces }) => surfaces),
+    ]),
     lines: faded([...arc.lines, ...lookUps.flatMap(({ lines }) => lines)]),
     dots: faded([...arc.dots, ...lookUps.flatMap(({ dots }) => dots)]),
     labels: faded([...names, ...[...blocks, ...lessons].flatMap(({ labels }) => labels)]),

@@ -11,17 +11,22 @@ const FIGURE_SPACE = "\u2007";
 interface TransportProps {
   readonly scene: Scene;
   readonly store: PlayerStore;
+  /** Where the person goes from the end of the scene. The title shows if there is room for it. */
+  readonly after: { readonly name: string; readonly href: string; readonly title?: string };
 }
 
-/** Play, stop, go to a step, and scrub. */
-export function Transport({ scene, store }: TransportProps) {
+/** Play, stop, go to a step, and scrub. At the end, "Next step" leads to the next scene. */
+export function Transport({ scene, store, after }: TransportProps) {
   const t = usePlayer(store, (player) => player.t);
   const overrides = usePlayer(store, (player) => player.overrides);
   const duration = usePlayer(store, (player) => player.duration);
   const playing = usePlayer(store, (player) => player.playing);
   const { toggle, seek, pause } = store.getState();
   const play = useRef<HTMLButtonElement>(null);
-  useFocusAfterRemoval(play);
+  const forward = useRef<HTMLAnchorElement>(null);
+  const atEnd = t >= duration;
+  // "Next step" goes away at the end, and the link in its place gets the focus.
+  useFocusAfterRemoval(atEnd ? forward : play);
   const { steps } = scene;
   const { stepIndex } = scene.frame(t, overrides);
   const starts = steps.map((step) => step.start);
@@ -36,9 +41,19 @@ export function Transport({ scene, store }: TransportProps) {
         <button ref={play} type="button" className="primary" onClick={toggle}>
           {playing ? "Pause" : "Play"}
         </button>
-        <button type="button" onClick={() => seek(starts[stepIndex + 1] ?? duration)}>
-          Next step
-        </button>
+        {atEnd ? (
+          <a ref={forward} className="button forward" href={after.href}>
+            {after.name}
+          </a>
+        ) : (
+          <button
+            type="button"
+            className="forward"
+            onClick={() => seek(starts[stepIndex + 1] ?? duration)}
+          >
+            Next step
+          </button>
+        )}
         <ol className="steps" aria-label="Steps">
           {steps.map((step, index) => (
             <li key={step.id}>
@@ -56,6 +71,9 @@ export function Transport({ scene, store }: TransportProps) {
             </li>
           ))}
         </ol>
+        {atEnd && after.title !== undefined && (
+          <span className="transport-after">Next: {after.title}</span>
+        )}
         <span className="transport-status" data-testid="status">
           {formatNumber(t, 1).padStart(end.length, FIGURE_SPACE)} s of {end} s
         </span>

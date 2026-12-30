@@ -1,6 +1,6 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
-import { type Drawing, inkOn, type Place, wordsOf } from "../../math/drawing";
+import { type Drawing, edgesOf, inkOn, type Place, wordsOf } from "../../math/drawing";
 import { expectCloseVector } from "../../test/approx";
 import { between } from "../../test/arbitraries";
 import { boxOf, doubleKeys, labelsOf, outsideOf, textOf } from "../../test/picture";
@@ -61,6 +61,10 @@ const formsOf = (p: PriceParams): readonly Picture[] => [model(p).drawing, model
 const has = (picture: Picture, key: string): boolean =>
   picture.surfaces.some((surface) => surface.key === key);
 const BLOCKS = [[0], [1, 2], [3]];
+/** The row of each base word in the one table. */
+const LESSON_OF: Readonly<Record<string, number>> = Object.fromEntries(
+  BLOCKS.flatMap((rows, i) => rows.map((j, k) => [`teacher-${i}-${k}-base`, j])),
+);
 /** The row of the one table with this number: its base, its teacher and its trainee. */
 function rowIn(picture: Picture, j: number, start = ""): string {
   const i = BLOCKS.findIndex((rows) => rows.includes(j));
@@ -344,10 +348,46 @@ describe("the picture", () => {
   test.prop([params])("has dark words on a bright row, and light words on a quiet row", (p) => {
     for (const picture of formsOf(p)) {
       for (const { key, light: own } of picture.surfaces) {
-        for (const { parts } of picture.labels.filter((text) => text.key.startsWith(`${key}-`))) {
-          expect(parts.map(({ tone }) => tone)).toEqual([inkOn(own)]);
+        for (const { parts, key: word } of picture.labels.filter((text) =>
+          text.key.startsWith(`${key}-`),
+        )) {
+          // The base can have a light of its own.
+          const j = LESSON_OF[word.replace("beside-", "")];
+          const cell = picture.surfaces.find((surface) => surface.key === `base-${j}`);
+          expect(parts.map(({ tone }) => tone)).toEqual([inkOn(cell?.light ?? own)]);
         }
       }
+    }
+  });
+
+  test.prop([between(0, 2)])("can have a bright base beside a quiet teacher", (way) => {
+    // The light comes to the cells of the key, and goes from them.
+    const number = lightOf("oneKey") - 1 + way;
+    for (const picture of formsOf({ ...START, light: number })) {
+      for (const j of ROWS.keys()) {
+        const cell = picture.surfaces.find(({ key }) => key === `base-${j}`);
+        const [base, teacher] = ["base", "teacher"].map((column) => {
+          const key = Object.keys(LESSON_OF).find((word) => LESSON_OF[word] === j);
+          const text = picture.labels.find((word) => word.key === key?.replace(/base$/, column));
+          return text === undefined ? null : { tone: text.parts[0]?.tone, edges: edgesOf(text) };
+        });
+        if (cell === undefined) {
+          // Without a cell of its own, the base has the light of its row.
+          expect(base?.tone).toBe(teacher?.tone);
+        } else {
+          expect(base?.tone).toBe(inkOn(cell.light));
+          const across = cell.outline.map(([x]) => x);
+          const [left, right] = [Math.min(...across), Math.max(...across)];
+          expect(base?.edges[0]).toBeGreaterThan(left);
+          expect(base?.edges[1]).toBeLessThan(right);
+          expect(teacher?.edges[0]).toBeGreaterThan(right);
+        }
+      }
+    }
+    if (Math.abs(way - 1) < 0.2) {
+      expect(
+        formsOf({ ...START, light: number }).map((all) => brightIn(all, "base-").length),
+      ).toEqual([4, 4]);
     }
   });
 
@@ -421,11 +461,18 @@ describe("the steps", () => {
         )
         .map((name) => `${name.key.split("-")[1]} ${wordsOf(name)}`);
     expect(headsAt("a teacher has one base")).toEqual(["teacher base", "teacher teacher"]);
-    expect(headsAt("The key here is trainee and base")).toEqual(["teacher base", "lesson trainee"]);
+    expect(headsAt("Trainee and base are a key")).toEqual(["teacher base", "lesson trainee"]);
     expect(headsAt("no key checks rule one")).toEqual(["teacher base", "teacher teacher"]);
+    // The cells of a key are bright, too. No two rows are equal in them.
+    const { picture } = lastWith("Trainee and base are a key");
+    expect(brightIn(picture, "teacher-")).toEqual([]);
+    const cells = ROWS.map((_, j) => rowIn(picture, j));
+    expect(brightIn(picture, "base-")).toEqual(cells.map((_, j) => `base-${j}`));
+    expect(brightIn(picture, "lesson-")).toEqual(cells.map((_, j) => `lesson-${j}-0`));
+    expect(isUnique(cells.map((row) => `${cellsOf(row)[2]} ${cellsOf(row)[0]}`))).toBe(true);
     // The teacher is a key only in the part with the bases.
     expect(headsAt("the teacher is a key")).toEqual(["teacher teacher"]);
-    expect(headsAt("needs all three columns")).toEqual([
+    expect(headsAt("It needs all three columns")).toEqual([
       "teacher base",
       "teacher teacher",
       "lesson trainee",
