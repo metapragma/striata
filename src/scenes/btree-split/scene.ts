@@ -38,7 +38,7 @@ const middle = (m: SplitModel): string =>
       ? `Yes, ${m.middle}. The middle sign goes up.`
       : `Not ${m.guess}. The middle sign is ${m.middle}.`;
 const moved = "The sign moves. No copy stays.";
-const grows = "So a new floor comes at the top.";
+const grows = "The top page was cut: a new floor.";
 const usual = "The same pages, drawn as usual.";
 const name = "This is a B+-tree.";
 const read = (m: SplitModel): string => `Read ${m.read} pages to find any row.`;
