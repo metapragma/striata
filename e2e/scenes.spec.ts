@@ -482,6 +482,8 @@ const WINDOWS = [
   // Laptops with 768 and with 720 lines. The browser uses a part of the height.
   { width: 1366, height: 625 },
   { width: 1280, height: 577 },
+  // A small window on a computer. The row with the steps and the time has little room.
+  { width: 800, height: 600 },
   { width: 1180, height: 745 },
   { width: 1024, height: 768 },
   { width: 768, height: 1024 },

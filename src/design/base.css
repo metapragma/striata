@@ -666,6 +666,17 @@ input[type="range"]::-moz-range-thumb {
 }
 
 /*
+ * In a low window the picture is small, and the playback part has little width.
+ * The steps are circles there, so that the time stays on their line.
+ */
+@media (min-width: 40rem) and (max-height: 40rem) {
+  .transport .steps button {
+    width: 2.125rem;
+    padding-inline: 0;
+  }
+}
+
+/*
  * A low window, such as a phone on its side. The picture has the full height, and
  * all other parts are beside it. The playback part stays there when the words scroll.
  */
