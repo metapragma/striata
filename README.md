@@ -102,7 +102,9 @@ src/
                `math/drawing.ts` has the parts of a flat picture,
                `math/outline.ts` the outlines of its soft surfaces,
                `math/table.ts` the parts of a table, and `math/letters.ts`
-               the measures of the letters in the two fonts.
+               the measures of the letters in the two fonts. `math/film.ts`
+               moves a picture from shot to shot. `math/disk/` has the time
+               to read blocks, with its bar and its bill.
   timeline/    Pure: steps, interpolation, takeover, playback state.
   scenes/      One folder for each scene, the scene types, and the manifest. The manifest
                finds the scene folders by itself. `every-scene.test.ts` runs for every scene.
