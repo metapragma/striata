@@ -1,23 +1,20 @@
 /** The picture of a shot, in one of the two forms. */
 import {
   type Area,
-  type Dot,
   type Drawing,
   edgesOf,
   inkOn,
   type Label,
-  type Line,
   type Paint,
   type Part,
   type Place,
-  type Surface,
   shifted,
   typeset,
   visible,
 } from "../../../math/drawing";
 import { mix, smooth, smoother, staggered, within } from "../../../math/motion";
-import { type Radii, roundedBox } from "../../../math/outline";
-import { COUNTS, NOTE_IDS, NOTES, type Reach, type Shot } from "./film";
+import { afterOther, boxAt, cornersOf, wire } from "../../../math/parts";
+import { COUNTS, NOTE_IDS, NOTES, type Shot } from "./film";
 import { type Form, LOWER, leftOfCard, middleOfId, type Spot } from "./form";
 import { clickOnBase, clickOnId } from "./pick";
 import {
@@ -44,27 +41,8 @@ type Text = Label<Tone>;
 const DATA = 0.88;
 /** So many rows are on their way to their machines at the same time. */
 const ON_WAY = 2;
-const LINE_PARTS = 32;
 
-const round = (radius: number): Radii => [radius, radius, radius, radius];
 const paint = (k: number): Paint<Tone> => ({ from: "muted", to: "text", k });
-/** When one text goes and another one comes at the same place, the first one is away before the second one shows. */
-const after = (strength: number): number => smooth(within(strength, 0.5, 1));
-
-const box = (
-  key: string,
-  [left, top]: Place,
-  [width, height]: readonly [number, number],
-  radius: number,
-  tone: Tone,
-  { light = 1, strength = 1 }: { readonly light?: number; readonly strength?: number } = {},
-): Surface<Tone> => ({
-  key,
-  outline: roundedBox([left + width / 2, top + height / 2], [width, height], round(radius)),
-  tone,
-  light,
-  strength,
-});
 
 const at = (
   key: string,
@@ -75,33 +53,6 @@ const at = (
   strength = 1,
 ): Text =>
   typeset<Tone>(key, shifted(start, x, down), words, tone, style, { anchor, size, strength });
-
-/** The first part of a way, from 0 to 1. `dip`: how far the way goes down between its ends. */
-function way(from: Place, to: Place, part: number, dip = 0): readonly Place[] {
-  return Array.from({ length: LINE_PARTS + 1 }, (_, i): Place => {
-    const k = (i / LINE_PARTS) * part;
-    return [mix(from[0], to[0], smooth(k)), mix(from[1], to[1], k) + dip * 4 * k * (1 - k)];
-  });
-}
-
-/** A line from a question to a machine. */
-function wire(key: string, from: Place, to: Place, { part, strength }: Reach, dip = 0) {
-  const line: Line<Tone> = {
-    key,
-    points: way(from, to, part, dip),
-    width: 0.5,
-    tone: "text",
-    strength,
-  };
-  const dot = (name: string, place: Place, strength: number): Dot<Tone> => ({
-    key: `${key} ${name}`,
-    at: place,
-    radius: 0.75,
-    tone: "text",
-    strength,
-  });
-  return { line, dots: [dot("start", from, strength), dot("end", to, part >= 1 ? strength : 0)] };
-}
 
 /** The ids that no pilot has. */
 const EMPTY_IDS = IDS.filter((id) => PILOTS.every((pilot) => pilot.id !== id));
@@ -122,8 +73,8 @@ export function draw(form: Form, shot: Shot, picked: Question | null = null): Dr
     const place: Place = [leftOfCard(form, machine), card.top];
     const size = [card.width, cardEnd - card.top] as const;
     return [
-      box(`machine ${machine}`, place, size, card.radius, "machine", { light: 0 }),
-      box(`asked ${machine}`, place, size, card.radius, "question", {
+      boxAt<Tone>(`machine ${machine}`, place, size, card.radius, "machine", { light: 0 }),
+      boxAt<Tone>(`asked ${machine}`, place, size, card.radius, "question", {
         strength: smooth(shot.asked[machine]),
       }),
     ];
@@ -148,7 +99,7 @@ export function draw(form: Form, shot: Shot, picked: Question | null = null): Dr
   // An id without a pilot has a place, too, and the place stays empty.
   const emptyShown = shot.rows * smooth(within(shot.dealt, 0.9, 1));
   const holes = EMPTY_IDS.map((id) =>
-    box(`empty ${id}`, placeOf(id), [inner, row.height], row.radius, "hole", {
+    boxAt<Tone>(`empty ${id}`, placeOf(id), [inner, row.height], row.radius, "hole", {
       light: 0,
       strength: emptyShown,
     }),
@@ -179,7 +130,10 @@ export function draw(form: Form, shot: Shot, picked: Question | null = null): Dr
     return { pilot, place, strength, light: shot.rowLight[id] ?? 0, still: way === 1 };
   });
   const rowSurface = ({ pilot, place, strength, light }: (typeof rows)[number]) =>
-    box(`row ${pilot.id}`, place, [inner, row.height], row.radius, "row", { light, strength });
+    boxAt<Tone>(`row ${pilot.id}`, place, [inner, row.height], row.radius, "row", {
+      light,
+      strength,
+    });
   const rowWords = ({ pilot, place, strength, light }: (typeof rows)[number]): readonly Text[] => {
     const start = shifted(place, 0, row.height / 2);
     const tone = inkOn(light);
@@ -195,10 +149,17 @@ export function draw(form: Form, shot: Shot, picked: Question | null = null): Dr
   const listLeft = (base: Base): number => leftOfCard(form, listMachineOf(base)) + card.inset;
   const listShown = smooth(within(shot.list, 0.3, 1));
   const lists = BASES.map((base) =>
-    box(`list ${base}`, [listLeft(base), list.top], [inner, list.height], row.radius, "list", {
-      light: shot.listLight[base],
-      strength: listShown,
-    }),
+    boxAt<Tone>(
+      `list ${base}`,
+      [listLeft(base), list.top],
+      [inner, list.height],
+      row.radius,
+      "list",
+      {
+        light: shot.listLight[base],
+        strength: listShown,
+      },
+    ),
   );
   const spotInList = (base: Base, index: number): Place => {
     const lines = Math.ceil(PILOTS.filter((one) => one.base === base).length / list.inLine);
@@ -247,7 +208,7 @@ export function draw(form: Form, shot: Shot, picked: Question | null = null): Dr
   const edge = (id: number, side: number): number =>
     middleOfId(form, id) + side * form.idPitch * 0.46;
   const [start, stop] = [edge(asks.from, -1), edge(asks.to, 1)];
-  const question = box(
+  const question = boxAt<Tone>(
     "question ids",
     [start, idLine.y - idLine.height / 2],
     [stop - start, idLine.height],
@@ -257,7 +218,7 @@ export function draw(form: Form, shot: Shot, picked: Question | null = null): Dr
   );
   const baseAt = (index: number): Place => [bases.first + index * bases.pitch, bases.y];
   const askedBases = BASES.map((base, i) =>
-    box(
+    boxAt<Tone>(
       `question ${base}`,
       shifted(baseAt(i), -bases.width / 2, -bases.height / 2),
       [bases.width, bases.height],
@@ -292,23 +253,25 @@ export function draw(form: Form, shot: Shot, picked: Question | null = null): Dr
   );
   const wires = [
     ...MACHINES.map((machine) =>
-      wire(
+      wire<Tone>(
         `from ids to ${machine}`,
         [(start + stop) / 2, idLine.y + idLine.height / 2],
         [middleOf(machine), card.top],
         shot.fromIds[machine],
+        "text",
       ),
     ),
     ...MACHINES.map((machine) =>
-      wire(
+      wire<Tone>(
         `from base to ${machine}`,
         shifted(baseAt(BASES.indexOf(asked)), 0, -bases.height / 2),
         [shot.list > 0 ? listLeft(asked) + list.enter : middleOf(machine), cardEnd],
         shot.fromBase[machine],
+        "text",
       ),
     ),
     ...MACHINES.map((machine) =>
-      wire(
+      wire<Tone>(
         `from list to ${machine}`,
         [
           listLeft(asked) + list.leave[machine < listMachineOf(asked) ? 0 : 1],
@@ -316,13 +279,14 @@ export function draw(form: Form, shot: Shot, picked: Question | null = null): Dr
         ],
         [middleOf(machine) + 0.15 * card.width, cardEnd],
         shot.fromList[machine],
-        (bases.y - bases.height / 2 - cardEnd) * 0.8,
+        "text",
+        { dip: (bases.y - bases.height / 2 - cardEnd) * 0.8 },
       ),
     ),
   ];
 
   const counts = COUNTS.flatMap((number): Text[] => {
-    const strength = after(shot.count[number] ?? 0);
+    const strength = afterOther(shot.count[number] ?? 0);
     const words = number === 1 ? "machine" : "machines";
     const { at: place, number: large, word } = form.count;
     const text = typeset<Tone>(`count ${number} word`, place, words, "answer", "name", {
@@ -351,27 +315,20 @@ export function draw(form: Form, shot: Shot, picked: Question | null = null): Dr
     typeset<Tone>(`note ${id}`, form.note.at, NOTES[id], "text", "note", {
       anchor: "start",
       size: form.note.size,
-      strength: after(shot.notes[id]),
+      strength: afterOther(shot.notes[id]),
     }),
   );
 
   const [still, onWay] = [rows.filter((one) => one.still), rows.filter((one) => !one.still)];
-  const corners = ([left, top]: Place, width: number, height: number): readonly Place[] => [
-    [left, top],
-    [left + width, top],
-    [left + width, top + height],
-    [left, top + height],
-  ];
   const areas: readonly Area[] =
     shot.free === 1
       ? [
           ...IDS.map(
             (id): Area => ({
               key: `ask ${id}`,
-              corners: corners(
+              corners: cornersOf(
                 [middleOfId(form, id) - form.idPitch / 2, idLine.y - idLine.height / 2],
-                form.idPitch,
-                idLine.height,
+                [form.idPitch, idLine.height],
               ),
               ...clickOnId(id, picked),
               tabStop: true,
@@ -380,11 +337,10 @@ export function draw(form: Form, shot: Shot, picked: Question | null = null): Dr
           ...BASES.map(
             (base, i): Area => ({
               key: `ask ${base}`,
-              corners: corners(
-                shifted(baseAt(i), -bases.width / 2, -bases.height / 2),
+              corners: cornersOf(shifted(baseAt(i), -bases.width / 2, -bases.height / 2), [
                 bases.width,
                 bases.height,
-              ),
+              ]),
               ...clickOnBase(base, picked),
               tabStop: true,
             }),

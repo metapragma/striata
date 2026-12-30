@@ -2,7 +2,9 @@
  * The shots of the scene, in order. A shot is the state of the picture at a moment
  * of rest. The timeline goes from shot to shot.
  */
+import { filmOf } from "../../../math/film";
 import { mixAll } from "../../../math/motion";
+import { AWAY, type Reach, reachBetween, THERE } from "../../../math/parts";
 import {
   AFTER_MOVE,
   type Asked,
@@ -29,14 +31,6 @@ export const NOTE_IDS = Object.keys(NOTES) as readonly NoteId[];
 type OfIds = Readonly<Record<number, number>>;
 type OfBases = Readonly<Record<Base, number>>;
 type OfMachines = Readonly<Record<Machine, number>>;
-
-/** A line from a question: which part of it is there, and how well it shows. Both from 0 to 1. */
-export interface Reach {
-  readonly part: number;
-  readonly strength: number;
-}
-export const AWAY: Reach = { part: 0, strength: 0 };
-const THERE: Reach = { part: 1, strength: 1 };
 
 /** All shots have the same parts, so a picture between two shots is a mix of their numbers. */
 export interface Shot {
@@ -203,7 +197,7 @@ const asking = (name: string, on: Ground, question: Question): [string, Shot][] 
 const OLD_BASE: Base = PILOTS.find(({ id }) => id === MOVE.id)?.base ?? MOVE.to;
 const CHANGED = changedBy(LIST.rule, true);
 
-const FILM: readonly (readonly [string, Shot])[] = [
+const SHOTS: readonly (readonly [name: string, shot: Shot])[] = [
   ["start", { ...EMPTY, dealt: 0, idLight: ids(IDS) }],
   ["dealt", { ...EMPTY, rowLight: ids(IDS), idLight: ids(IDS), headLight: 1 }],
   ["ranges", { ...EMPTY, headLight: 1 }],
@@ -268,19 +262,15 @@ const FILM: readonly (readonly [string, Shot])[] = [
   ["free", { ...quiet({ ...LIST, moved: true }), free: 1 }],
 ];
 
-const names = FILM.map(([name]) => name);
-export const SHOTS: readonly Shot[] = FILM.map(([, shot]) => shot);
-
 /**
  * The picture between two shots. A line that goes does not run back: it stays where
  * it is and becomes weak. A question that comes or goes stays at its ids.
  */
-export function between(before: Shot, after: Shot, k: number): Shot {
+function between(before: Shot, after: Shot, k: number): Shot {
   const lines = (from: Readonly<Record<number, Reach>>, to: Readonly<Record<number, Reach>>) =>
-    all(Object.keys(from).map(Number), (key): Reach => {
-      const [a, b] = [from[key] ?? AWAY, to[key] ?? AWAY];
-      return { ...mixAll(a, b, k), ...(a.part > b.part ? { part: a.part } : {}) };
-    });
+    all(Object.keys(from).map(Number), (key) =>
+      reachBetween(from[key] ?? AWAY, to[key] ?? AWAY, k),
+    );
   const now = mixAll(before, after, k);
   const { window: was } = before;
   const { window: is } = after;
@@ -294,11 +284,6 @@ export function between(before: Shot, after: Shot, k: number): Shot {
   };
 }
 
+export const FILM = filmOf(SHOTS, between);
 /** The number of a shot, for the timeline. */
-export function shotOf(name: string): number {
-  const found = names.indexOf(name);
-  if (found < 0 || names.lastIndexOf(name) !== found) {
-    throw new Error(`The scene needs one shot "${name}".`);
-  }
-  return found;
-}
+export const shotOf = FILM.numberOf;

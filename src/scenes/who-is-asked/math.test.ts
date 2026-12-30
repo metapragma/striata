@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Drawing } from "../../math/drawing";
 import { boxOf, doubleKeys, outsideOf, textOf } from "../../test/picture";
 import { model, type WhoParams } from "./math";
-import { SHOTS, shotOf } from "./math/film";
+import { FILM, shotOf } from "./math/film";
 import { questionOf } from "./math/pick";
 import {
   AFTER_MOVE,
@@ -170,7 +170,7 @@ const brightRows = ({ surfaces }: Drawing<string>): readonly number[] =>
     .map(({ key }) => Number(key.slice("row ".length)));
 
 const moments: fc.Arbitrary<WhoParams> = fc
-  .integer({ min: 0, max: (SHOTS.length - 1) * 20 })
+  .integer({ min: 0, max: (FILM.names.length - 1) * 20 })
   .map((n) => ({ ...REST, shot: n / 20 }));
 /** The last step, with any question that some clicks can make. */
 const asking: fc.Arbitrary<WhoParams> = fc
@@ -276,7 +276,7 @@ describe("the picture", () => {
   );
 
   it("gives the person areas only in the last step", () => {
-    SHOTS.forEach((_, shot) => {
+    FILM.names.forEach((_, shot) => {
       const { drawing } = model({ ...REST, shot });
       expect(drawing.areas).toHaveLength(shot === FREE.shot ? IDS.length + BASES.length : 0);
     });
