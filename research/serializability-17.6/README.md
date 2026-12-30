@@ -284,6 +284,10 @@ exactly when the arrows make no ring, and then the order is the one of the arrow
 not prove a wrong result: if all three people only add, the mix with the ring gives the right
 prices.
 
+**The question of the scene.** How do you see if a mix is as good as taking turns?
+**The answer.** Each conflict puts one person before another, and an order of turns that keeps
+all of these arrows exists exactly when the arrows make no ring.
+
 **Recommendation.** From grooves to arrows, in a second scene with three people. There is no
 third partner color, so the people have names and one color, and the arrows have the other one.
 An arrow grows in its groove, from the first step to the second one. Then a copy of the two
