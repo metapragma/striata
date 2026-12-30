@@ -108,10 +108,11 @@ src/
   math/        Shared pure mathematics. No graphics, no browser.
                `math/drawing.ts` has the parts of a flat picture,
                `math/outline.ts` the outlines of its soft surfaces,
-               `math/table.ts` the parts of a table, and `math/letters.ts`
-               the measures of the letters in the two fonts. `math/film.ts`
-               moves a picture from shot to shot. `math/disk/` has the time
-               to read blocks, with its bar and its bill.
+               `math/table.ts` the parts of a table, `math/tile.ts` a box with
+               words that can go away, and `math/letters.ts` the measures of the
+               letters in the two fonts. `math/film.ts` moves a picture from
+               shot to shot. `math/disk/` has the time to read blocks, with its
+               bar and its bill.
   timeline/    Pure: steps, interpolation, takeover, playback state.
   scenes/      One folder for each scene, the scene types, and the manifest. The manifest
                finds the scene folders by itself. `every-scene.test.ts` runs for every scene.
@@ -239,7 +240,9 @@ code of its own. The parts are:
 The color of a line, a dot or a text can be between two tones: `{ from, to, k }`.
 `visible` keeps only the parts that show. `src/math/table.ts` makes a table:
 `rowOutline` and `cornersOf` for the form of a row, `cells` for its words, and
-`heads` for the names above the columns. `src/math/motion.ts` has the soft
+`heads` for the names above the columns. `src/math/tile.ts` draws one box with
+words, for example a row that a person can take away: then an empty place stays.
+`src/math/motion.ts` has the soft
 motions, and `mixAll` moves all places from one state of a picture to another.
 `src/math/film.ts` is for a scene that is a list of shots: `filmOf` gives the state
 of the picture between two shots, and the number of a shot.
