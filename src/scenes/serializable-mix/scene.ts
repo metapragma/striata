@@ -1,5 +1,6 @@
 import { linear } from "../../timeline/easing";
 import { type Beat, defineScene } from "../define";
+import { listing } from "./listing";
 import { type MixModel, type MixParams, model } from "./math";
 import { CHOICES, SWAPS } from "./math/draw";
 import { shotOf } from "./math/film";
@@ -97,13 +98,7 @@ const tries = (shot: string, caption: MixBeat["caption"]): MixBeat[] => [
  * between them is the reason.
  */
 export const scene = defineScene<MixParams, MixModel>({
-  id: "serializable-mix",
-  title: "Serializability: slide it apart",
-  source: {
-    book: "Abraham Silberschatz, Henry F Korth, S. Sudarshan, Database System Concepts (2019, 7th edition)",
-    chapter: "17, section 17.6",
-    pages: [812, 819],
-  },
+  ...listing,
   stage: { frame: "none", camera: "flat", caption: "picture", tall: true },
   params: {
     shot: { initial: 0 },

@@ -1,5 +1,6 @@
 import { linear } from "../../timeline/easing";
 import { type Beat, defineScene } from "../define";
+import { listing } from "./listing";
 import { model, PILOTS, type SplitModel, type SplitParams, shotOf } from "./math";
 import { Overlay } from "./overlay";
 
@@ -51,13 +52,7 @@ const explore = ({ picked, read: pages }: SplitModel): string =>
  * The picture has no codes. A sign is a number that stands over a cut.
  */
 export const scene = defineScene<SplitParams, SplitModel>({
-  id: "btree-split",
-  title: "B-tree: cut the full page",
-  source: {
-    book: "Abraham Silberschatz, Henry F Korth, S. Sudarshan, Database System Concepts (2019, 7th edition)",
-    chapter: "14, section 14.3.3",
-    pages: [641, 644],
-  },
+  ...listing,
   stage: { frame: "none", camera: "flat", caption: "picture", tall: true },
   params: {
     shot: { initial: 0 },

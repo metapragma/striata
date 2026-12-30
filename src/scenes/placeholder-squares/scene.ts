@@ -1,5 +1,6 @@
 import { colored } from "../../ui/tex";
 import { defineScene } from "../define";
+import { listing } from "./listing";
 import { model, ROWS, type SquaresModel, type SquaresParams } from "./math";
 import { Overlay } from "./overlay";
 import { symbols } from "./symbols";
@@ -16,9 +17,7 @@ const square = (m: SquaresModel): string =>
  * a second form of the picture for a phone. Copy this folder for a new flat scene.
  */
 export const scene = defineScene<SquaresParams, SquaresModel>({
-  id: "placeholder-squares",
-  title: "Placeholder: odd numbers make a square",
-  source: null,
+  ...listing,
   stage: { frame: "none", camera: "flat", formula: "picture", tall: true },
   params: {
     rows: {

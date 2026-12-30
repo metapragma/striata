@@ -6,8 +6,9 @@ import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
 import { CAPTION, edgesOf, typeset } from "../math/drawing";
 import type { Overrides } from "../timeline/takeover";
+import { bookOf } from "./books";
 import { loadScene, manifest } from "./manifest";
-import { rangesOf } from "./source";
+import { rangesOf, sourcesOf } from "./source";
 import type { Frame, Scene, SceneControl } from "./types";
 
 const NONE: Overrides = {};
@@ -18,6 +19,9 @@ const EVERY = 0.25;
 const READING_STEP = 0.05;
 /** A person reads the lines below a film at about this speed. */
 const LETTERS_A_SECOND = 20;
+
+/** A question of this length has one line on the start page of a computer, and two on a phone. */
+const LONGEST_QUESTION = 72;
 
 const scenes: readonly Scene[] = await Promise.all(manifest.map(loadScene));
 
@@ -105,6 +109,38 @@ describe("the scene folders", () => {
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
   });
 });
+
+describe.each(manifest.map((entry) => [entry.id, entry] as const))(
+  "the listing of %s",
+  (id, entry) => {
+    it("asks the question of the scene in one short sentence", () => {
+      expect(entry.question).toMatch(/^[A-Z][^.?!]*\?$/);
+      expect(entry.question.length, "letters").toBeLessThanOrEqual(LONGEST_QUESTION);
+    });
+
+    it("names the length of the scene", () => {
+      const seconds = Math.round(scenes.find((scene) => scene.id === id)?.duration ?? 0);
+      expect(entry.seconds, `Write "seconds: ${seconds}" in the listing.ts of ${id}.`).toBe(
+        seconds,
+      );
+    });
+
+    it("names a chapter that the book has, so that the start page has a place for the scene", () => {
+      const sources = sourcesOf(entry);
+      const unknown = sources.filter(
+        ({ book, chapter }) => bookOf(book).chapters[Number.parseInt(chapter, 10)] === undefined,
+      );
+      expect(unknown).toEqual([]);
+      // Only a sample for authors has no book.
+      expect(sources.length > 0).toBe(!id.startsWith("placeholder-"));
+    });
+
+    it("names other scenes to see first, by their ids", () => {
+      expect(entry.first).not.toContain(id);
+      expect(entry.first.filter((other) => !/^[a-z0-9-]+$/.test(other))).toEqual([]);
+    });
+  },
+);
 
 describe.each(scenes.map((scene) => [scene.id, scene] as const))("the scene %s", (_, scene) => {
   it("names the pages of each book from the first to the last", () => {

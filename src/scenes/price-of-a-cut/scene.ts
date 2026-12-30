@@ -1,5 +1,6 @@
 import { linear } from "../../timeline/easing";
 import { type Beat, defineScene } from "../define";
+import { listing } from "./listing";
 import { lightOf, model, type PriceModel, type PriceParams, TEACHER_COUNT } from "./math";
 import { Overlay } from "./overlay";
 
@@ -86,13 +87,7 @@ const explore = ({ moved }: PriceModel): string => {
  * line between two equal names.
  */
 export const scene = defineScene<PriceParams, PriceModel>({
-  id: "price-of-a-cut",
-  title: "Normalization: the price of a cut",
-  source: {
-    book: "Abraham Silberschatz, Henry F Korth, S. Sudarshan, Database System Concepts (2019, 7th edition)",
-    chapter: "7, section 7.3",
-    pages: [315, 319],
-  },
+  ...listing,
   stage: { frame: "none", camera: "flat", caption: "picture", tall: true },
   params: {
     light: { initial: lightOf("table") },

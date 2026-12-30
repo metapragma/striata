@@ -154,16 +154,43 @@ one.
 4. `view.tsx`: draw the model with the parts from `src/stage`. The page parts
    that lie on the picture are in `overlay.tsx`. A flat picture without `boxes`
    has only an `overlay.tsx`. Then the page makes no canvas and needs no WebGL.
-5. `scene.ts`: the id, the title, the source, the parameters, and the steps. The
-   source is one book, or a list of books: `source: [{ book, chapter, pages }, ...]`.
-   `pages` is one part, `[641, 644]`, or a list of parts, `[[641, 644], [650, 650]]`.
-6. `listing.ts`: the id and the title again, and the place in the scene list. The
-   list goes from the smallest number to the largest. The numbers have gaps, so a scene
-   can go between two others. Two scenes can have the same number: then the id decides.
+5. `listing.ts`: the facts that the app needs before it loads the scene. See below.
+6. `scene.ts`: the parameters and the steps. It takes the id, the title and the source
+   from the listing: `defineScene({ ...listing, params, steps, ... })`.
+
+```ts
+import type { SceneListing } from "../define";
+
+export const listing: SceneListing = {
+  id: "cut-and-join",
+  title: "Normalization: cut and join",
+  question: "Where can you cut a table and still join it back?",
+  source: {
+    book: "database-system-concepts",
+    chapter: "7, sections 7.1 and 7.2",
+    pages: [305, 313],
+  },
+  first: ["join-look-up", "write-it-once"],
+  place: 50,
+  seconds: 94,
+};
+```
+
+- `question`: the question that the scene answers, in one short sentence.
+- `source`: one book, or a list of books. `book` is a key of `src/scenes/books.ts`.
+  `chapter` starts with the number of the chapter. `pages` is one part, `[641, 644]`, or
+  a list of parts, `[[641, 644], [650, 650]]`.
+- `first`: the ids of the scenes that a person must see before this one, or `[]`. A
+  scene that is not built yet can be in it too.
+- `place`: the order in the chapter, from the smallest number to the largest. The numbers
+  have gaps, so a scene can go between two others. Two scenes can have the same number:
+  then the id decides.
+- `seconds`: the length. A test tells you the right number.
 
 The app finds the new folder by itself. Do not change `src/scenes/manifest.ts`. So two
-people can add scenes at the same time without a conflict. The scene list loads the
-`listing.ts` of every scene, and no other scene code. Thus this file imports only its type.
+people can add scenes at the same time without a conflict. The app loads the
+`listing.ts` of every scene at its start, and no other scene code. Thus this file imports
+only its type.
 
 For a flat picture, the model gives a `Drawing` (see `src/math/drawing.ts`). All
 of its parts use the same places: x to the right and y down, from the middle of
