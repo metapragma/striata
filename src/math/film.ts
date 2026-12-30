@@ -7,17 +7,29 @@
  */
 import { clamp, mixAll, smoother } from "./motion";
 
-export interface Film<Shot> {
+export interface Film<Picture> {
   /** The number of a shot, for the timeline. Throws an error if there is no such shot. */
   readonly numberOf: (name: string) => number;
   /** The picture at a number. Between two shots, it is on its way from one to the other. */
-  readonly at: (number: number) => Shot;
+  readonly at: (number: number) => Picture;
   /** The names of the shots, in order. */
   readonly names: readonly string[];
 }
 
+type Named<Shot> = readonly (readonly [name: string, shot: Shot])[];
+
 /** All shots have the same parts. Two shots cannot have the same name. */
-export function filmOf<Shot>(shots: readonly (readonly [name: string, shot: Shot])[]): Film<Shot> {
+export const filmOf = <Shot>(shots: Named<Shot>): Film<Shot> =>
+  filmWith(shots, (before, after, k) => mixAll(before, after, smoother(k)));
+
+/**
+ * The same, with an own way from one shot to the next one, for `k` from 0 to 1. At a
+ * moment of rest, both shots are the same shot, and `k` is 0.
+ */
+export function filmWith<Shot, Picture>(
+  shots: Named<Shot>,
+  mix: (before: Shot, after: Shot, k: number) => Picture,
+): Film<Picture> {
   const names = shots.map(([name]) => name);
   const double = names.find((name, i) => names.indexOf(name) !== i);
   if (double !== undefined) {
@@ -38,7 +50,7 @@ export function filmOf<Shot>(shots: readonly (readonly [name: string, shot: Shot
       if (before === undefined || after === undefined) {
         throw new Error("The film has no shots.");
       }
-      return mixAll(before[1], after[1], smoother(place - Math.floor(place)));
+      return mix(before[1], after[1], place - Math.floor(place));
     },
   };
 }

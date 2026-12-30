@@ -2,7 +2,7 @@ import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
 import { expectClose } from "../test/approx";
 import { between, real } from "../test/arbitraries";
-import { filmOf } from "./film";
+import { filmOf, filmWith } from "./film";
 
 const shot = fc.record({ size: real(50), inner: fc.record({ light: real(1) }) });
 const shots = fc.array(shot, { minLength: 2, maxLength: 6 });
@@ -30,6 +30,13 @@ describe("a film", () => {
       film.at(k).inner.light + 100,
       a.inner.light + soft * (b.inner.light - a.inner.light) + 100,
     );
+  });
+
+  test.prop([shots, between(0, 1)])("can go from shot to shot in another way", (all, k) => {
+    const film = filmWith(named(all), (before, after, way) => ({ before, after, way }));
+    expect(film.at(0)).toEqual({ before: all[0], after: all[0], way: 0 });
+    fc.pre(k > 0 && k < 1);
+    expect(film.at(k)).toEqual({ before: all[0], after: all[1], way: k });
   });
 
   test.prop([shots, between(0, 100)])("stays at its first and its last shot", (all, more) => {
