@@ -33,12 +33,12 @@ export function findEntry(id: string): SceneEntry | undefined {
   return manifest.find((entry) => entry.id === id);
 }
 
-/** Loads the code of a scene and checks that it is the scene that the manifest names. */
+/** Loads the code of a scene and checks that it is the scene that its listing names. */
 export async function loadScene(entry: SceneEntry): Promise<Scene> {
   const scene = await entry.load();
   if (scene.id !== entry.id || scene.title !== entry.title) {
     throw new Error(
-      `The manifest entry "${entry.id}" ("${entry.title}") does not match its scene "${scene.id}" ("${scene.title}").`,
+      `The listing "${entry.id}" ("${entry.title}") does not match its scene "${scene.id}" ("${scene.title}").`,
     );
   }
   return scene;
