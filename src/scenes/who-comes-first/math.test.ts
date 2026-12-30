@@ -5,7 +5,7 @@ import { real } from "../../test/arbitraries";
 import { restsOf } from "../../test/film";
 import { boxOf, doubleKeys, jumpsOf, labelsOf, outsideOf, textOf } from "../../test/picture";
 import { type FirstParams, model, type Tone } from "./math";
-import { AROUND, NOTES, shotOf, shotsAfter } from "./math/film";
+import { AROUND, filmAfter, NOTES, shotOf } from "./math/film";
 import {
   arrowsOf,
   GOOD,
@@ -183,7 +183,7 @@ const formsOf = (p: FirstParams): readonly Picture[] => [model(p).drawing, model
 /** Half of the width of each form. */
 const RIGHTS = [800 / 9, 40] as const;
 
-const LAST = shotsAfter(0, 0).length - 1;
+const LAST = filmAfter(0, 0).names.length - 1;
 const params: fc.Arbitrary<FirstParams> = fc.record({
   // Each shot, and moments between two shots.
   shot: fc.integer({ min: 0, max: LAST * 20 }).map((n) => n / 20),

@@ -8,9 +8,8 @@
  * the places of the two forms, and `draw.ts` the picture.
  */
 import type { Drawing } from "../../math/drawing";
-import { shotAt } from "../../math/shots";
 import { draw } from "./math/draw";
-import { AROUND, afterTurns, shotsAfter } from "./math/film";
+import { AROUND, afterTurns, filmAfter } from "./math/film";
 import { TALL, WIDE } from "./math/form";
 import {
   type Arrow,
@@ -95,7 +94,7 @@ function replyOf(mix: Mix, answer: number): Reply {
 export function model({ shot, one, two, shop, web, app }: FirstParams): FirstModel {
   const turns = { shop: shop === 1, web: web === 1, app: app === 1 };
   const touched = turns.shop || turns.web || turns.app;
-  const now = touched ? afterTurns(turns) : shotAt(shotsAfter(one, two), shot);
+  const now = touched ? afterTurns(turns) : filmAfter(one, two).at(shot);
   return {
     drawing: draw(WIDE, now, turns),
     tall: draw(TALL, now, turns),

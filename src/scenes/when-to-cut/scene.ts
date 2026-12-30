@@ -30,15 +30,16 @@ const twoBases = ({ first }: WhenModel): string => `Then pilot ${first.id} has t
 const never = "But a pilot has only one base.";
 const refuses = "So the table must refuse this row.";
 const decides = "The id decides the base.";
+const decidesName = "And the id decides the name, too.";
 const dependency = "This is a functional dependency.";
 const proof = "No table can prove such a rule.";
-const promise = "It is a promise about all new rows.";
+const promise = "It is a promise about every row.";
 
 const two = "Now take two rows of the table.";
 const code = "They have the same code.";
 const what = "What else must be equal, then?";
 const nothing = "The code alone decides nothing.";
-const noCopy = "So no other value is a copy.";
+const noCopy = "Equal values alone are not a copy.";
 
 const day = "Now let the day be the same, too.";
 const pilot = "A flight on one day has one pilot.";
@@ -54,6 +55,7 @@ const copy = "Some, but not all: this is a copy.";
 const cut = "Cut here. Both parts keep the id.";
 const pilotKey = "In this part, the id is a key.";
 const flightKey = "In this one, code and day are.";
+const noMore = "Here, the id decides nothing else.";
 const onlyKeys = "In each part, only a key decides.";
 const normal = "This is Boyce-Codd normal form.";
 const back = "Back to two rows of the one table.";
@@ -148,7 +150,9 @@ export const scene = defineScene<WhenParams, WhenModel>({
         move(1, { ids: 0, guest: 0 }, refuses),
         rest(1.4, refuses),
         move(0.7, { light: lightOf("rule") }, decides),
-        rest(2.3, decides),
+        rest(1.9, decides),
+        move(0.7, { light: lightOf("ruleAll") }, decidesName),
+        rest(1.7, decidesName),
         rest(2.6, dependency),
         rest(2.4, proof),
         rest(2.6, promise),
@@ -223,6 +227,7 @@ export const scene = defineScene<WhenParams, WhenModel>({
         rest(1.6, pilotKey),
         move(0.7, { light: lightOf("flightKey") }, flightKey),
         rest(1.6, flightKey),
+        rest(2.4, noMore),
         move(0.7, { light: lightOf("end") }, onlyKeys),
         rest(1.8, onlyKeys),
         rest(2.8, normal),

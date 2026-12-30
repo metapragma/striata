@@ -2,7 +2,7 @@
  * The shots of the scene, in order. A shot is the state of the picture at a
  * moment of rest. The timeline goes from shot to shot.
  */
-import { forAll, lit, numberOf } from "../../../math/shots";
+import { type Film, filmOf, forAll, lit } from "../../../math/film";
 import {
   arrowsOf,
   GOOD,
@@ -265,13 +265,11 @@ function outOf(mix: Mix): Shot {
 }
 
 const ANSWERS = [0, 1, 2, 3, 4] as const;
-const FILMS = ANSWERS.map((one) => ANSWERS.map((two) => film(one, two)));
-const names = (FILMS[0]?.[0] ?? []).map(([name]) => name);
+const PLAIN = filmOf(film(0, 0));
+const FILMS = ANSWERS.map((one) => ANSWERS.map((two) => filmOf(film(one, two))));
 
-/** The shots after these answers to the two questions. 0: no answer. */
-export function shotsAfter(one: number, two: number): readonly Shot[] {
-  return (FILMS[one]?.[two] ?? []).map(([, shot]) => shot);
-}
+/** The film after these answers to the two questions. 0: no answer. */
+export const filmAfter = (one: number, two: number): Film<Shot> => FILMS[one]?.[two] ?? PLAIN;
 
 /** The person has turned some arrows. */
 export function afterTurns(turns: Turns): Shot {
@@ -279,4 +277,4 @@ export function afterTurns(turns: Turns): Shot {
 }
 
 /** The number of a shot, for the timeline. */
-export const shotOf = (name: string): number => numberOf(names, name);
+export const shotOf = PLAIN.numberOf;

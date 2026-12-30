@@ -2,7 +2,7 @@
  * The shots of the scene, in order. A shot is the state of the picture at a
  * moment of rest. The timeline goes from shot to shot.
  */
-import { forAll, numberOf } from "../../../math/shots";
+import { type Film, filmOf, forAll } from "../../../math/film";
 import {
   ADA_FIRST,
   BEN_FIRST,
@@ -224,13 +224,11 @@ function film(swap: number): readonly (readonly [string, Shot])[] {
   ];
 }
 
-const FILMS = Array.from({ length: TIMES }, (_, swap) => film(swap));
-const names = (FILMS[0] ?? []).map(([name]) => name);
+const PLAIN = filmOf(film(0));
+const FILMS = Array.from({ length: TIMES }, (_, swap) => filmOf(film(swap)));
 
-/** The shots, after the person chose this swap. 0: none. */
-export function shotsAfter(swap: number): readonly Shot[] {
-  return (FILMS[swap] ?? FILMS[0] ?? []).map(([, shot]) => shot);
-}
+/** The film, after the person chose this swap. 0: none. */
+export const filmAfter = (swap: number): Film<Shot> => FILMS[swap] ?? PLAIN;
 
 /** The number of a shot, for the timeline. */
-export const shotOf = (name: string): number => numberOf(names, name);
+export const shotOf = PLAIN.numberOf;

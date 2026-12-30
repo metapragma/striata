@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { stampOf } from "../player/stamp";
 import { type PlayerStore, usePlayer } from "../player/store";
 import type { Scene } from "../scenes/types";
@@ -7,6 +8,13 @@ import { Formula } from "./Formula";
 interface NarrationProps {
   readonly scene: Scene;
   readonly store: PlayerStore;
+  /**
+   * Links that a person needs at the first and at the last moment of the scene. They
+   * show in place of the name of the step, but only in a small window: a large one has
+   * them beside the title and beside the list of steps.
+   */
+  readonly before?: ReactNode;
+  readonly after?: ReactNode;
 }
 
 /**
@@ -14,13 +22,14 @@ interface NarrationProps {
  * formula that is in the picture shows here only on a phone. The style decides
  * that.
  */
-export function Narration({ scene, store }: NarrationProps) {
+export function Narration({ scene, store, before, after }: NarrationProps) {
   const t = usePlayer(store, (player) => player.t);
   const overrides = usePlayer(store, (player) => player.overrides);
   const playing = usePlayer(store, (player) => player.playing);
   const frame = scene.frame(t, overrides);
   const title = scene.steps[frame.stepIndex]?.title ?? null;
   const { caption, formula } = scene.stage;
+  const links = t === 0 ? before : t >= scene.duration && after;
   return (
     <section
       className="narration"
@@ -30,8 +39,11 @@ export function Narration({ scene, store }: NarrationProps) {
       data-stamp={stampOf(t, overrides)}
     >
       <p className="step-name">
-        Step {frame.stepIndex + 1} of {scene.steps.length}
-        {title !== null && `: ${title}`}
+        {links}
+        <span>
+          Step {frame.stepIndex + 1} of {scene.steps.length}
+          {title !== null && `: ${title}`}
+        </span>
       </p>
       <p
         className={`caption${caption === "picture" ? " phone-only" : ""}`}

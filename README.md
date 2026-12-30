@@ -33,6 +33,7 @@ The pnpm version is pinned in `package.json`.
 | `pnpm test:deep` | The same tests with 5000 random cases for each property.     |
 | `pnpm e2e`       | Builds the app, opens each scene in Chromium, and checks it. |
 | `pnpm check`     | All of the checks above.                                     |
+| `pnpm look <id>` | Writes sheets with frames of one scene, and its sentences.   |
 
 Before the first `pnpm e2e`, run `pnpm exec playwright install chromium` one
 time. `pnpm e2e` writes one screenshot for each step of each scene to
@@ -102,7 +103,9 @@ src/
                `math/drawing.ts` has the parts of a flat picture,
                `math/outline.ts` the outlines of its soft surfaces,
                `math/table.ts` the parts of a table, and `math/letters.ts`
-               the measures of the letters in the two fonts.
+               the measures of the letters in the two fonts. `math/film.ts`
+               moves a picture from shot to shot. `math/disk/` has the time
+               to read blocks, with its bar and its bill.
   timeline/    Pure: steps, interpolation, takeover, playback state.
   scenes/      One folder for each scene, the scene types, and the manifest. The manifest
                finds the scene folders by itself. `every-scene.test.ts` runs for every scene.
@@ -112,10 +115,12 @@ src/
   player/      The state of one playing scene (Zustand) and the clock.
   storage/     The only place that saves data. Browser storage is behind an interface.
   design/      The look: colors, fonts and sizes as CSS variables. The page and the 3D stage both read them.
-  app/         Scene list, scene loading, links.
+  app/         The start page, scene loading, links, and the way to the next scene.
   test/        Helpers for tests.
 public/        Files that the build copies: the licenses of the fonts.
-e2e/           Browser tests. scenes.spec.ts runs for every scene in the manifest. A scene can have its own file.
+scripts/       `look.mjs` takes the pictures of a scene for your eyes.
+e2e/           Browser tests. scenes.spec.ts runs for every scene folder. A scene can have its own file.
+               way.spec.ts checks the start page and the way from scene to scene.
                fonts.spec.ts compares the measures of the letters with the browser.
 books/         Your local books. Git ignores the contents.
 research/      One folder for each book section: which pictures were compared, and why one was chosen.
@@ -142,6 +147,10 @@ a scene in the manifest has no research file. The placeholder scenes do not need
 one.
 
 ## Add a scene
+
+The steps from the storyboard to the pull request are in
+`.claude/skills/build-scene/SKILL.md`, with the test that says when a scene is ready. The
+files of a scene are:
 
 1. Copy a placeholder scene from `src/scenes/` to a new folder:
    `placeholder-rotation` for a 3D picture, `placeholder-squares` for a flat
@@ -176,12 +185,16 @@ export const listing: SceneListing = {
 };
 ```
 
-- `question`: the question that the scene answers, in one short sentence.
+- `question`: the question that the scene answers, in one short sentence. The start page
+  and the end of the scene before it show it.
 - `source`: one book, or a list of books. `book` is a key of `src/scenes/books.ts`.
   `chapter` starts with the number of the chapter. `pages` is one part, `[641, 644]`, or
-  a list of parts, `[[641, 644], [650, 650]]`.
-- `first`: the ids of the scenes that a person must see before this one, or `[]`. A
-  scene that is not built yet can be in it too.
+  a list of parts, `[[641, 644], [650, 650]]`. The scene is in the chapter of each book,
+  and on the way through the first book. Without a book, `null`, it is not on the start
+  page.
+- `first`: the ids of the scenes that a person must see before this one, or `[]`. The start
+  of the scene names them, and in the same chapter they are before it. A scene that is not
+  built yet can be in it too.
 - `place`: the order in the chapter, from the smallest number to the largest. The numbers
   have gaps, so a scene can go between two others. Two scenes can have the same number:
   then the id decides.
@@ -222,8 +235,8 @@ The color of a line, a dot or a text can be between two tones: `{ from, to, k }`
 `rowOutline` and `cornersOf` for the form of a row, `cells` for its words, and
 `heads` for the names above the columns. `src/math/motion.ts` has the soft
 motions, and `mixAll` moves all places from one state of a picture to another.
-`src/math/shots.ts` is for a scene that is a list of shots: `shotAt` gives the
-state of the picture between two shots, and `numberOf` the number of a shot.
+`src/math/film.ts` is for a scene that is a list of shots: `filmOf` gives the state
+of the picture between two shots, and the number of a shot.
 `src/math/parts.ts` has the parts of such a picture: a piece of a row, a piece of
 work with a name in it, words in a pill with a click area, and the time on a clock.
 `outsideOf` in `src/test/picture.ts` finds the parts that leave the picture. Use it
@@ -313,18 +326,25 @@ depend on the topic:
 - With the colors of a high contrast mode, the picture keeps its own colors.
 - Without WebGL, the words and the playback part stay.
 - The same moment always gives the same picture, and a link opens it.
+- The start names the scenes to see first, and the end leads to the next scene.
 
 They cannot see if a picture is true, or if it explains the concept. Write the
 tests for the truth in `math.test.ts`, and look at the screenshots.
 
 ## Links
 
-`?scene=<id>` opens a scene. Optional: `&t=<seconds>` or `&step=<step id>` for
+`#<id>` opens a scene, and `#scenes` opens the start page. The links in the app have
+this form, so they work without a new load of the page.
+
+`?scene=<id>` opens a scene too. Optional: `&t=<seconds>` or `&step=<step id>` for
 the moment, and `&set.<parameter>=<value>` to take control of a parameter that
-has a control.
+has a control. If an address has both forms, `#` wins.
 
 A link with `t` or `step` always gives the same picture. Without them, the
-scene opens where you stopped in this browser.
+scene opens where you stopped in this browser. A finished scene starts again.
+
+The way from scene to scene follows the start page: the book, then the chapter, then
+the scenes to see first, then the place. `src/scenes/path.ts` makes this order.
 
 ## Books
 

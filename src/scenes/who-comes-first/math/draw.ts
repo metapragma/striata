@@ -14,10 +14,10 @@ import {
   typeset,
   visible,
 } from "../../../math/drawing";
+import { afterOther } from "../../../math/film";
 import { mix, mixAll, smooth, within } from "../../../math/motion";
 import { arrowAlong, roundedBox } from "../../../math/outline";
 import { clockAt, HALF } from "../../../math/parts";
-import { afterOther } from "../../../math/shots";
 import { NOTE_IDS, NOTES, type Shot, TIMES } from "./film";
 import { type Form, middleAt } from "./form";
 import {

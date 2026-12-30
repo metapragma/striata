@@ -1,44 +1,73 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { findEntry, loadScene, manifest, type SceneEntry } from "../scenes/manifest";
+import { type Way, wayOf } from "../scenes/path";
 import type { Scene } from "../scenes/types";
-import { type Link, parseLink, sceneHref } from "./link";
+import { type Link, parseLink, startHref } from "./link";
 import type { ScenePlayer } from "./ScenePlayer";
+import { StartPage } from "./StartPage";
+
+const APP_NAME = "striata";
+
+/** A link in the app changes only the end of the address, so the page does not load again. */
+function onNewAddress(tell: () => void): () => void {
+  window.addEventListener("hashchange", tell);
+  return () => window.removeEventListener("hashchange", tell);
+}
 
 /** The address of the page selects what the app shows. See `link.ts`. */
 export function App() {
-  const [link] = useState(() => parseLink(window.location.search));
+  const address = useSyncExternalStore(
+    onNewAddress,
+    () => window.location.search + window.location.hash,
+  );
+  const { sceneId } = parseLink(address);
+  const entry = sceneId === null ? undefined : findEntry(sceneId);
+  const view = useRef<HTMLDivElement>(null);
+  useNewView(view, address);
 
-  if (link.sceneId === null) {
-    return <SceneIndex />;
-  }
-  const entry = findEntry(link.sceneId);
-  if (entry === undefined) {
-    return (
-      <Page title="Scene not found">
-        <p className="message" role="alert">
-          There is no scene with the id "{link.sceneId}".
-        </p>
-        <a href="./">All scenes</a>
-      </Page>
-    );
-  }
-  return <SceneLoader entry={entry} link={link} />;
+  useEffect(() => {
+    document.title = entry === undefined ? APP_NAME : `${entry.title} · ${APP_NAME}`;
+  }, [entry]);
+
+  return (
+    <div className="view" ref={view} tabIndex={-1}>
+      {sceneId === null ? (
+        <StartPage entries={manifest} />
+      ) : entry === undefined ? (
+        <Page title="Scene not found">
+          <p className="message" role="alert">
+            There is no scene with the id "{sceneId}".
+          </p>
+          <a href={startHref}>All scenes</a>
+        </Page>
+      ) : (
+        // Each address starts a new player.
+        <SceneLoader key={address} entry={entry} address={address} />
+      )}
+    </div>
+  );
 }
 
-function SceneIndex() {
-  return (
-    <Page title="Scenes">
-      <ul className="scene-list">
-        {manifest.map((entry) => (
-          <li key={entry.id}>
-            <a href={sceneHref(entry.id)} data-scene-id={entry.id}>
-              {entry.title}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </Page>
-  );
+/**
+ * A browser starts at the top of a new page. A new address of this app is not a new
+ * page, so the app does the same itself. On the start page, the person goes on at the
+ * scene that they came from.
+ */
+function useNewView(view: React.RefObject<HTMLElement | null>, address: string): void {
+  const last = useRef(address);
+  useEffect(() => {
+    if (last.current === address) {
+      return;
+    }
+    const from = parseLink(last.current).sceneId;
+    last.current = address;
+    window.scrollTo(0, 0);
+    view.current?.focus({ preventScroll: true });
+    if (parseLink(address).sceneId === null) {
+      const links = view.current?.querySelectorAll<HTMLElement>("a[data-scene-id]") ?? [];
+      [...links].find(({ dataset }) => dataset.sceneId === from)?.focus();
+    }
+  }, [view, address]);
 }
 
 type Loaded =
@@ -46,12 +75,19 @@ type Loaded =
   | { readonly status: "ready"; readonly scene: Scene; readonly Player: typeof ScenePlayer }
   | { readonly status: "failed"; readonly reason: string };
 
+interface SceneLoaderProps {
+  readonly entry: SceneEntry;
+  readonly address: string;
+}
+
 /**
  * Loads the code of one scene on demand, together with the player and the 3D
- * libraries. The scene list itself needs none of them.
+ * libraries. The start page itself needs none of them.
  */
-function SceneLoader({ entry, link }: { readonly entry: SceneEntry; readonly link: Link }) {
+function SceneLoader({ entry, address }: SceneLoaderProps) {
   const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
+  const [link] = useState<Link>(() => parseLink(address));
+  const [way] = useState<Way<SceneEntry>>(() => wayOf(entry, manifest));
 
   useEffect(() => {
     let current = true;
@@ -76,17 +112,21 @@ function SceneLoader({ entry, link }: { readonly entry: SceneEntry; readonly lin
   }, [entry]);
 
   if (loaded.status === "ready") {
-    return <loaded.Player scene={loaded.scene} link={link} />;
+    return <loaded.Player scene={loaded.scene} link={link} way={way} />;
+  }
+  if (loaded.status === "loading") {
+    return (
+      <Page title={entry.title} soft>
+        <p className="muted">Loading the scene.</p>
+      </Page>
+    );
   }
   return (
     <Page title={entry.title}>
-      {loaded.status === "loading" ? (
-        <p className="muted">Loading the scene.</p>
-      ) : (
-        <p className="message" role="alert">
-          The scene did not load. {loaded.reason}
-        </p>
-      )}
+      <p className="message" role="alert">
+        The scene did not load. {loaded.reason}
+      </p>
+      <a href={startHref}>All scenes</a>
     </Page>
   );
 }
@@ -98,14 +138,21 @@ export function ErrorPage({ message }: { readonly message: string }) {
       <p className="message" role="alert">
         {message}
       </p>
-      <a href="./">All scenes</a>
+      <a href={startHref}>All scenes</a>
     </Page>
   );
 }
 
-function Page({ title, children }: { readonly title: string; readonly children: React.ReactNode }) {
+interface PageProps {
+  readonly title: string;
+  /** The page shows only after a moment, so that it does not blink if it stays for a very short time. */
+  readonly soft?: boolean;
+  readonly children: React.ReactNode;
+}
+
+function Page({ title, soft = false, children }: PageProps) {
   return (
-    <main className="page">
+    <main className={`page${soft ? " page-soft" : ""}`}>
       <header className="page-header">
         <h1>{title}</h1>
       </header>

@@ -8,9 +8,8 @@
  * the places of the two forms, and `draw.ts` the picture.
  */
 import type { Drawing } from "../../math/drawing";
-import { shotAt } from "../../math/shots";
 import { draw } from "./math/draw";
-import { FREE_SWAP, IN_THE_WAY, shotsAfter } from "./math/film";
+import { FREE_SWAP, filmAfter, IN_THE_WAY } from "./math/film";
 import { TALL, WIDE } from "./math/form";
 import {
   ADA_FIRST,
@@ -76,7 +75,7 @@ const ENDS = {
 const FIRST: readonly MixModel["first"][] = [null, "Ada", "Ben", "nobody"];
 
 export function model({ shot, swap, first }: MixParams): MixModel {
-  const now = shotAt(shotsAfter(swap), shot);
+  const now = filmAfter(swap).at(shot);
   return {
     drawing: draw(WIDE, now),
     tall: draw(TALL, now),
