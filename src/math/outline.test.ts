@@ -5,7 +5,7 @@ import { between, real } from "../test/arbitraries";
 import { areaOf } from "../test/area";
 import type { Place } from "./drawing";
 import { unit } from "./motion";
-import { besideBox, cutOut, lineAlong, type Radii, roundedBox, strip } from "./outline";
+import { arrowAlong, besideBox, cutOut, lineAlong, type Radii, roundedBox, strip } from "./outline";
 
 const place: fc.Arbitrary<Place> = fc.tuple(real(80), real(45));
 const size = fc.tuple(between(1, 80), between(1, 40));
@@ -215,5 +215,47 @@ describe("a line behind a box", () => {
         [600, 600],
       ]),
     ).toEqual([points]);
+  });
+});
+
+describe("an arrow along a way", () => {
+  const form = { width: 1, head: [3, 4] } as const;
+  const way = fc.array(place, { minLength: 2, maxLength: 6 });
+  const longOf = (places: readonly Place[]): number =>
+    places.slice(1).reduce((sum, [x, y], i) => {
+      const [px, py] = places[i] ?? [x, y];
+      return sum + Math.hypot(x - px, y - py);
+    }, 0);
+
+  test.prop([way])("has its tip at the end of the way, in the middle of its outline", (places) => {
+    fc.pre(longOf(places) > 1e-6);
+    const outline = arrowAlong(places, form);
+    expect(outline.length % 2).toBe(1);
+    expect(outline[(outline.length - 1) / 2]).toEqual(places.at(-1));
+  });
+
+  test.prop([place, place])(
+    "has the length of a straight way and the area of its parts",
+    (a, b) => {
+      const long = longOf([a, b]);
+      fc.pre(long > 1e-3);
+      const share = Math.min(1, (0.8 * long) / 3);
+      const area = (long - share * 3) * share * 1 + (share * 3 * share * 4) / 2;
+      expectClose(areaOf(arrowAlong([a, b], form)), area, 1e-6);
+    },
+  );
+
+  test.prop([way])("stays near its way", (places) => {
+    fc.pre(longOf(places) > 1e-6);
+    // The way is an open line, and the distance is to a closed one, so the way goes back too.
+    const back = [...places, ...places.slice(1, -1).reverse()];
+    for (const corner of arrowAlong(places, form)) {
+      expect(distance(corner, back)).toBeLessThan(2 + 1e-6);
+    }
+  });
+
+  test.prop([place])("is not there on a way without a length", (at) => {
+    expect(arrowAlong([at, at], form)).toEqual([]);
+    expect(arrowAlong([at], form)).toEqual([]);
   });
 });

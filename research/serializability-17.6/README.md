@@ -1,6 +1,6 @@
 ---
 section: Database System Concepts, 7th edition, section 17.6, pages 812 to 819
-scenes: [serializable-mix]
+scenes: [serializable-mix, who-comes-first]
 date: 2026-12-28
 ---
 
@@ -13,7 +13,7 @@ date: 2026-12-28
 | 1. A mix can go wrong | One shirt with two prices that must agree. After the mix they do not agree | Argument | Not open |
 | 2. What "correct" means | The two orders "one after the other", with two different results, and both are right | Argument, and calculated | Not open |
 | 3. Conflict, and sliding apart | Two grooves, one for each price. A step fills its groove, and a number lies between two steps | Calculated that it is exact. Argument that it is clear | **Chosen: grooves** |
-| 4. The precedence graph | Each price says who is first. Each of these becomes an arrow between two people | Calculated that it is exact. Argument that it is clear | **Open: from grooves to arrows, or the graph alone** |
+| 4. The precedence graph | Each price says who is first. Each of these becomes an arrow between two people | Calculated that it is exact. Argument that it is clear | **From grooves to arrows.** The recommendation was taken without a separate answer of the owner, so it can still change |
 | 5. The test is careful | The same stuck mix, with one word changed on two steps. Now the prices agree | Calculated, and one indirect, measured result | Not open |
 
 **No study was found that compares two pictures of a schedule with learners**, and none
@@ -21,7 +21,8 @@ about the usual errors with conflicts or precedence graphs. One study measured a
 tool for this topic: the learners liked it, but their test was not clearly better (idea 3).
 The recommendations are reasons, not proof.
 
-The scene `serializable-mix` shows the ideas 1, 2, 3 and 5. Idea 4 needs a scene of its own.
+The scene `serializable-mix` shows the ideas 1, 2, 3 and 5. The scene `who-comes-first` shows
+idea 4.
 
 What the research changed:
 
@@ -57,6 +58,20 @@ on the web. Both orders "one after the other" give 90 and 90, too.
 This makes 6 mixes. 4 of them slide apart, and these are exactly the 4 in which the prices
 agree at the end. The other 2 are the first mix and the stuck mix. If Ben adds 10, still
 only 4 slide apart, but the prices agree in all 6.
+
+For idea 4 there are three people and three prices: in the shop, on the web and in the app.
+Each two people meet at one price. A step still reads a price and writes a new one. The work
+has no numbers, because the arrows are the same for any work.
+
+| Mix | 9:01 | 9:02 | 9:03 | 9:04 | 9:05 | 9:06 | Arrows | Order |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A good mix | Ada shop | Cem web | Ben shop | Cem app | Ada web | Ben app | Ada to Ben, Cem to Ada, Cem to Ben | Cem, Ada, Ben |
+| A ring | Ada shop | Cem web | Ben shop | Ben app | Ada web | Cem app | Ada to Ben, Cem to Ada, Ben to Cem | None |
+
+The two mixes differ only in the two steps in the app. In the good mix Ada starts first, but
+Cem comes first in the order. So the start does not decide the order. If each price can have
+either person first, there are 8 ways to set the arrows, and 2 of them are a ring. 14 of the 90
+mixes of this work have a ring.
 
 ### How to read this file
 
@@ -264,8 +279,18 @@ forms, so it adds little. With three people and three prices, where each price h
 the people and all three go around in the same direction, 48 of 90 mixes have a ring that no
 pair shows. In the other cases it is 14 of 90.
 
+Calculated for the scene: in all 90 mixes, swaps can bring the steps to one after the other
+exactly when the arrows make no ring, and then the order is the one of the arrows. A ring does
+not prove a wrong result: if all three people only add, the mix with the ring gives the right
+prices.
+
 **Recommendation.** From grooves to arrows, in a second scene with three people. There is no
-third partner color, so the people have names and one color.
+third partner color, so the people have names and one color, and the arrows have the other one.
+An arrow grows in its groove, from the first step to the second one. Then a copy of the two
+steps goes to the circles of the people, and equal names lie on each other. Without a ring, the
+people can stand in a row so that each arrow goes forward, and the steps slide apart in the same
+order. Ask the same question two times: "Who can be first?" At the end, the person turns the
+arrows.
 
 ## Idea 5: The test is careful
 

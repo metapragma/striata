@@ -2,6 +2,7 @@
  * The shots of the scene, in order. A shot is the state of the picture at a
  * moment of rest. The timeline goes from shot to shot.
  */
+import { forAll, numberOf } from "../../../math/shots";
 import {
   ADA_FIRST,
   BEN_FIRST,
@@ -75,15 +76,12 @@ export const TIMES = STEP_IDS.length;
 export const PUSHED = 0.03;
 const BACK = 0.12;
 
-const all = <Key extends string>(keys: readonly Key[], value: (key: Key) => number) =>
-  Object.fromEntries(keys.map((key) => [key, value(key)])) as Readonly<Record<Key, number>>;
-
-const lightOn = (steps: Mix): OfSteps => all(STEP_IDS, (id) => (steps.includes(id) ? 1 : 0));
-const note = (shown: NoteId | null) => all(NOTE_IDS, (id) => (id === shown ? 1 : 0));
+const lightOn = (steps: Mix): OfSteps => forAll(STEP_IDS, (id) => (steps.includes(id) ? 1 : 0));
+const note = (shown: NoteId | null) => forAll(NOTE_IDS, (id) => (id === shown ? 1 : 0));
 
 /** The first `count` steps of a mix are there. */
 function after(mix: Mix, count: number): OfSteps {
-  return all(STEP_IDS, (id) => {
+  return forAll(STEP_IDS, (id) => {
     const place = mix.indexOf(id);
     return place >= 0 && place < count ? place + 1 : OUT;
   });
@@ -114,7 +112,7 @@ const leaves = (name: string, mix: Mix, last: Change = {}): [string, Shot][] => 
     name,
     {
       ...EMPTY,
-      at: all(STEP_IDS, (id) => OUT + mix.indexOf(id)),
+      at: forAll(STEP_IDS, (id) => OUT + mix.indexOf(id)),
       ...last,
     },
   ],
@@ -235,10 +233,4 @@ export function shotsAfter(swap: number): readonly Shot[] {
 }
 
 /** The number of a shot, for the timeline. */
-export function shotOf(name: string): number {
-  const found = names.indexOf(name);
-  if (found < 0 || names.lastIndexOf(name) !== found) {
-    throw new Error(`The scene needs one shot "${name}".`);
-  }
-  return found;
-}
+export const shotOf = (name: string): number => numberOf(names, name);
