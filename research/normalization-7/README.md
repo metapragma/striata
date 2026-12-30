@@ -20,8 +20,8 @@ The chapter needs four scenes, and a fifth one for a different kind of rule.
 
 | Idea | Recommended picture | Strength of the evidence | Choice |
 | --- | --- | --- | --- |
-| 1. One fact in two places | The table of the join scene. Cover a cell and read it from another row. Change it in one row. Add a pilot without a flight. Then equal neighbours melt into one tall cell, and the melted part becomes its own table | Calculated that the cover test is exact. Argument that it is clear | **Open: the melted cells are new** |
-| 2. A cut must join back | The look-up of the join scene. After a bad cut, one flight finds two pilots | Calculated that it is exact. Argument that it is clear | **Open: the look-up alone, or the look-up and then the boxes** |
+| 1. One fact in two places | The table of the join scene. Cover a cell and read it from another row. Change it in one row. Add a pilot without a flight. Then equal neighbours melt into one tall cell, and the melted part becomes its own table | Calculated that the cover test is exact. Argument that it is clear | **Chosen: the melted cells** |
+| 2. A cut must join back | The look-up of the join scene. After a bad cut, one flight finds two pilots | Calculated that it is exact. Argument that it is clear | **Chosen: the look-up alone** |
 | 3. A table cannot prove a rule | Two new rows that differ only in the id. One is allowed and one is refused | Practice, and indirect, measured results | Not open |
 | 4. When to split | Two rows that are equal in some columns. What else must be equal melts, too | Calculated that it is exact. Argument that it is clear | **Open: two rows, or light on the columns** |
 | 5. The price of a split | The look-up again: two rows of one trainee find the same base. Before it, the one table in which a teacher stands two times | Calculated that it is exact. Argument that it is clear | **Open: the look-up, or two ways** |
@@ -73,6 +73,10 @@ Tuesday.
 
 The rules: the id decides the name and the base. The code and the day together decide the
 id. So the code and the day are the key. Chen (30, Lima) has no flight, so there is no row.
+
+In the first two scenes, the column at which the table is cut stands beside the flights: name,
+base, id, code, day. Then both parts keep it at the cut, as in the scene `join-look-up`. The
+sketches below have the id first.
 
 Without the added flight, each code would have only one base, by luck. Then a reader could
 work out a covered base from the code.

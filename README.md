@@ -11,7 +11,9 @@ parts work together: one in 3D and one flat. All scenes have one look. See
 "The look" below.
 
 `join-look-up` and `serializable-mix` are samples of a finished scene. No other
-part needs them.
+part needs them. The scenes about normalization, `write-it-once` and
+`cut-and-join`, share one table and the parts that cut it. These are in
+`src/math/cut/`.
 
 ## Commands
 

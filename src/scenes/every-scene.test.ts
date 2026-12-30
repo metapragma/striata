@@ -4,6 +4,7 @@
  */
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
+import { CAPTION, edgesOf, typeset } from "../math/drawing";
 import type { Overrides } from "../timeline/takeover";
 import { loadScene, manifest } from "./manifest";
 import type { Frame, Scene, SceneControl } from "./types";
@@ -55,6 +56,25 @@ function overridesOf(scene: Scene): fc.Arbitrary<Overrides> {
     .map((values) => values as Overrides);
 }
 
+/** Half of the width of a wide picture. */
+const RIGHT = 800 / 9;
+
+/** The end of each step, for each value that the person can set there in the picture or as an answer. */
+function endsOf(scene: Scene): Frame[] {
+  return scene.steps.flatMap(({ end }) => {
+    const t = end - 0.001;
+    const offered = scene.controls.filter(({ key }) => scene.frame(t, NONE).controls.includes(key));
+    const values = offered.flatMap((control): Overrides[] =>
+      control.kind === "answer" || control.kind === "direct"
+        ? Array.from({ length: control.max - control.min + 1 }, (_, i) => ({
+            [control.key]: control.min + i,
+          }))
+        : [],
+    );
+    return values.map((overrides) => scene.frame(t, overrides));
+  });
+}
+
 /** Words for a person: sentences, without the names of missing values. */
 function isText({ caption, formula }: Frame): boolean {
   return (
@@ -75,6 +95,17 @@ describe.each(scenes.map((scene) => [scene.id, scene] as const))("the scene %s",
       expect(isText(frame), `${frame.caption} | ${frame.formula}`).toBe(true);
     },
   );
+
+  it("has room for each caption in the picture", () => {
+    const all = [...momentsOf(scene).map((t) => scene.frame(t, NONE)), ...endsOf(scene)];
+    const captions = scene.stage.caption === "picture" ? all : [];
+    const cut = captions.filter(
+      ({ caption }) =>
+        edgesOf(typeset("caption", CAPTION, caption, "text", "title", { anchor: "start" }))[1] >
+        RIGHT,
+    );
+    expect([...new Set(cut.map(({ caption }) => caption))]).toEqual([]);
+  });
 
   it("asks each question one time", () => {
     const asked = momentsOf(scene).map((t) => scene.frame(t, NONE).question?.key ?? null);

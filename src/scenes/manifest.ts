@@ -30,6 +30,16 @@ export const manifest: readonly SceneEntry[] = [
     load: () => import("./serializable-mix/scene").then((module) => module.scene),
   },
   {
+    id: "write-it-once",
+    title: "Normalization: write it once",
+    load: () => import("./write-it-once/scene").then((module) => module.scene),
+  },
+  {
+    id: "cut-and-join",
+    title: "Normalization: cut and join",
+    load: () => import("./cut-and-join/scene").then((module) => module.scene),
+  },
+  {
     id: "placeholder-rotation",
     title: "Placeholder: rotate a vector",
     load: () => import("./placeholder-rotation/scene").then((module) => module.scene),
