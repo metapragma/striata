@@ -9,11 +9,10 @@
  * picture. The table and the parts of a cut table are in `src/math/cut/`.
  */
 import type { Tone } from "../../math/cut/rows";
-import type { AnyColumn } from "../../math/cut/table";
 import type { Drawing } from "../../math/drawing";
 import { draw } from "./math/draw";
 import { TALL_PLACES, WIDE_PLACES } from "./math/form";
-import { FIRST, GUEST, type Result, resultOf } from "./math/rules";
+import { FIRST, GUEST, resultOf, type Test } from "./math/rules";
 import { pickedOf, storyOf, type WhenParams } from "./math/story";
 
 export type { Tone } from "../../math/cut/rows";
@@ -28,7 +27,7 @@ export interface WhenModel {
   /** The new row, before its id changes. */
   readonly guest: { readonly name: string; readonly base: string };
   /** What the person has found: the columns that must be equal, too, and the result. */
-  readonly picked: { readonly more: readonly AnyColumn[]; readonly result: Result } | null;
+  readonly picked: Test | null;
 }
 
 export function model(params: WhenParams): WhenModel {

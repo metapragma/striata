@@ -64,6 +64,9 @@ export interface Form {
   readonly arc: number;
 }
 
+/** What a line between two rows needs of a form. */
+export type LineForm = Pick<Form, "tall" | "line" | "dot">;
+
 const sizesOf = (word: number, base: number, id: number, day: number): Rows["sizes"] => ({
   name: word,
   code: word,

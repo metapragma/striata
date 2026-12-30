@@ -37,19 +37,29 @@ export function mustBeEqual(start: readonly AnyColumn[]): readonly AnyColumn[] {
     : mustBeEqual([...start, ...next]);
 }
 
-/** What a start says about the table: no copy, a key, or a copy. */
+/**
+ * What a start says about the table. "everything": it is a key. "some": it is not a key, but a
+ * rule decides more columns in it, so the table has a copy. "nothing": no rule applies.
+ */
 export type Result = "nothing" | "everything" | "some";
 
-/** The columns that must be equal, too, and what this says. */
-export function resultOf(start: readonly AnyColumn[]): {
+export interface Test {
+  /** The columns that must be equal, too. */
   readonly more: readonly AnyColumn[];
   readonly result: Result;
-} {
+  /** The start has more columns than a key needs. */
+  readonly isMore: boolean;
+}
+
+export function resultOf(start: readonly AnyColumn[]): Test {
   const all = mustBeEqual(start);
   const more = all.filter((column) => !start.includes(column));
-  const result =
-    all.length === COLUMNS.length ? "everything" : more.length === 0 ? "nothing" : "some";
-  return { more, result };
+  const applies = RULES.some(({ from }) => from.every((column) => all.includes(column)));
+  const result = all.length === COLUMNS.length ? "everything" : applies ? "some" : "nothing";
+  const isMore = start.some(
+    (column) => mustBeEqual(start.filter((other) => other !== column)).length === COLUMNS.length,
+  );
+  return { more, result, isMore };
 }
 
 const valuesOf = (row: Readonly<Record<AnyColumn, string | number>>): Values => ({
