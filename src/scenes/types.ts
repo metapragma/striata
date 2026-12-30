@@ -3,6 +3,9 @@ import type { Easing } from "../timeline/easing";
 import type { Overrides } from "../timeline/takeover";
 import type { Step, Values } from "../timeline/timeline";
 
+/** The first and the last page. They are the same for one page. */
+export type PageRange = readonly [first: number, last: number];
+
 /**
  * Where a scene comes from. The book itself stays on local disk in `books/`
  * (ignored by git). The repository holds only this reference.
@@ -11,7 +14,8 @@ export interface SourceRef {
   /** Key of the book, for example the file name in `books/` without extension. */
   readonly book: string;
   readonly chapter: string;
-  readonly pages?: readonly [first: number, last: number];
+  /** One part of the book, or a list of parts. */
+  readonly pages?: PageRange | readonly PageRange[];
 }
 
 /**
@@ -190,7 +194,8 @@ export interface SceneDefinition<P extends Values, M> {
   /** Stable. Used in links and in saved progress. Do not derive it from the folder name. */
   readonly id: string;
   readonly title: string;
-  readonly source: SourceRef | null;
+  /** One book, a list of books, or null for a scene without a book. */
+  readonly source: SourceRef | readonly SourceRef[] | null;
   readonly params: { readonly [K in keyof P]: ParamSpec };
   readonly steps: readonly SceneStep<P, M>[];
   /** Default: the axes and the free camera. */
@@ -244,7 +249,8 @@ export type SceneControl = Control & {
 export interface Scene {
   readonly id: string;
   readonly title: string;
-  readonly source: SourceRef | null;
+  /** One for each book. Empty for a scene without a book. */
+  readonly sources: readonly SourceRef[];
   /** Seconds. */
   readonly duration: number;
   readonly steps: readonly {

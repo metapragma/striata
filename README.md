@@ -154,7 +154,9 @@ one.
 4. `view.tsx`: draw the model with the parts from `src/stage`. The page parts
    that lie on the picture are in `overlay.tsx`. A flat picture without `boxes`
    has only an `overlay.tsx`. Then the page makes no canvas and needs no WebGL.
-5. `scene.ts`: the id, the title, the source, the parameters, and the steps.
+5. `scene.ts`: the id, the title, the source, the parameters, and the steps. The
+   source is one book, or a list of books: `source: [{ book, chapter, pages }, ...]`.
+   `pages` is one part, `[641, 644]`, or a list of parts, `[[641, 644], [650, 650]]`.
 6. `listing.ts`: the id and the title again, and the place in the scene list. The
    list goes from the smallest number to the largest. The numbers have gaps, so a scene
    can go between two others. Two scenes can have the same number: then the id decides.

@@ -215,6 +215,7 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
 
   const timeline = compiled(definition.id, initial, timelineSteps, snap);
   const stage = definition.stage ?? DEFAULT_STAGE;
+  const { source } = definition;
   const wordsOf = (words: Words<M>, model: () => M): string =>
     typeof words === "function" ? words(model()) : words;
 
@@ -264,7 +265,7 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
   return {
     id: definition.id,
     title: definition.title,
-    source: definition.source,
+    sources: source === null ? [] : "book" in source ? [source] : source,
     duration: timeline.duration,
     steps: definition.steps.map((step, stepIndex) => {
       const first = firstPart[stepIndex] ?? 0;
