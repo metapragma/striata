@@ -25,6 +25,8 @@ interface ListedScene {
 const SECONDS_FOR_ONE_SCENE = 30;
 /** The same, for a test that looks at many moments of a scene. */
 const SECONDS_FOR_ALL_MOMENTS = 120;
+/** While you make a scene, `E2E_SCENE=join-look-up pnpm e2e` runs the checks for this scene only. */
+const ONLY = process.env.E2E_SCENE;
 
 /**
  * Reads the scenes from the list page. The tests know the application only
@@ -37,13 +39,15 @@ async function listScenes(
   await page.goto("/");
   const links = page.locator("a[data-scene-id]");
   await expect(links.first()).toBeVisible();
-  const scenes: ListedScene[] = [];
+  const all: ListedScene[] = [];
   for (const link of await links.all()) {
-    scenes.push({
+    all.push({
       id: (await link.getAttribute("data-scene-id")) ?? "",
       title: (await link.textContent()) ?? "",
     });
   }
+  const scenes = all.filter(({ id }) => ONLY === undefined || id === ONLY);
+  expect(scenes, `there is no scene "${ONLY}"`).not.toHaveLength(0);
   test.setTimeout(secondsForOne * 1000 * Math.max(1, scenes.length));
   return scenes;
 }
@@ -134,7 +138,7 @@ test("in each scene with a free camera, a drag on the picture turns the camera",
     });
   }
   // The scaffold has a scene with a free camera. Without one, this test checks nothing.
-  expect(free).toBeGreaterThan(0);
+  if (ONLY === undefined) expect(free).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
 
@@ -240,7 +244,7 @@ test("in each scene, the person can take control and give it back", async ({ pag
     });
   }
   // The scaffold has a scene with a slider. Without one, this test checks nothing.
-  expect(moved).toBeGreaterThan(0);
+  if (ONLY === undefined) expect(moved).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
 
@@ -763,5 +767,5 @@ test("without WebGL, each scene keeps its words and its playback part", async ({
     });
   }
   // The scaffold has scenes with a canvas. Without one, this test checks nothing.
-  expect(messages).toBeGreaterThan(0);
+  if (ONLY === undefined) expect(messages).toBeGreaterThan(0);
 });

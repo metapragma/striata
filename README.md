@@ -37,7 +37,8 @@ The pnpm version is pinned in `package.json`.
 Before the first `pnpm e2e`, run `pnpm exec playwright install chromium` one
 time. `pnpm e2e` writes one screenshot for each step of each scene to
 `artifacts/screenshots/`. They are for review by eye. The tests do not compare
-them with stored pictures.
+them with stored pictures. While you make a scene, `E2E_SCENE=join-look-up pnpm e2e`
+checks only this scene. Before you finish, run all of them.
 
 ## The idea
 
@@ -101,8 +102,9 @@ src/
   math/        Shared pure mathematics. No graphics, no browser.
                `math/drawing.ts` has the parts of a flat picture,
                `math/outline.ts` the outlines of its soft surfaces,
-               `math/table.ts` the parts of a table, and `math/letters.ts`
-               the measures of the letters in the two fonts.
+               `math/table.ts` the parts of a table, `math/tile.ts` a box with
+               words that can go away, and `math/letters.ts` the measures of the
+               letters in the two fonts.
   timeline/    Pure: steps, interpolation, takeover, playback state.
   scenes/      One folder for each scene, the scene types, and the manifest. The manifest
                finds the scene folders by itself. `every-scene.test.ts` runs for every scene.
@@ -219,7 +221,9 @@ code of its own. The parts are:
 The color of a line, a dot or a text can be between two tones: `{ from, to, k }`.
 `visible` keeps only the parts that show. `src/math/table.ts` makes a table:
 `rowOutline` and `cornersOf` for the form of a row, `cells` for its words, and
-`heads` for the names above the columns. `src/math/motion.ts` has the soft
+`heads` for the names above the columns. `src/math/tile.ts` draws one box with
+words, for example a row that a person can take away: then an empty place stays.
+`src/math/motion.ts` has the soft
 motions, and `mixAll` moves all places from one state of a picture to another.
 `outsideOf` in `src/test/picture.ts` finds the parts that leave the picture. Use it
 in the test of each flat scene.
