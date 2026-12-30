@@ -21,8 +21,10 @@ import {
   typeset,
   visible,
 } from "../../../math/drawing";
-import { mix, smooth, unit, within } from "../../../math/motion";
+import { afterOther } from "../../../math/film";
+import { mix, smooth, unit } from "../../../math/motion";
 import { roundedBox } from "../../../math/outline";
+import { HALF } from "../../../math/parts";
 import { BLOCKS, CUTS, type Cuts, piecesAfter, twentyOf } from "./file";
 import { LONG, NOTE_IDS, NOTES, type NoteId, type Shot, SLOTS, type SlotId } from "./film";
 import type { Form } from "./form";
@@ -30,8 +32,6 @@ import type { Tone } from "./tones";
 
 type Text = Label<Tone>;
 
-/** Half of the height of the digits, for the size 1: a number with this baseline is in the middle. */
-const HALF = 0.327;
 /** The space between a block and the edge of the disk. */
 const MARGIN = 0.8;
 
@@ -54,8 +54,6 @@ interface Content {
 }
 
 const DONE = Number.POSITIVE_INFINITY;
-/** Nothing in the first half of the way, so that two texts never show at the same place. */
-const late = (strength: number): number => smooth(within(strength, 0.5, 1));
 
 function contentOf(id: SlotId, { shot, row, apart, cuts, own }: Moment): Content {
   const { disk, ssd, memory } = DEVICES;
@@ -97,7 +95,7 @@ function slotOf(form: Form, moment: Moment, id: SlotId) {
   const { shot } = moment;
   const { place, scale } = shot.slots[id];
   // One bar goes away before another one comes to the same place.
-  const strength = late(shot.slots[id].strength);
+  const strength = afterOther(shot.slots[id].strength);
   if (strength === 0) {
     return { surfaces: [], labels: [] };
   }
@@ -182,7 +180,7 @@ function diskOf(form: Form, { shot, row, apart, cuts }: Moment) {
   /** The arcs of one reading go away before the ones of the next reading come. */
   const arcs = smooth(Math.abs(2 * shot.spread - 1));
   /** The disk goes away before a bar comes to its place. */
-  const strength = late(shot.there);
+  const strength = afterOther(shot.there);
 
   const surfaces: Surface<Tone>[] = [
     {
@@ -281,7 +279,8 @@ export function draw(form: Form, moment: Moment): Drawing<Tone> {
           anchor: "start",
           size: note.size,
           strength:
-            late(shot.notes[id]) * (NOTES_OF[id] === undefined || NOTES_OF[id] === own ? 1 : 0),
+            afterOther(shot.notes[id]) *
+            (NOTES_OF[id] === undefined || NOTES_OF[id] === own ? 1 : 0),
         },
       ),
     );
@@ -293,7 +292,7 @@ export function draw(form: Form, moment: Moment): Drawing<Tone> {
     typeset<Tone>("answer", [left, answer.y], number, "answer", "giant", {
       anchor: "start",
       size,
-      strength: late(shot.giant),
+      strength: afterOther(shot.giant),
     });
   // A very short time has more digits. Then they are smaller, so that they have room.
   const [, end] = edgesOf(numberOf(answer.size));
