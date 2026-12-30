@@ -6,7 +6,6 @@ import { type Blend, edgesOf, type Label, type Place, type Surface, typeset } fr
 import { mix, smooth, smoother, within } from "../motion";
 import { type Column, type Corners, cells, cornersOf, type Row, rowOutline } from "../table";
 import { middleOf, mixSpans, type Span } from "./form";
-import type { AnyColumn } from "./table";
 
 /** What a color means in a picture of the cut table. */
 export type Tone = "pilot" | "flight" | "answer" | "text" | "dark" | "muted" | "ground" | "empty";
@@ -136,8 +135,8 @@ export interface Way {
  * column of the pilots and goes to its flight. It shows when it is beside the word that it
  * comes from. When the words are there, they are a part of the flights.
  */
-export const keysOnWay = (
-  column: Column<AnyColumn>,
+export const keysOnWay = <Name extends string>(
+  column: Column<Name>,
   ways: readonly Way[],
   own: number,
 ): readonly Label<Tone>[] =>
@@ -147,7 +146,7 @@ export const keysOnWay = (
         cells(
           key,
           [{ ...column, x: 0 }],
-          { [column.name]: word } as Record<AnyColumn, string | number>,
+          { [column.name]: word } as Record<Name, string | number>,
           [mix(from, to, own), y],
           light,
         ).map((copy) => {

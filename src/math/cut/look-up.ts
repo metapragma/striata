@@ -19,7 +19,7 @@ import {
 import { mix, mixAll, smooth, smoother, within } from "../motion";
 import { cutOut, lineAlong, roundedBox, strip } from "../outline";
 import { cells, type Row, rowOutline } from "../table";
-import type { Form } from "./form";
+import type { LineForm } from "./form";
 import { blend, type Tone } from "./rows";
 
 /** From the edge of the pilots to the start of the bend, so that the first part of a line is level. */
@@ -59,7 +59,7 @@ interface Drawn {
 }
 
 export function drawLookUp<Name extends string>(
-  form: Form,
+  form: LineForm,
   look: LookUp,
   copied?: Copy<Name>,
 ): Drawn {
@@ -163,7 +163,7 @@ export function drawLookUp<Name extends string>(
 
 /** The copy on its way in the tall form. `progress` goes from 0, on its pilot, to 1, beside its flight. */
 function slideOver<Name extends string>(
-  form: Form,
+  form: LineForm,
   look: LookUp,
   copied: Copy<Name>,
   progress: number,

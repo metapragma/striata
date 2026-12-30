@@ -45,6 +45,11 @@ export const manifest: readonly SceneEntry[] = [
     load: () => import("./when-to-cut/scene").then((module) => module.scene),
   },
   {
+    id: "price-of-a-cut",
+    title: "Normalization: the price of a cut",
+    load: () => import("./price-of-a-cut/scene").then((module) => module.scene),
+  },
+  {
     id: "placeholder-rotation",
     title: "Placeholder: rotate a vector",
     load: () => import("./placeholder-rotation/scene").then((module) => module.scene),

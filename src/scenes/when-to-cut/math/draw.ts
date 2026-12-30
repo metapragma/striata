@@ -13,13 +13,13 @@ import {
   wholeLeft,
 } from "../../../math/cut/form";
 import { drawLookUp } from "../../../math/cut/look-up";
-import { partName } from "../../../math/cut/names";
-import { blend, keysOnWay, type Tone, text } from "../../../math/cut/rows";
+import { columnNames, partName } from "../../../math/cut/names";
+import { keysOnWay, type Tone, text } from "../../../math/cut/rows";
 import { type AnyColumn, RULE as KEY, type PilotColumn } from "../../../math/cut/table";
-import { type Area, type Drawing, type Label, visible } from "../../../math/drawing";
+import { type Area, type Drawing, visible } from "../../../math/drawing";
 import { mix, mixAll, smooth, smoother, within } from "../../../math/motion";
 import { roundedBox } from "../../../math/outline";
-import { columnOf, heads, type Row } from "../../../math/table";
+import { columnOf, type Row } from "../../../math/table";
 import type { Places } from "./form";
 import type { Result } from "./rules";
 import { NEW, PICKS, type Story, type StoryRow } from "./story";
@@ -152,28 +152,17 @@ export function draw(places: Places, story: Story, picked: readonly AnyColumn[])
   );
 
   const top = mix(form.top, form.apart.top, apart);
-  const headsOf = <Name extends AnyColumn>(
-    key: string,
-    row: Row<Name>,
-    at: number,
-    upper: number,
-    strengthOf: (name: Name) => number,
-  ): readonly Label<Tone>[] =>
-    row.columns.flatMap((column) =>
-      heads<Tone>(key, [column], [at, upper], blend("muted", "text", story.heads[column.name]), {
-        size: form.headSize,
-        strength: strengthOf(column.name),
-      }),
-    );
-  const copied = smooth(within(own, 0.5, 1));
   const cut = { melt: 1, own, apart };
+  const pilotPart = { left, top, row: pilots };
+  const flightPlace = { left: flights.left, top: form.top, row: flights.row };
+  const headLight = (name: AnyColumn): number => story.heads[name];
+  // The scene talks about the key of the pilots. The same column of the flights is not a key.
+  const besideKey = (name: AnyColumn): number => (name === KEY ? 0 : headLight(name));
   const names = [
-    ...headsOf<PilotColumn>("head-pilot", pilots, left, top, () => 1),
-    ...headsOf<AnyColumn>("head-flight", flightRow, flights.left, form.top, (name) =>
-      name === KEY ? copied : 1,
-    ),
-    partName(form, "pilot", { left, top, row: pilots }, cut),
-    partName(form, "flight", { left: flights.left, top: form.top, row: flights.row }, cut),
+    ...columnNames(form, "head-pilot", "pilot", pilotPart, cut, undefined, headLight),
+    ...columnNames(form, "head-flight", "flight", flightPlace, cut, undefined, besideKey),
+    partName(form, "pilot", pilotPart, cut),
+    partName(form, "flight", flightPlace, cut),
   ];
 
   const answer = text(

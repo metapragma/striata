@@ -165,14 +165,13 @@ const startIn = (picture: Picture): readonly AnyColumn[] =>
     return typeof tone === "object" && tone.k > 0.5;
   });
 const WORDS = { nothing: "no copy", everything: "a key", some: "a copy" } as const;
-const resultFor = (start: readonly AnyColumn[]) => {
-  const all = closureOf(start);
-  return all.length === COLUMNS.length
+/** The id decides the name and the base. Only code and day together decide all of the row. */
+const resultFor = (start: readonly AnyColumn[]) =>
+  start.includes("code") && start.includes("day")
     ? "everything"
-    : all.length === start.length
-      ? "nothing"
-      : "some";
-};
+    : start.includes("id")
+      ? "some"
+      : "nothing";
 
 describe("the rules", () => {
   it.each(STARTS)("say what must be equal, for the start %s %s %s %s %s", (...start) => {
@@ -185,12 +184,17 @@ describe("the rules", () => {
   it("make a copy only for a start with the id, and without the code or the day", () => {
     const copies = STARTS.filter((start) => resultOf(start).result === "some");
     const right = STARTS.filter(
-      (start) =>
-        start.includes("id") &&
-        !(start.includes("code") && start.includes("day")) &&
-        !(start.includes("name") && start.includes("base")),
+      (start) => start.includes("id") && !(start.includes("code") && start.includes("day")),
     );
     expect(copies).toEqual(right);
+    // The two rows are then equal in the id and in all that it decides, but they are two rows.
+    for (const start of copies) {
+      const same = closureOf(start);
+      expect(["name", "base", "id"].every((column) => same.includes(column as AnyColumn))).toBe(
+        true,
+      );
+      expect(same.length).toBeLessThan(COLUMNS.length);
+    }
   });
 
   it("have a second row for each start that is equal only where it must be", () => {
@@ -292,12 +296,22 @@ describe("two rows that are equal in some columns", () => {
       const { caption } = scene.frame(scene.duration - 1, p);
       const more = all.filter((column) => !start.includes(column));
       const result = resultFor(start);
-      for (const column of COLUMNS) {
-        const isNamed = caption.toLowerCase().includes(column);
-        expect(isNamed, caption).toBe(result === "some" && more.includes(column));
-      }
+      // If the person clicked all that the id decides, the sentence says why this is a copy.
+      // If the person clicked more than a key needs, the sentence names the key.
+      const isMore = result === "everything" && start.length > 2;
+      const named: readonly AnyColumn[] = isMore
+        ? ["code", "day"]
+        : result !== "some"
+          ? []
+          : more.length > 0
+            ? more
+            : ["name", "base", "id"];
+      expect(
+        COLUMNS.filter((column) => caption.toLowerCase().includes(column)),
+        caption,
+      ).toEqual(COLUMNS.filter((column) => named.includes(column)));
       expect(/^Nothing else/.test(caption)).toBe(result === "nothing");
-      expect(/^All must/.test(caption)).toBe(result === "everything");
+      expect(/^All must/.test(caption)).toBe(result === "everything" && !isMore);
     },
   );
 
@@ -433,7 +447,7 @@ describe("the steps", () => {
       }
     }
     // The lights at the end of a result are on what must be equal.
-    for (const caption of ["makes no copy", "are a key", "this is a copy"]) {
+    for (const caption of ["no other value is a copy", "are a key", "this is a copy"]) {
       const { picture } = lastWith(caption);
       expect(brightIn(picture), caption).toEqual(closureOf(startIn(picture)));
     }
@@ -462,7 +476,14 @@ describe("the steps", () => {
     expect(SECONDS.map(inOne).every((row) => ROWS.includes(row))).toBe(true);
     expect(SECONDS[0]?.code).toBe(FIRST.code);
     expect(SECONDS[1]?.id).toBe(FIRST.id);
-    expect(brightIn(lastWith("In this part, the id is a key").picture)).toEqual(["name", "base"]);
+    const { picture: parts } = lastWith("In this part, the id is a key");
+    expect(brightIn(parts)).toEqual(["name", "base"]);
+    // The id is a key only of the pilots. So its name is quiet at the flights.
+    const lightOfHead = (part: string) => {
+      const tone = parts.labels.find(({ key }) => key === `head-${part}-id`)?.parts[0]?.tone;
+      return typeof tone === "object" ? tone.k : Number.NaN;
+    };
+    expect(["pilot", "flight"].map(lightOfHead)).toEqual([1, 0]);
     expect(startIn(lastWith("code and day are").picture)).toEqual(["code", "day"]);
   });
 

@@ -24,7 +24,7 @@ const people = "Two people can share a name.";
 const takes = "So the table must take this row.";
 const onlyLuck = "So the name was only luck.";
 
-const again = ({ first }: WhenModel): string => `Now give this row the id ${first.id}.`;
+const again = ({ first }: WhenModel): string => `Go back, and try the id ${first.id}.`;
 const twoBases = ({ first }: WhenModel): string => `Then pilot ${first.id} has two bases.`;
 const never = "But a pilot has only one base.";
 const refuses = "So the table must refuse this row.";
@@ -37,9 +37,9 @@ const two = "Now take two rows of the table.";
 const code = "They have the same code.";
 const what = "What else must be equal, then?";
 const nothing = "The code alone decides nothing.";
-const noCopy = "So the code makes no copy.";
+const noCopy = "So no other value is a copy.";
 
-const day = "Now the day is the same, too.";
+const day = "Now let the day be the same, too.";
 const pilot = "A flight on one day has one pilot.";
 const theRest = "And the id decides the rest.";
 const everything = "All must be equal: it is one row.";
@@ -55,23 +55,26 @@ const pilotKey = "In this part, the id is a key.";
 const flightKey = "In this one, code and day are.";
 const onlyKeys = "In each part, only a key decides.";
 const normal = "This is Boyce-Codd normal form.";
-const test = "Now test the columns yourself.";
+const back = "Back to two rows of the one table.";
 
 /** The sentence says what must be equal. The word in the picture says what this means. */
 const explore = ({ picked }: WhenModel): string => {
   if (picked === null) {
-    return "Click a column to make it equal.";
+    return "Click columns to make them equal.";
   }
-  const { more, result } = picked;
+  const { more, result, isMore } = picked;
   switch (result) {
     case "nothing":
-      return "Nothing else must be equal.";
+      return "Nothing else has to be equal.";
     case "everything":
-      return everything;
+      return isMore ? "Code and day are already enough." : everything;
     case "some":
-      return more.length === 1
-        ? `The ${more[0]} must be equal, too.`
-        : "Name and base must be equal, too.";
+      // If the person clicked the name and the base, too, the id still decides them.
+      return more.length === 0
+        ? "The id decides name and base."
+        : more.length === 1
+          ? `The ${more[0]} must be equal, too.`
+          : "Name and base must be equal, too.";
   }
 };
 
@@ -150,7 +153,7 @@ export const scene = defineScene<WhenParams, WhenModel>({
         move(1, { ids: 0, guest: 0 }, refuses),
         rest(1.4, refuses),
         move(0.7, { light: lightOf("rule") }, decides),
-        rest(1.4, decides),
+        rest(2.3, decides),
         rest(2.6, dependency),
         rest(2.4, proof),
         rest(2.6, promise),
@@ -179,10 +182,13 @@ export const scene = defineScene<WhenParams, WhenModel>({
         move(0.5, { answer: 0 }, day),
         move(1.4, { light: lightOf("codeDay"), day: 1 }, day),
         rest(0.8, day),
+        // First the reason, and then what it does.
+        rest(0.9, pilot),
         move(1.4, { light: lightOf("pilot"), id: 1 }, pilot),
-        rest(1.4, pilot),
+        rest(0.8, pilot),
+        rest(0.8, theRest),
         move(1.4, { light: lightOf("everything"), rest: 1 }, theRest),
-        rest(1.2, theRest),
+        rest(0.7, theRest),
         rest(2.4, everything),
         move(0.6, { answer: 1 }, key),
         rest(2.4, key),
@@ -198,8 +204,9 @@ export const scene = defineScene<WhenParams, WhenModel>({
         move(1.4, { light: lightOf("apart"), code: 0, day: 0, id: 0, rest: 0 }, id),
         move(1.2, { light: lightOf("id"), id: 1 }, id),
         rest(0.6, id),
+        rest(0.7, some),
         move(1.2, { light: lightOf("some"), rest: 1 }, some),
-        rest(1.4, some),
+        rest(1, some),
         move(0.7, { light: lightOf("others") }, others),
         rest(1.8, others),
         move(0.7, { light: lightOf("copy"), answer: 1 }, copy),
@@ -224,9 +231,9 @@ export const scene = defineScene<WhenParams, WhenModel>({
         move(0.7, { light: lightOf("end") }, onlyKeys),
         rest(1.8, onlyKeys),
         rest(2.8, normal),
-        move(0.6, { lines: 0 }, test),
-        move(1.4, { cut: 0 }, test),
-        move(1.3, { light: lightOf("quiet"), pair: SECONDS.length - 1, id: 0, rest: 0 }, test),
+        move(0.6, { lines: 0 }, back),
+        move(1.4, { cut: 0 }, back),
+        move(1.3, { light: lightOf("quiet"), pair: SECONDS.length - 1, id: 0, rest: 0 }, back),
       ],
     },
     {
