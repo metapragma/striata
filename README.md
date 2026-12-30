@@ -21,19 +21,20 @@ Use Node 26 (see `.node-version`) and pnpm. Node 22 (22.12 or later) and
 Node 24 also work.
 The pnpm version is pinned in `package.json`.
 
-| Command          | What it does                                                 |
-| ---------------- | ------------------------------------------------------------ |
-| `pnpm install`   | Installs the dependencies.                                   |
-| `pnpm dev`       | Starts the app with hot reload.                              |
-| `pnpm build`     | Type check, then production build to `dist/`.                |
-| `pnpm lint`      | Biome: format, lint, and the import rules.                   |
-| `pnpm lint:fix`  | The same, and applies the safe fixes.                        |
-| `pnpm typecheck` | TypeScript, all sub-projects.                                |
-| `pnpm test`      | Unit and property tests (Vitest and fast-check).             |
-| `pnpm test:deep` | The same tests with 5000 random cases for each property.     |
-| `pnpm e2e`       | Builds the app, opens each scene in Chromium, and checks it. |
-| `pnpm check`     | All of the checks above.                                     |
-| `pnpm look <id>` | Writes sheets with frames of one scene, and its sentences.   |
+| Command           | What it does                                                      |
+| ----------------- | ----------------------------------------------------------------- |
+| `pnpm install`    | Installs the dependencies.                                        |
+| `pnpm dev`        | Starts the app with hot reload.                                   |
+| `pnpm build`      | Type check, then production build to `dist/`.                     |
+| `pnpm build:page` | The app with all scenes as one HTML file, `dist-page/index.html`. |
+| `pnpm lint`       | Biome: format, lint, and the import rules.                        |
+| `pnpm lint:fix`   | The same, and applies the safe fixes.                             |
+| `pnpm typecheck`  | TypeScript, all sub-projects.                                     |
+| `pnpm test`       | Unit and property tests (Vitest and fast-check).                  |
+| `pnpm test:deep`  | The same tests with 5000 random cases for each property.          |
+| `pnpm e2e`        | Builds the app, opens each scene in Chromium, and checks it.      |
+| `pnpm check`      | All of the checks above.                                          |
+| `pnpm look <id>`  | Writes sheets with frames of one scene, and its sentences.        |
 
 Before the first `pnpm e2e`, run `pnpm exec playwright install chromium` one
 time. `pnpm e2e` writes one screenshot for each step of each scene to
