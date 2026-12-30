@@ -115,6 +115,7 @@ export const LIGHTS = {
   again: inRows([NEW], all()),
   sameId: inRows([...ADA, NEW], inColumns(["id"], "id", "base")),
   rule: inColumns(["id"], "id", "base"),
+  ruleAll: inColumns(["id"], "id", "base", "name"),
   two: none,
   code: inColumns(["code"], "code"),
   codeDay: inColumns(["code", "day"], "code", "day"),

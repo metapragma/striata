@@ -30,7 +30,7 @@ const change = ({ copied }: PriceModel): string =>
 const twoBases = ({ copied }: PriceModel): string =>
   `Now ${copied.teacher} has two bases: an error.`;
 const unseen = "The database does not see it.";
-const oneKey = "The key here is trainee and base.";
+const oneKey = "Trainee and base are a key here.";
 const checksTwo = "This key checks rule two.";
 const noKey = "But no key checks rule one.";
 
@@ -50,13 +50,14 @@ const breaks = "This breaks rule two.";
 const alone = "Each table alone looks right.";
 const join = "Only a join shows the error.";
 
-const columns = "Rule two needs all three columns.";
+const isDependency = "Rule two is a dependency, too.";
+const columns = "It needs all three columns.";
 const nowhere = "Now no table has all three.";
 const uncheck = "So no key can check rule two.";
 const lost = "The dependency is not preserved.";
 const compare = "Compare it with the one table.";
 const here = ({ copied }: PriceModel): string => `One table: ${copied.teacher} can have two bases.`;
-const third = "Third normal form allows this.";
+const third = "Third normal form allows a copy.";
 const there = ({ broken }: PriceModel): string => `Two tables: two teachers in ${broken?.base}.`;
 const each = "Each design misses one error.";
 const noCut = "No cut here checks both rules.";
@@ -180,7 +181,8 @@ export const scene = defineScene<PriceParams, PriceModel>({
       title: "Compare the two",
       controls: [],
       beats: [
-        move(0.8, { light: lightOf("columns"), lines: 0 }, columns),
+        move(0.8, { light: lightOf("columns"), lines: 0 }, isDependency),
+        rest(1.6, isDependency),
         rest(2, columns),
         rest(2, nowhere),
         rest(2, uncheck),
