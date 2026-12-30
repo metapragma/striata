@@ -1,5 +1,6 @@
 /** The picture: a story with the places of one form. */
 
+import { drawArc } from "../../../math/cut/arc";
 import {
   cellOf,
   type Form,
@@ -25,10 +26,8 @@ import {
 } from "../../../math/cut/table";
 import {
   type Area,
-  type Dot,
   type Drawing,
   inkOn,
-  type Line,
   type Place,
   type Surface,
   visible,
@@ -42,8 +41,6 @@ import { ALL_PILOTS, flightsOf, type Story } from "./story";
 const BELOW = 0.45;
 /** The way of a row that comes, in hundredths of the picture height. */
 const WAY = { below: 2.4, beside: { wide: 6, tall: 1.5 } } as const;
-/** The parts of the round line between two rows. */
-const ARC_PARTS = 32;
 
 export function draw(form: Form, story: Story, pick: number): Drawing<Tone> {
   const { cut, chen } = story;
@@ -127,11 +124,14 @@ export function draw(form: Form, story: Story, pick: number): Drawing<Tone> {
 
   // The line between two rows of the same pilot. It starts and ends beside the two ids.
   const [from, to] = story.link.rows.map((j) => middleOf(spanAt(j))) as [number, number];
-  const arc = Array.from({ length: ARC_PARTS + 1 }, (_, i): Place => {
-    const angle = (i / ARC_PARTS) * story.link.way * Math.PI;
-    return [seam + form.arc * Math.sin(angle), mix(from, to, (1 - Math.cos(angle)) / 2)];
+  const arc = drawArc(form, {
+    key: "link",
+    x: seam,
+    from,
+    to,
+    depth: form.arc,
+    way: story.link.way,
   });
-  const linked = story.link.way > 0 ? 1 : 0;
 
   // The lines between equal ids of the two parts. A bright line lies on the others.
   const lookUps = PILOTS.flatMap((_, i) => (ROWS_OF[i] ?? []).map((j) => ({ i, j })))
@@ -164,27 +164,8 @@ export function draw(form: Form, story: Story, pick: number): Drawing<Tone> {
       ...flightRows.flatMap(({ surfaces }) => surfaces),
       ...cover.surfaces,
     ]),
-    lines: visible([
-      ...lookUps.flatMap(({ lines }) => lines),
-      {
-        key: "link",
-        points: arc,
-        width: form.line[0],
-        tone: "text",
-        strength: linked,
-      } as Line<Tone>,
-    ]),
-    dots: visible([
-      ...lookUps.flatMap(({ dots }) => dots),
-      { key: "link-from", at: [seam, from], radius: form.dot[0], tone: "text", strength: linked },
-      {
-        key: "link-to",
-        at: arc.at(-1) ?? [seam, from],
-        radius: form.dot[0],
-        tone: "text",
-        strength: linked,
-      },
-    ] as Dot<Tone>[]),
+    lines: visible([...lookUps.flatMap(({ lines }) => lines), ...arc.lines]),
+    dots: visible([...lookUps.flatMap(({ dots }) => dots), ...arc.dots]),
     labels: visible([
       ...names,
       ...blocks.flatMap(({ labels }) => labels),

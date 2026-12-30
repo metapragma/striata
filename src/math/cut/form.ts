@@ -220,17 +220,20 @@ export function flightPart(
   };
 }
 
-/** The place of a cell of the pilots in a row that starts at `left`: from its column to the next one. */
-export function cellOf(
-  { columns, width }: Row<PilotColumn>,
-  column: PilotColumn,
+/** The space before the letters of a cell. */
+export const PAD = 2.2;
+
+/** The place of a cell in a row that starts at `left`: from its column to the next one. */
+export function cellOf<Name extends string>(
+  { columns, width }: Row<Name>,
+  column: Name,
   left: number,
+  pad = PAD,
 ): readonly [from: number, to: number] {
   const i = columns.findIndex(({ name }) => name === column);
   const [here, next] = [columns[i], columns[i + 1]];
   const [first] = columns;
-  /** The space before the letters of a cell. */
-  const space = Math.min(first?.x ?? 0, 2.2);
+  const space = Math.min(first?.x ?? 0, pad);
   return [
     i <= 0 ? left : left + (here?.x ?? 0) - space,
     next === undefined ? left + width : left + next.x - space,

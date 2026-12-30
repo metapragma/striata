@@ -39,11 +39,12 @@ export function partName(
   side: Side,
   { left, top, row }: Part<string>,
   { apart }: Cut,
+  word: string = WORDS[side],
 ): Label<Tone> {
   return text(
     `name-${side}`,
     [left + (row.columns[0]?.x ?? 0), top - form.name.up],
-    [{ text: WORDS[side], tone: "text", dot: side }],
+    [{ text: word, tone: "text", dot: side }],
     "text",
     "name",
     { anchor: "start", size: form.name.size, strength: smooth(within(apart, 0.6, 1)) },

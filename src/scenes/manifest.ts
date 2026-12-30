@@ -40,6 +40,11 @@ export const manifest: readonly SceneEntry[] = [
     load: () => import("./cut-and-join/scene").then((module) => module.scene),
   },
   {
+    id: "when-to-cut",
+    title: "Normalization: when to cut",
+    load: () => import("./when-to-cut/scene").then((module) => module.scene),
+  },
+  {
     id: "placeholder-rotation",
     title: "Placeholder: rotate a vector",
     load: () => import("./placeholder-rotation/scene").then((module) => module.scene),
