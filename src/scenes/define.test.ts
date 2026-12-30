@@ -1402,13 +1402,21 @@ describe("the scene", () => {
     const plain = defineScene(definition(CONTROL));
     expect(plain.id).toBe("test-scene");
     expect(plain.title).toBe("Test scene");
-    expect(plain.source).toBeNull();
+    expect(plain.sources).toEqual([]);
 
     const source = { book: "some-book", chapter: "3", pages: [10, 12] } as const;
     const fromBook = defineScene({ ...definition(CONTROL), id: "book-scene", source });
     expect(fromBook.id).toBe("book-scene");
     expect(fromBook.title).toBe("Test scene");
-    expect(fromBook.source).toEqual({ book: "some-book", chapter: "3", pages: [10, 12] });
+    expect(fromBook.sources).toEqual([source]);
+  });
+
+  it("can come from more than one book", () => {
+    const source = [
+      { book: "some-book", chapter: "3", pages: [10, 12] },
+      { book: "other-book", chapter: "5" },
+    ] as const;
+    expect(defineScene({ ...definition(CONTROL), source }).sources).toEqual(source);
   });
 });
 

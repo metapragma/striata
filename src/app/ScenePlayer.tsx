@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPlayerStore, type Player, type PlayerStore, usePlayer } from "../player/store";
 import { useClock } from "../player/useClock";
+import { sourceText } from "../scenes/source";
 import type { Scene } from "../scenes/types";
 import { Stage } from "../stage/Stage";
 import { progressStore } from "../storage/progress";
@@ -76,12 +77,12 @@ export function ScenePlayer({ scene, link }: ScenePlayerProps) {
       <a className="phone-only" href="./">
         All scenes
       </a>
-      {scene.source !== null && (
-        <p className="source muted">
-          Source: {scene.source.book}, chapter {scene.source.chapter}
-          {scene.source.pages !== undefined &&
-            `, pages ${scene.source.pages[0]} to ${scene.source.pages[1]}`}
-        </p>
+      {scene.sources.length > 0 && (
+        <div className="source muted">
+          {scene.sources.map(sourceText).map((text) => (
+            <p key={text}>Source: {text}</p>
+          ))}
+        </div>
       )}
     </main>
   );

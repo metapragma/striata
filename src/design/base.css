@@ -757,6 +757,8 @@ input[type="range"]::-moz-range-thumb {
     display: flex;
     flex-direction: column;
     min-height: 100dvh;
+    /* The playback part is at the same place on a short page and on a page that scrolls. */
+    padding-bottom: 0;
   }
 
   .player-picture {

@@ -42,7 +42,8 @@ research file fails in `pnpm test`.
 - Each step and each beat has a caption. Write captions as full sentences. A
   caption can show a number from the model, but it must not calculate.
 - Do not copy text or figures from a book into the repository. Refer to the
-  book with `source: { book, chapter, pages }`.
+  book with `source: { book, chapter, pages }`. For more than one book, give a list
+  of them.
 
 ## Tests
 

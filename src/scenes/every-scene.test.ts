@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { CAPTION, edgesOf, typeset } from "../math/drawing";
 import type { Overrides } from "../timeline/takeover";
 import { loadScene, manifest } from "./manifest";
+import { rangesOf } from "./source";
 import type { Frame, Scene, SceneControl } from "./types";
 
 const NONE: Overrides = {};
@@ -106,6 +107,13 @@ describe("the scene folders", () => {
 });
 
 describe.each(scenes.map((scene) => [scene.id, scene] as const))("the scene %s", (_, scene) => {
+  it("names the pages of each book from the first to the last", () => {
+    for (const { book, pages } of scene.sources) {
+      const numbers = rangesOf(pages).flat();
+      expect(numbers, book).toEqual(numbers.toSorted((a, b) => a - b));
+    }
+  });
+
   it("has full sentences at each moment", () => {
     expect(wrong(scene, isText)).toEqual([]);
   });
