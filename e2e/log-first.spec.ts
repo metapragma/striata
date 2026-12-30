@@ -11,7 +11,7 @@ test("a click on the note or on a disk answers the question", async ({ page }) =
   await expect(areas(page)).toHaveCount(2);
   await press(page, "The note must go first");
   await expect(page.getByTestId("ask")).toHaveCount(0);
-  await expect(caption(page)).toHaveText("The note? Look why not the page.");
+  await expect(caption(page)).toHaveText("Right, the note. But look why.");
 
   await openQuestion(page, SCENE, "four");
   await expect(areas(page)).toHaveCount(4);
@@ -31,8 +31,11 @@ test("the person makes the disk that nobody can repair, and then a good one", as
   // The memory is empty, so nothing more can go down.
   await expect(areas(page)).toHaveCount(1);
 
-  await press(page, "Cut the power");
+  await press(page, "Start again");
+  await expect(caption(page)).toHaveText("Send the page or the note down.");
   await press(page, "Send the note to the disk");
+  await press(page, "Send the page to the disk");
+  await expect(caption(page)).toHaveText("Both are down. Cut the power.");
   await press(page, "Cut the power");
   await expect(caption(page)).toHaveText("The note brings the 60 back.");
   expect(errors).toEqual([]);

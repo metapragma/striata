@@ -21,6 +21,7 @@ import {
   type LineForm,
   type Look,
   logLine,
+  NOTHING,
   onArc,
   type Piece,
   pageCard,
@@ -34,7 +35,11 @@ import type { Form, RoomForm } from "./form";
 import { DISKS, NEW, NOTE_DISK, OLD, type Sent } from "./story";
 
 const NOTE_WORDS = { name: "note", words: `was ${OLD}, now ${NEW}` } as const;
+const NO_NOTE = "no note";
 const PAGE_NAME = "page";
+/** The words on the button. After a cut, the same button starts again. */
+const powerWords = (pressed: Pressed | null): string =>
+  pressed?.cut === true ? "Start again" : "Cut the power";
 /** The name of each disk of the square, for the question. */
 export const DISK_NAMES = DISKS.map(
   ({ page, note }) => `${page ? NEW : OLD}, ${note ? "with a note" : "no note"}`,
@@ -47,7 +52,7 @@ export interface Pressed extends Sent {
 
 const LINE = 0.5;
 /** The part of its strength that a line loses while it is quiet. */
-const QUIET = 0.6;
+const QUIET = 0.35;
 /** A part that comes shows at the end of its way, after the other part has left. */
 const afterOther = (strength: number): number => smooth(within(strength, 0.5, 1));
 
@@ -66,28 +71,24 @@ function oldPriceAt(at: Place, form: LineForm): Place {
   return [right - after - widthOf(`${OLD}`, form.size) / 2, at[1]];
 }
 
-/** A disk with its page and its note. The four disks of the square and the large disk have the same parts. */
-function disk(
+/** A disk with its page and its note: one of the four disks of the square. */
+function smallDisk(
   key: string,
   at: Place,
   form: RoomForm,
+  noNote: number,
   { page, note }: Sent,
-  look: { readonly page: Look; readonly note: Look; readonly hole: number },
+  look: Look,
 ): Piece {
   const noteAt = plus(at, form.noteAt);
   return together([
-    emptyLine(`${key} no note`, noteAt, form.note, look.hole),
     note
-      ? logLine(`${key} note`, noteAt, form.note, NOTE_WORDS, look.note)
-      : { surfaces: [], labels: [] },
-    pageCard(
-      `${key} page`,
-      plus(at, form.pageAt),
-      form.page,
-      PAGE_NAME,
-      page ? NEW : OLD,
-      look.page,
-    ),
+      ? logLine(`${key} note`, noteAt, form.note, NOTE_WORDS, look)
+      : emptyLine(`${key} no note`, noteAt, form.note, look.strength, {
+          text: NO_NOTE,
+          size: noNote,
+        }),
+    pageCard(`${key} page`, plus(at, form.pageAt), form.page, PAGE_NAME, page ? NEW : OLD, look),
   ]);
 }
 
@@ -96,70 +97,89 @@ export function draw(form: Form, shot: Shot, pressed: Pressed | null): Drawing<T
   const inMemory = { note: plus(memory, large.noteAt), page: plus(memory, large.pageAt) };
   const onDisk = { note: plus(diskAt, large.noteAt), page: plus(diskAt, large.pageAt) };
   const { power, light, square } = shot;
-  const words = smooth(power);
-  const big = square > 0 ? 0 : 1;
+  // When the power is on again, the story starts again. So no part flies back: the
+  // old state goes in the first half, and the start comes in the second half.
+  const isOff = power < 1;
+  const isBack = isOff && power > 0;
+  const on = smooth(within(power, 0.5, 1));
+  // The four disks go in the same way, when the last step comes.
+  const big = square === 0 ? 1 : isBack ? on : 0;
 
   // The memory: a copy of the page comes up, its price changes, and the note comes.
-  const lifted = smoother(shot.lifted);
-  const lift: Look = { light: light.memoryPage, strength: words * big };
+  const lift: Look = { light: light.memoryPage, strength: on * big };
   const price = { from: OLD, to: NEW, k: shot.edited };
-  const memoryNote: Look = { light: light.memoryNote, strength: words * big * smooth(shot.noted) };
-  const memoryPieces = [
+  const memoryNote: Look = { light: light.memoryNote, strength: on * big * smooth(shot.noted) };
+  const memoryPiece = together([
     shot.lifted >= 1
       ? pageCard("memory page", inMemory.page, large.page, PAGE_NAME, price, lift)
-      : null,
+      : NOTHING,
     logLine("memory note", inMemory.note, large.note, NOTE_WORDS, memoryNote),
-  ].filter((piece) => piece !== null);
+  ]);
 
   // The disk. Before the copy arrives, the old page is there.
-  const repairing = shot.page >= 1 && shot.repair > 0;
-  const diskPrice = repairing
-    ? { from: NEW, to: OLD, k: within(shot.repair, 0.5, 1) }
-    : shot.page >= 1
-      ? NEW
-      : OLD;
-  const diskPage: Look = { light: light.diskPage, strength: big };
-  const diskNote: Look = { light: light.diskNote, strength: big };
-  const diskPieces = [
-    emptyLine("disk no note", onDisk.note, large.note, big),
-    shot.note >= 1 ? logLine("disk note", onDisk.note, large.note, NOTE_WORDS, diskNote) : null,
-    pageCard("disk page", onDisk.page, large.page, PAGE_NAME, diskPrice, diskPage),
-  ].filter((piece) => piece !== null);
+  const isDown = shot.page >= 1;
+  const diskPrice =
+    isOff && shot.page > 0 && !isDown
+      ? { from: NEW, to: OLD, k: 1 - shot.page }
+      : isDown && shot.repair > 0
+        ? { from: NEW, to: OLD, k: within(shot.repair, 0.5, 1) }
+        : isDown
+          ? NEW
+          : OLD;
+  const diskNote = shot.note >= 1 ? 1 : isOff ? smooth(within(shot.note, 0.5, 1)) : 0;
+  const diskPiece = together([
+    emptyLine("disk no note", onDisk.note, large.note, big * smooth(shot.noted) * (1 - diskNote), {
+      text: NO_NOTE,
+      size: form.noNote.large,
+    }),
+    logLine("disk note", onDisk.note, large.note, NOTE_WORDS, {
+      light: light.diskNote,
+      strength: big * diskNote,
+    }),
+    pageCard("disk page", onDisk.page, large.page, PAGE_NAME, diskPrice, {
+      light: light.diskPage,
+      strength: big,
+    }),
+  ]);
 
   // The parts on their way go over the other parts.
   const way = (k: number, from: Place, to: Place): Place => [
     mix(from[0], to[0], smoother(k)),
     mix(from[1], to[1], smoother(k)),
   ];
-  const onWay = (k: number): boolean => k > 0 && k < 1;
-  const flying = [
-    onWay(shot.lifted)
+  const isOnWay = (k: number): boolean => !isOff && k > 0 && k < 1;
+  const bright: Look = { light: 1, strength: 1 };
+  const flying = together([
+    isOnWay(shot.lifted)
       ? pageCard(
           "copy up",
           way(shot.lifted, onDisk.page, inMemory.page),
           large.page,
           PAGE_NAME,
           OLD,
-          { light: 1, strength: smooth(within(lifted, 0, 0.2)) },
+          bright,
         )
-      : null,
-    onWay(shot.page)
+      : NOTHING,
+    isOnWay(shot.page)
       ? pageCard(
           "copy down",
           way(shot.page, inMemory.page, onDisk.page),
           large.page,
           PAGE_NAME,
           NEW,
-          { light: 1, strength: 1 },
+          bright,
         )
-      : null,
-    onWay(shot.note)
-      ? logLine("note down", way(shot.note, inMemory.note, onDisk.note), large.note, NOTE_WORDS, {
-          light: 1,
-          strength: 1,
-        })
-      : null,
-  ].filter((piece) => piece !== null);
+      : NOTHING,
+    isOnWay(shot.note)
+      ? logLine(
+          "note down",
+          way(shot.note, inMemory.note, onDisk.note),
+          large.note,
+          NOTE_WORDS,
+          bright,
+        )
+      : NOTHING,
+  ]);
 
   // After the crash, the place of the memory is free for the question about the price.
   const cardTop = onDisk.page[1] - large.page.height / 2;
@@ -191,30 +211,21 @@ export function draw(form: Form, shot: Shot, pressed: Pressed | null): Drawing<T
     past("new", `always ${NEW}`, shot.pasts.new),
   ];
 
-  // The price comes back from the note. If the page did not go down, the page still has it.
-  const flight = smoother(within(shot.repair, 0, 0.8));
+  // The price comes from the note. Without a note, the page itself still has it.
+  const { repair } = shot;
+  const flight = isBack || shot.note < 1 ? 1 : smoother(within(repair, 0, 0.8));
   const resultAt: Place = [onDisk.page[0], result.y];
-  const from =
-    shot.page > 0
-      ? oldPriceAt(onDisk.note, large.note)
-      : plus(onDisk.page, [0, large.page.numberDown]);
+  const shows = big * smooth(isBack ? within(repair, 0.6, 1) : within(repair, 0, 0.15));
   const answer: Text[] =
-    shot.repair > 0
+    repair > 0
       ? [
           centered(
             "repaired price",
-            onArc(from, resultAt, shot.page > 0 ? 8 : 0, flight),
+            onArc(oldPriceAt(onDisk.note, large.note), resultAt, 8, flight),
             `${OLD}`,
             "answer",
             "big",
-            {
-              size: mix(
-                shot.page > 0 ? large.note.size : large.page.numberSize,
-                result.size,
-                flight,
-              ),
-              strength: smooth(within(shot.repair, 0, 0.15)) * big,
-            },
+            { size: mix(large.note.size, result.size, flight), strength: shows },
           ),
         ]
       : [];
@@ -226,29 +237,28 @@ export function draw(form: Form, shot: Shot, pressed: Pressed | null): Drawing<T
     ],
     width: LINE,
     tone: "text",
-    strength: smooth(within(shot.repair, 0.85, 1)) * big,
+    strength: smooth(within(repair, 0.85, 1)) * big,
   };
 
-  const four = square > 0 ? drawSquare(form, shot) : { surfaces: [], labels: [], lines: [] };
-  const memoryPiece = together(memoryPieces);
-  const diskPiece = together(diskPieces);
-  const flyingPiece = together(flying);
+  const four = square > 0 ? drawSquare(form, shot, isBack ? power : 0) : { ...NOTHING, lines: [] };
+  // The names go when the four disks come. The name of the memory also goes when something else is in its place.
+  const named = square > 0 && !isBack ? 1 - smooth(within(square, 0, 0.3)) : big;
+  const taken = isOff ? Math.max(shot.pasts.old, repair) : 0;
+  const passing = form.names.inWay && isOnWay(shot.note) ? shot.note : 0;
+  const passes = smooth(Math.min(within(passing, 0.1, 0.35), 1 - within(passing, 0.7, 0.95)));
 
-  const powerButton =
-    pressed === null
-      ? { surfaces: [], labels: [] }
-      : button(
-          "power",
-          form.power.at,
-          form.power.size,
-          pressed.cut ? "Power on again" : "Cut the power",
-          form.power.words,
-          1,
-        );
+  const powerButton = button(
+    "power",
+    form.power.at,
+    form.power.size,
+    powerWords(pressed),
+    form.power.words,
+    smooth(within(shot.free, 0.5, 1)),
+  );
 
   return drawingOf({
     surfaces: visible([
-      room("memory", memory, large.size, words * big),
+      room("memory", memory, large.size, on * big),
       ...memoryPiece.surfaces,
       room("disk", diskAt, large.size, big),
       ...diskPiece.surfaces,
@@ -257,15 +267,15 @@ export function draw(form: Form, shot: Shot, pressed: Pressed | null): Drawing<T
     ]),
     lines: visible([...stories.map(({ line }) => line), answerLine, ...four.lines]),
     labels: visible([
-      centered("memory name", form.names.memory, "Memory", blend("muted", "text", words), "name", {
+      centered("memory name", form.names.memory, "Memory", blend("muted", "text", on), "name", {
         anchor: "start",
         size: form.names.size,
-        strength: 1 - smooth(within(square, 0, 0.3)),
+        strength: named * (1 - smooth(within(taken, 0, 0.5))),
       }),
       centered("disk name", form.names.disk, "Disk", "text", "name", {
         anchor: "start",
         size: form.names.size,
-        strength: 1 - smooth(within(square, 0, 0.3)),
+        strength: named * (1 - passes),
       }),
       ...memoryPiece.labels,
       ...diskPiece.labels,
@@ -273,40 +283,58 @@ export function draw(form: Form, shot: Shot, pressed: Pressed | null): Drawing<T
       ...four.labels,
       ...powerButton.labels,
       ...NOTE_IDS.map((id) =>
-        typeset<Tone>(`note ${id}`, form.notes.at, NOTES[id], "text", "note", {
-          anchor: "start",
-          size: form.notes.size,
-          strength: afterOther(shot.notes[id]),
-        }),
+        typeset<Tone>(
+          `note ${id}`,
+          square > 0 ? form.notes.low : form.notes.at,
+          NOTES[id],
+          "text",
+          "note",
+          { anchor: "start", size: form.notes.size, strength: afterOther(shot.notes[id]) },
+        ),
       ),
     ]),
     areas: areasOf(form, shot, inMemory, pressed),
     moving: {
       plates: [],
-      surfaces: visible(flyingPiece.surfaces),
+      surfaces: visible(flying.surfaces),
       lines: [],
-      labels: visible([...flyingPiece.labels, ...answer]),
+      labels: visible([...flying.labels, ...answer]),
     },
   });
 }
 
+/** A room on its way to its small form. First its parts go up and down, and then to the side, so they do not meet. */
+function between(a: RoomForm, b: RoomForm, across: number, down: number): RoomForm {
+  const place = (from: Place, to: Place): Place => [
+    mix(from[0], to[0], across),
+    mix(from[1], to[1], down),
+  ];
+  return {
+    size: place(a.size, b.size),
+    note: mixAll(a.note, b.note, across),
+    noteAt: place(a.noteAt, b.noteAt),
+    page: mixAll(a.page, b.page, down),
+    pageAt: place(a.pageAt, b.pageAt),
+  };
+}
+
 /** The four disks that a crash can leave. They come out of the one large disk. */
-function drawSquare(form: Form, shot: Shot) {
-  const k = smoother(within(shot.square, 0.15, 1));
+function drawSquare(form: Form, shot: Shot, leaves: number) {
+  const progress = leaves > 0 ? 1 : shot.square;
+  const across = smoother(within(progress, 0.35, 0.9));
+  const down = smoother(within(progress, 0, 0.55));
+  const stays = 1 - smooth(within(leaves, 0, 0.5));
+  const shape = between(form.room, form.small, across, down);
   const rooms = DISKS.map((sent, i) => {
     const corner = form.corners[i] ?? form.disk;
-    const at: Place = [mix(form.disk[0], corner[0], k), mix(form.disk[1], corner[1], k)];
-    const shape = mixAll(form.room, form.small, k);
+    const at: Place = [mix(form.disk[0], corner[0], across), mix(form.disk[1], corner[1], across)];
     // The large disk looks like one of the four. The others show when they are beside it.
-    const strength = i === NOTE_DISK ? 1 : smooth(within(k, 0.72, 1));
-    const light = shot.disks[i] ?? 0;
-    const look: Look = { light, strength };
+    const strength = stays * (i === NOTE_DISK ? 1 : smooth(within(progress, 0.75, 1)));
     return together([
       { surfaces: [room(`disk ${i}`, at, shape.size, strength)], labels: [] },
-      disk(`disk ${i}`, at, shape, sent, {
-        page: look,
-        note: look,
-        hole: sent.note ? 0 : strength,
+      smallDisk(`disk ${i}`, at, shape, form.noNote.small, sent, {
+        light: shot.disks[i] ?? 0,
+        strength,
       }),
     ]);
   });
@@ -314,10 +342,22 @@ function drawSquare(form: Form, shot: Shot) {
   const { size } = form.small;
   const [half, high] = [size[0] / 2, size[1] / 2];
   const [first, bad, noted, last] = form.corners;
-  const across = ([x, y]: Place, [toX]: Place): readonly Place[] => [
-    [x + half + 1.2, y],
-    [toX - half - 1.2, y],
-  ];
+  const { around } = form.ways;
+  /** A way from a disk to the one beside it. `side` is -1 over the disks, and 1 below them. */
+  const sideways = ([x, y]: Place, [toX]: Place, side: -1 | 1): readonly Place[] => {
+    const [edge, far] = [y + side * (high + 1), y + side * (high + around)];
+    return around === 0
+      ? [
+          [x + half + 1.2, y],
+          [toX - half - 1.2, y],
+        ]
+      : [
+          [x, edge],
+          [x, far],
+          [toX, far],
+          [toX, edge],
+        ];
+  };
   const downward = ([x, y]: Place, [, toY]: Place): readonly Place[] => [
     [x, y + high + 1.2],
     [x, toY - high - 1.2],
@@ -328,8 +368,8 @@ function drawSquare(form: Form, shot: Shot) {
     note: blend(shot.answer > 0 ? "answer" : "text", "muted", shot.quiet.note),
   };
   const ways = [
-    { key: "page", points: [across(first, bad), downward(bad, last)] },
-    { key: "note", points: [downward(first, noted), across(noted, last)] },
+    { key: "page", points: [sideways(first, bad, -1), downward(bad, last)] },
+    { key: "note", points: [downward(first, noted), sideways(noted, last, 1)] },
   ] as const;
   const said = {
     page: ["page first", "then the note"],
@@ -341,7 +381,7 @@ function drawSquare(form: Form, shot: Shot) {
       points: part,
       width: LINE,
       tone: tones[key],
-      strength: smooth(shot.ways[key]) * (1 - QUIET * shot.quiet[key]),
+      strength: stays * smooth(shot.ways[key]) * (1 - QUIET * shot.quiet[key]),
     })),
   );
   const labels: Text[] = ways.flatMap(({ key }) =>
@@ -350,7 +390,7 @@ function drawSquare(form: Form, shot: Shot) {
       return centered(`way ${key} words ${i}`, place.at, text, tones[key], "note", {
         anchor: place.anchor,
         size: form.ways.size,
-        strength: smooth(shot.ways[key]),
+        strength: stays * smooth(shot.ways[key]),
       });
     }),
   );
@@ -394,29 +434,29 @@ function areasOf(
   if (pressed === null) {
     return [];
   }
-  const send = pressed.cut
+  const { note: noteDown, page: pageDown, cut } = pressed;
+  const send = cut
     ? []
     : [
         areaAt(inMemory.note, noteSize, "round", {
           key: "send note",
           label: "Send the note to the disk",
-          pressed: pressed.note,
           set: { sendNote: 1 },
         }),
         areaAt(inMemory.page, pageSize, "box", {
           key: "send page",
           label: "Send the page to the disk",
-          pressed: pressed.page,
           set: { sendPage: 1 },
         }),
       ];
-  // The power is first in the list, so it keeps its place when the two others go.
+  // The button is first in the list, so it keeps its place when the two others go. After
+  // a cut, a second press gives back all that the person did: the lost memory does not come back.
   return [
     areaAt(form.power.at, form.power.size, "round", {
       key: "cut",
-      label: "Cut the power",
-      pressed: pressed.cut,
-      set: { cut: 1 },
+      label: powerWords(pressed),
+      pressed: cut,
+      set: cut ? { cut: 1, sendNote: noteDown ? 1 : 0, sendPage: pageDown ? 1 : 0 } : { cut: 1 },
     }),
     ...send,
   ];

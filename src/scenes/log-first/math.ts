@@ -12,7 +12,7 @@ import type { Drawing } from "../../math/drawing";
 import { clamp, mixAll } from "../../math/motion";
 import type { Tone } from "../../math/recovery/parts";
 import { draw, type Pressed } from "./math/draw";
-import { SHOTS, type Shot, shotAfter } from "./math/film";
+import { disks, SHOTS, type Shot, shotAfter } from "./math/film";
 import { TALL, WIDE } from "./math/form";
 import { BAD_DISK, NEW, OLD } from "./math/story";
 
@@ -41,6 +41,8 @@ export interface LogFirstModel {
   readonly now: number;
   /** What the person said about the first question. */
   readonly first: "page" | "note" | "no difference" | null;
+  /** The disk that the person selected, from 1 to 4. 0: none. */
+  readonly disk: number;
   /** True if the person found the disk that nobody can repair. */
   readonly found: boolean;
   /** What the person has done at the end of the scene. */
@@ -64,7 +66,11 @@ export function model(params: LogFirstParams): LogFirstModel {
     page: params.sendPage >= 1,
     cut: params.cut >= 1,
   };
-  const film = shotAt(params.shot);
+  const shown = shotAt(params.shot);
+  const film =
+    params.disk > 0
+      ? { ...shown, disks: mixAll(shown.disks, disks(params.disk - 1), shown.chosen) }
+      : shown;
   const isFree = film.free === 1;
   const now = isFree ? shotAfter(film, pressed, pressed.cut) : film;
   const hands = isFree ? pressed : null;
@@ -74,6 +80,7 @@ export function model(params: LogFirstParams): LogFirstModel {
     old: OLD,
     now: NEW,
     first: FIRST[params.first] ?? null,
+    disk: params.disk,
     found: params.disk === BAD_DISK + 1,
     pressed,
   };

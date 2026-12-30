@@ -2,12 +2,22 @@
  * The shots of the scene, in order. A shot is the state of the picture at a
  * moment of rest. The timeline goes from shot to shot.
  */
-import { BAD_DISK, END_DISK, NOTE_DISK, OLD, START_DISK } from "./story";
+import {
+  BAD_DISK,
+  DISKS,
+  END_DISK,
+  isRepaired,
+  NEW,
+  NOTE_DISK,
+  OLD,
+  type Sent,
+  START_DISK,
+} from "./story";
 
 export const NOTES = {
-  early: "Memory is small. A page can go down early.",
-  lost: "The note was only in the memory.",
-  same: `The repair writes ${OLD} over ${OLD}.`,
+  rule: `If Ada does not finish, the ${OLD} must come back.`,
+  early: "Memory is small. The page cannot wait for Ada.",
+  lost: `If Ada wrote the ${NEW}, it must go.`,
   log: "All notes together are the log.",
 } as const;
 export type NoteId = keyof typeof NOTES;
@@ -42,6 +52,8 @@ export interface Shot {
   /** From 0 to 1: the four disks go to their corners. */
   readonly square: number;
   readonly disks: readonly number[];
+  /** 1: the disk that the person selected is bright, and not the disks above. */
+  readonly chosen: number;
   /** The two ways from the first disk to the last one. */
   readonly ways: { readonly page: number; readonly note: number };
   /** 1: the way is there, but the scene talks about the other one. */
@@ -62,8 +74,9 @@ const lights = (...bright: readonly (keyof Lights)[]): Lights => ({
 });
 const note = (shown: NoteId | null) =>
   Object.fromEntries(NOTE_IDS.map((id) => [id, id === shown ? 1 : 0])) as Shot["notes"];
-const disks = (...bright: readonly number[]): readonly number[] =>
-  [START_DISK, BAD_DISK, NOTE_DISK, END_DISK].map((i) => (bright.includes(i) ? 1 : 0));
+/** The light of the four disks, if only some of them are bright. */
+export const disks = (...bright: readonly number[]): readonly number[] =>
+  DISKS.map((_, i) => (bright.includes(i) ? 1 : 0));
 
 const START: Shot = {
   lifted: 0,
@@ -77,6 +90,7 @@ const START: Shot = {
   light: lights("diskPage"),
   square: 0,
   disks: disks(START_DISK, BAD_DISK, NOTE_DISK, END_DISK),
+  chosen: 0,
   ways: { page: 0, note: 0 },
   quiet: { page: 0, note: 0 },
   answer: 0,
@@ -96,17 +110,17 @@ const READY: Shot = {
 };
 
 /** First the page went down, and then the power failed. */
-const PAGE_DOWN: Shot = { ...READY, page: 1, light: lights("memoryPage", "diskPage") };
-const PAGE_CRASH: Shot = { ...PAGE_DOWN, power: 0, light: lights("diskPage") };
+const PAGE_DOWN: Shot = { ...READY, page: 1, light: lights("diskPage") };
+const PAGE_CRASH: Shot = { ...PAGE_DOWN, power: 0 };
 
-const NOTE_DOWN: Shot = { ...READY, note: 1, light: lights("memoryNote", "diskNote") };
+const NOTE_DOWN: Shot = { ...READY, note: 1, light: lights("diskNote") };
 const NOTE_CRASH: Shot = { ...NOTE_DOWN, power: 0, light: lights("diskPage", "diskNote") };
 const BOTH_DOWN: Shot = {
   ...NOTE_DOWN,
   page: 1,
-  light: lights("memoryPage", "diskPage", "diskNote"),
+  light: lights("diskPage", "diskNote"),
 };
-const BOTH_CRASH: Shot = { ...BOTH_DOWN, power: 0, light: lights("diskPage", "diskNote") };
+const BOTH_CRASH: Shot = { ...BOTH_DOWN, power: 0 };
 const REPAIRED: Shot = { ...BOTH_CRASH, repair: 1 };
 
 /** After the repair the disk has 60 and the note. It is one of the four disks. */
@@ -116,6 +130,7 @@ const FILM: readonly (readonly [string, Shot])[] = [
   ["price", START],
   ["copy", { ...START, lifted: 1, light: lights("memoryPage") }],
   ["new price", { ...START, lifted: 1, edited: 1, light: lights("memoryPage") }],
+  ["rule", { ...START, lifted: 1, edited: 1, light: lights("memoryPage"), notes: note("rule") }],
   ["with note", READY],
   ["early", { ...READY, notes: note("early") }],
   ["which first", { ...READY, asksFirst: 1 }],
@@ -131,7 +146,7 @@ const FILM: readonly (readonly [string, Shot])[] = [
   ["again", READY],
   ["note down", NOTE_DOWN],
   ["note crash", NOTE_CRASH],
-  ["note repair", { ...NOTE_CRASH, repair: 1, notes: note("same") }],
+  ["note repair", { ...NOTE_CRASH, repair: 1 }],
   ["power again", NOTE_DOWN],
   ["both down", BOTH_DOWN],
   ["both crash", BOTH_CRASH],
@@ -139,8 +154,10 @@ const FILM: readonly (readonly [string, Shot])[] = [
 
   ["square", SQUARE],
   ["which disk", { ...SQUARE, asksDisk: 1 }],
+  ["your disk", { ...SQUARE, disks: disks(BAD_DISK), chosen: 1 }],
   ["this disk", { ...SQUARE, disks: disks(BAD_DISK) }],
-  ["first disk", { ...SQUARE, disks: disks(START_DISK) }],
+  ["first disk", { ...SQUARE, disks: disks(START_DISK), ways: { page: 1, note: 1 } }],
+  ["last disk", { ...SQUARE, disks: disks(END_DISK), ways: { page: 1, note: 1 } }],
   ["two ways", { ...SQUARE, disks: disks(START_DISK, END_DISK), ways: { page: 1, note: 1 } }],
   [
     "bad way",
@@ -168,7 +185,7 @@ const FILM: readonly (readonly [string, Shot])[] = [
     },
   ],
 
-  ["try", { ...READY, light: lights("memoryPage", "memoryNote", "diskPage"), free: 1 }],
+  ["try", { ...READY, free: 1 }],
 ];
 
 const names = FILM.map(([name]) => name);
@@ -184,16 +201,22 @@ export function shotOf(name: string): number {
 }
 
 /** The shot after the person has sent the page or the note, or has cut the power. */
-export function shotAfter(shot: Shot, sent: { page: boolean; note: boolean }, cut: boolean): Shot {
+export function shotAfter(shot: Shot, sent: Sent, cut: boolean): Shot {
   const [page, noteDown] = [sent.page ? 1 : 0, sent.note ? 1 : 0];
-  const lost = sent.page && !sent.note;
+  const lost = cut && !isRepaired(sent) ? 1 : 0;
   return {
     ...shot,
     page,
     note: noteDown,
     power: cut ? 0 : 1,
-    repair: cut && !lost ? 1 : 0,
-    pasts: { old: cut && lost ? 1 : 0, new: cut && lost ? 1 : 0 },
-    light: { memoryPage: 1, memoryNote: 1, diskPage: 1, diskNote: 1 },
+    repair: cut ? 1 - lost : 0,
+    pasts: { old: lost, new: lost },
+    // What is already on the disk is quiet in the memory.
+    light: {
+      memoryPage: 1 - page,
+      memoryNote: 1 - noteDown,
+      diskPage: cut ? 1 : page,
+      diskNote: 1,
+    },
   };
 }

@@ -73,6 +73,7 @@ export function blend(from: Tone, to: Tone, k: number): Paint<Tone> {
 export interface PageForm {
   readonly width: number;
   readonly height: number;
+  /** 0: the page has no name. */
   readonly nameSize: number;
   /** From the middle of the card to the middle of the name, and to the middle of the number. */
   readonly nameUp: number;
@@ -87,6 +88,9 @@ export interface Look {
 }
 
 const PAGE_RADIUS = 2.6;
+/** A name in a smaller size than this is not readable, so it does not show. */
+const SMALLEST_NAME = 2.4;
+const namedAt = (size: number): number => smooth(within(size, SMALLEST_NAME, 1.2 * SMALLEST_NAME));
 
 /** A number that changes to another number: `k` goes from 0 to 1. In the middle of the change, no number is there. */
 export interface Turning {
@@ -124,7 +128,7 @@ export function pageCard(
     labels: [
       centered(`${key} name`, shifted(at, 0, -form.nameUp), name, ink, "note", {
         size: form.nameSize,
-        strength,
+        strength: strength * namedAt(form.nameSize),
       }),
       centered(`${key} number`, shifted(at, 0, form.numberDown), `${number}`, ink, "count", {
         size: form.numberSize,
@@ -148,8 +152,6 @@ export interface LineForm {
 /** Where a line of the log has its name and its words, from the middle of the line. */
 const nameAt = ({ width, pad }: LineForm): number => pad - width / 2;
 const wordsAt = ({ width, pad }: LineForm): number => width / 2 - pad;
-/** A name in a smaller size than this is not readable, so it does not show. */
-const SMALLEST_NAME = 2.4;
 
 export function logLine(
   key: string,
@@ -159,7 +161,6 @@ export function logLine(
   { light, strength }: Look,
 ): Piece {
   const ink = inkOn(light);
-  const named = smooth(within(form.nameSize, SMALLEST_NAME, 1.2 * SMALLEST_NAME));
   return {
     surfaces: [
       {
@@ -171,11 +172,15 @@ export function logLine(
       },
     ],
     labels: [
-      centered(`${key} name`, shifted(at, nameAt(form), 0), name, ink, "note", {
-        anchor: "start",
-        size: form.nameSize,
-        strength: strength * named,
-      }),
+      ...(name === ""
+        ? []
+        : [
+            centered(`${key} name`, shifted(at, nameAt(form), 0), name, ink, "note", {
+              anchor: "start",
+              size: form.nameSize,
+              strength: strength * namedAt(form.nameSize),
+            }),
+          ]),
       centered(`${key} words`, shifted(at, wordsAt(form), 0), words, ink, "value", {
         anchor: "end",
         size: form.size,
@@ -186,7 +191,13 @@ export function logLine(
 }
 
 /** The place where a line of the log belongs, while it is not there. */
-export function emptyLine(key: string, at: Place, form: LineForm, strength: number): Piece {
+export function emptyLine(
+  key: string,
+  at: Place,
+  form: LineForm,
+  strength: number,
+  words: { readonly text: string; readonly size: number } | null = null,
+): Piece {
   return {
     surfaces: [
       {
@@ -197,7 +208,15 @@ export function emptyLine(key: string, at: Place, form: LineForm, strength: numb
         strength,
       },
     ],
-    labels: [],
+    labels:
+      words === null
+        ? []
+        : [
+            centered(`${key} words`, at, words.text, "muted", "note", {
+              size: words.size,
+              strength,
+            }),
+          ],
   };
 }
 

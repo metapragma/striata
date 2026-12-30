@@ -95,14 +95,35 @@ describe("the picture", () => {
     }
   });
 
-  test.prop([params])("shows the memory never while the power is off", (p) => {
-    const film = SHOTS[Math.round(p.shot)];
-    fc.pre(film?.power === 0 && Number.isInteger(p.shot));
-    for (const [picture] of both(model(p))) {
+  it("shows no part of the memory while the power is off", () => {
+    const inFilm = SHOTS.flatMap(({ power }, shot) =>
+      power === 0 ? [model({ ...NOBODY, shot })] : [],
+    );
+    const cutByPerson = DISKS.map(({ page, note }) =>
+      at("try", { sendPage: Number(page), sendNote: Number(note), cut: 1 }),
+    );
+    expect(inFilm.length).toBeGreaterThan(3);
+    for (const [picture] of [...inFilm, ...cutByPerson].flatMap(both)) {
       const lost = [...picture.surfaces, ...labelsOf(picture)].filter(({ key }) =>
-        /^memory (page|note)/.test(key),
+        /^memory( page| note|$)/.test(key),
       );
       expect(lost).toEqual([]);
+    }
+  });
+
+  it("starts again without a part that flies back", () => {
+    for (const [from, to] of [
+      ["was new", "again"],
+      ["note repair", "power again"],
+      ["name", "try"],
+    ] as const) {
+      const [first, last] = [shotOf(from), shotOf(to)];
+      expect(last).toBe(first + 1);
+      for (const k of [0.1, 0.4, 0.6, 0.9]) {
+        for (const [picture] of both(model({ ...NOBODY, shot: first + k }))) {
+          expect(picture.moving?.surfaces, `${from} ${k}`).toEqual([]);
+        }
+      }
     }
   });
 
@@ -157,6 +178,9 @@ describe("the areas for a click", () => {
     for (const sets of setsAt("which first")) {
       expect(sets).toEqual({ "first note": { first: 2 }, "first page": { first: 1 } });
     }
+    // After a cut, one press gives back all that the person did.
+    const done = { cut: 1, sendNote: 0, sendPage: 1 };
+    expect(at("try", done).drawing.areas).toMatchObject([{ key: "cut", pressed: true, set: done }]);
     for (const sets of setsAt("which disk")) {
       expect(sets[`pick ${BAD_DISK}`]).toEqual({ disk: BAD_DISK + 1 });
       expect(Object.keys(sets)).toHaveLength(DISKS.length);
@@ -182,10 +206,17 @@ describe("the captions", () => {
 
   it("answer what the person chose", () => {
     expect(replyTo("first", { first: 1 })).toMatch(/^The page/);
-    expect(replyTo("first", { first: 2 })).toMatch(/^The note/);
+    expect(replyTo("first", { first: 2 })).toMatch(/^Right, the note/);
     expect(replyTo("first", { first: 3 })).toMatch(/^No difference/);
     expect(replyTo("disk", { disk: BAD_DISK + 1 })).toMatch(/^Right/);
-    expect(replyTo("disk", { disk: 1 })).toMatch(/^It is this one/);
+    expect(replyTo("disk", {})).toMatch(/^This one/);
+    // A wrong disk gets the reason why it is not a problem: its page, or its note.
+    DISKS.forEach((sent, i) => {
+      if (i !== BAD_DISK) {
+        const reason = sent.note ? `the note says ${OLD}` : `the page still says ${OLD}`;
+        expect(replyTo("disk", { disk: i + 1 })).toBe(`There, ${reason}.`);
+      }
+    });
   });
 
   it("say in the last step which crash nobody can repair", () => {
