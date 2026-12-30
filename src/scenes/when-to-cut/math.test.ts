@@ -447,7 +447,7 @@ describe("the steps", () => {
       }
     }
     // The lights at the end of a result are on what must be equal.
-    for (const caption of ["no other value is a copy", "are a key", "this is a copy"]) {
+    for (const caption of ["Equal values alone are not a copy", "are a key", "this is a copy"]) {
       const { picture } = lastWith(caption);
       expect(brightIn(picture), caption).toEqual(closureOf(startIn(picture)));
     }
@@ -472,6 +472,9 @@ describe("the steps", () => {
     expect(brightIn(lastWith("The same name, the same base").picture)).toEqual(["name", "base"]);
     expect(startIn(lastWith("The id decides the base").picture)).toEqual(["id"]);
     expect(brightIn(lastWith("The id decides the base").picture)).toEqual(["base", "id"]);
+    const name = lastWith("the id decides the name").picture;
+    expect(startIn(name)).toEqual(["id"]);
+    expect(brightIn(name)).toEqual(closureOf(["id"]));
     // The two rows with the same code, and the two rows with the same id, are rows of the table.
     expect(SECONDS.map(inOne).every((row) => ROWS.includes(row))).toBe(true);
     expect(SECONDS[0]?.code).toBe(FIRST.code);
