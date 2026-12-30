@@ -71,24 +71,45 @@ function overridesOf(scene: Scene): fc.Arbitrary<Overrides> {
 /** Half of the width of a wide picture. */
 const RIGHT = 800 / 9;
 
-/** The end of each step, for all values that the person can set there in the picture or as an answer. */
+type Control = Scene["controls"][number];
+
+/** The values that a person can set with a click in the picture or with an answer. */
+function valuesOf(control: Control): readonly number[] {
+  return control.kind === "answer" || control.kind === "direct"
+    ? Array.from({ length: control.max - control.min + 1 }, (_, i) => control.min + i)
+    : [];
+}
+
+/** All ways to set these controls together. */
+function allTogether(controls: readonly Control[]): readonly Overrides[] {
+  return controls.reduce<readonly Overrides[]>(
+    (all, control) =>
+      all.flatMap((others) =>
+        valuesOf(control).map((value) => ({ ...others, [control.key]: value })),
+      ),
+    [NONE],
+  );
+}
+
+/** With more ways than this, the test tries each two controls together, and not all of them. */
+const MANY_WAYS = 500;
+
+/** The end of each step, for the values that the person can set there in the picture or as an answer. */
 function endsOf(scene: Scene): Frame[] {
   return scene.steps.flatMap(({ end }) => {
     const t = end - 0.001;
-    const offered = scene.controls.filter(({ key }) => scene.frame(t, NONE).controls.includes(key));
-    const values = offered.reduce<readonly Overrides[]>(
-      (all, control) =>
-        control.kind === "answer" || control.kind === "direct"
-          ? all.flatMap((others) =>
-              Array.from({ length: control.max - control.min + 1 }, (_, i) => ({
-                ...others,
-                [control.key]: control.min + i,
-              })),
-            )
-          : all,
-      [NONE],
+    const offered = scene.controls.filter(
+      (control) =>
+        valuesOf(control).length > 0 && scene.frame(t, NONE).controls.includes(control.key),
     );
-    return values.map((overrides) => scene.frame(t, overrides));
+    const ways = offered.reduce((product, control) => product * valuesOf(control).length, 1);
+    const values =
+      ways <= MANY_WAYS
+        ? allTogether(offered)
+        : offered.flatMap((one, i) =>
+            offered.slice(i + 1).flatMap((other) => allTogether([one, other])),
+          );
+    return [scene.frame(t, NONE), ...values.map((overrides) => scene.frame(t, overrides))];
   });
 }
 
