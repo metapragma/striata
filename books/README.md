@@ -3,13 +3,17 @@
 Put source books here (PDF or other formats). Git ignores everything in this
 folder except this file, so the books stay on your disk and do not go to GitHub.
 
-A scene refers to its source with a book key, a chapter and pages
-(`SourceRef` in `src/scenes/types.ts`). The book key is the file name without
-the extension. Example: `books/linear-algebra.pdf` has the key `linear-algebra`.
+A scene refers to its source with a book key, a chapter and pages (`SourceRef` in
+`src/scenes/types.ts`). The keys are in `src/scenes/books.ts`, with the title, the
+edition and the names of the chapters. The name of the file on your disk has no
+meaning for the app.
 
-The page of a scene shows the key, so all scenes of one book use the same key:
+| Key | Book |
+| --- | --- |
+| `database-system-concepts` | Silberschatz, Korth, Sudarshan: Database System Concepts, 7th edition (2019) |
+| `three-easy-pieces` | Arpaci-Dusseau, Arpaci-Dusseau: Operating Systems: Three Easy Pieces, version 1.10 (2023). Give the pages of the PDF, because the printed numbers start again in each chapter |
+| `advanced-types` | Pierce (editor): Advanced Topics in Types and Programming Languages (2005) |
 
-- `Abraham Silberschatz, Henry F Korth, S. Sudarshan, Database System Concepts (2019, 7th edition)`
-- `Remzi H. Arpaci-Dusseau, Andrea C. Arpaci-Dusseau, Operating Systems: Three Easy Pieces (2023, version 1.10, pages of the PDF)`
+For a new book, add one entry to `src/scenes/books.ts` and one row here.
 
 Scenes must not copy text or figures from a book.

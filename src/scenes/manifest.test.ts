@@ -5,7 +5,15 @@ import type { SceneListing } from "./types";
 
 /** Few places, so that many scenes have the same one. */
 const listings: fc.Arbitrary<SceneListing[]> = fc.uniqueArray(
-  fc.record({ id: fc.string(), title: fc.string(), place: fc.integer({ min: 0, max: 3 }) }),
+  fc.record({
+    id: fc.string(),
+    title: fc.string(),
+    question: fc.string(),
+    source: fc.constant(null),
+    first: fc.constant([]),
+    place: fc.integer({ min: 0, max: 3 }),
+    seconds: fc.nat(),
+  }),
   { selector: ({ id }) => id },
 );
 

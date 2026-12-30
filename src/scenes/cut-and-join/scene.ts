@@ -1,5 +1,6 @@
 import { linear } from "../../timeline/easing";
 import { type Beat, defineScene } from "../define";
+import { listing } from "./listing";
 import { CUTS, type CutModel, type CutParams, LOOK_UPS, lightOf, model, ROUNDS } from "./math";
 import { Overlay } from "./overlay";
 
@@ -70,13 +71,7 @@ const explore = ({ picked }: CutModel): string => {
  * between two equal values.
  */
 export const scene = defineScene<CutParams, CutModel>({
-  id: "cut-and-join",
-  title: "Normalization: cut and join",
-  source: {
-    book: "Abraham Silberschatz, Henry F Korth, S. Sudarshan, Database System Concepts (2019, 7th edition)",
-    chapter: "7, sections 7.1 and 7.2",
-    pages: [305, 313],
-  },
+  ...listing,
   stage: { frame: "none", camera: "flat", caption: "picture", tall: true },
   params: {
     round: { initial: 0, snap: true },

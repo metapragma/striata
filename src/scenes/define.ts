@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { smooth } from "../math/motion";
 import { type Overrides, type Range, takeOver } from "../timeline/takeover";
 import { compile, locate, type Step, sumOf, type Values, valuesAt } from "../timeline/timeline";
+import { sourcesOf } from "./source";
 import type {
   Control,
   Frame,
@@ -215,7 +216,6 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
 
   const timeline = compiled(definition.id, initial, timelineSteps, snap);
   const stage = definition.stage ?? DEFAULT_STAGE;
-  const { source } = definition;
   const wordsOf = (words: Words<M>, model: () => M): string =>
     typeof words === "function" ? words(model()) : words;
 
@@ -265,7 +265,7 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
   return {
     id: definition.id,
     title: definition.title,
-    sources: source === null ? [] : "book" in source ? [source] : source,
+    sources: sourcesOf(definition),
     duration: timeline.duration,
     steps: definition.steps.map((step, stepIndex) => {
       const first = firstPart[stepIndex] ?? 0;

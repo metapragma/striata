@@ -1,5 +1,6 @@
 import { colored, num } from "../../ui/tex";
 import { defineScene } from "../define";
+import { listing } from "./listing";
 import { model, type RotationModel, type RotationParams, TAU } from "./math";
 import { symbols } from "./symbols";
 import { View } from "./view";
@@ -18,9 +19,7 @@ function coordinates(m: RotationModel): string {
  * with live numbers, a control, and the tests. Copy this folder for a new scene.
  */
 export const scene = defineScene<RotationParams, RotationModel>({
-  id: "placeholder-rotation",
-  title: "Placeholder: rotate a vector",
-  source: null,
+  ...listing,
   stage: { frame: "axes", camera: "free", caption: "picture" },
   params: {
     angle: {

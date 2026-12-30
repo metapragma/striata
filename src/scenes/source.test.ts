@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { sourceText } from "./source";
 
 describe("the words for a book", () => {
-  const place = { book: "Some book", chapter: "3" };
+  const place = { book: "database-system-concepts", chapter: "3" } as const;
 
   it.each([
     [undefined, ""],
@@ -19,6 +19,17 @@ describe("the words for a book", () => {
     ],
   ] as const)("name the pages %j", (pages, words) => {
     const source = pages === undefined ? place : { ...place, pages };
-    expect(sourceText(source)).toBe(`Some book, chapter 3${words}`);
+    expect(sourceText(source)).toBe(`Database System Concepts, 7th edition, chapter 3${words}`);
+  });
+
+  it("say so if the numbers are not the printed ones", () => {
+    const source = {
+      book: "three-easy-pieces",
+      chapter: "6, section 6.3",
+      pages: [84, 86],
+    } as const;
+    expect(sourceText(source)).toBe(
+      "Operating Systems: Three Easy Pieces, version 1.10, chapter 6, section 6.3, pages 84 to 86 of the PDF",
+    );
   });
 });
