@@ -1,5 +1,6 @@
 import { linear } from "../../timeline/easing";
 import { type Beat, defineScene } from "../define";
+import { listing } from "./listing";
 import { lightOf, model, SECONDS, type WhenModel, type WhenParams } from "./math";
 import { Overlay } from "./overlay";
 
@@ -86,13 +87,7 @@ const PICK = { initial: 0, snap: true, control: { kind: "direct", min: 0, max: 1
  * a number, a row, or a line between two equal values.
  */
 export const scene = defineScene<WhenParams, WhenModel>({
-  id: "when-to-cut",
-  title: "Normalization: when to cut",
-  source: {
-    book: "Abraham Silberschatz, Henry F Korth, S. Sudarshan, Database System Concepts (2019, 7th edition)",
-    chapter: "7, sections 7.2 to 7.4",
-    pages: [309, 325],
-  },
+  ...listing,
   stage: { frame: "none", camera: "flat", caption: "picture", tall: true },
   params: {
     light: { initial: lightOf("table") },

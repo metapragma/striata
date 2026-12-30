@@ -2,6 +2,7 @@ import type { ComponentType, ReactElement } from "react";
 import type { Easing } from "../timeline/easing";
 import type { Overrides } from "../timeline/takeover";
 import type { Step, Values } from "../timeline/timeline";
+import type { BookKey } from "./books";
 
 /** The first and the last page. They are the same for one page. */
 export type PageRange = readonly [first: number, last: number];
@@ -11,27 +12,44 @@ export type PageRange = readonly [first: number, last: number];
  * (ignored by git). The repository holds only this reference.
  */
 export interface SourceRef {
-  /** Key of the book, for example the file name in `books/` without extension. */
-  readonly book: string;
+  /** The key of the book in `books.ts`. */
+  readonly book: BookKey;
+  /** The number of the chapter first, then the sections: "14, section 14.3.3". */
   readonly chapter: string;
   /** One part of the book, or a list of parts. */
   readonly pages?: PageRange | readonly PageRange[];
 }
 
 /**
- * What the scene list shows. Lives in `listing.ts` of the scene folder. The list
- * loads this file of every scene, so the file imports nothing but this type.
+ * The facts of a scene that the app needs before it loads the scene. Lives in
+ * `listing.ts` of the scene folder. The start page loads this file of every scene,
+ * so the file imports nothing but this type. `scene.ts` takes the id, the title and
+ * the source from here: `defineScene({ ...listing, ... })`.
  */
 export interface SceneListing {
-  /** Stable. Used in links and in saved progress. Must equal the id in the scene's definition. */
+  /** Stable. Used in links and in saved progress. Do not derive it from the folder name. */
   readonly id: string;
-  /** Must equal the title in the scene's definition. */
   readonly title: string;
+  /** The question that the scene answers, in one short sentence. */
+  readonly question: string;
   /**
-   * The list goes from the smallest number to the largest. Two scenes can have
+   * One book, or a list of books. The first chapter of each book is the place of the
+   * scene on the start page. Null only for a sample scene. The start page does not
+   * show a sample.
+   */
+  readonly source: SourceRef | readonly SourceRef[] | null;
+  /**
+   * The ids of the scenes that a person must see before this one. The start page puts
+   * them before this scene in a chapter. A scene that is not built yet can be here too.
+   */
+  readonly first: readonly string[];
+  /**
+   * The order in a chapter, from the smallest number to the largest. Two scenes can have
    * the same number: then the id decides. So two new scenes never block each other.
    */
   readonly place: number;
+  /** The length of the scene in whole seconds. A test compares it with the steps. */
+  readonly seconds: number;
 }
 
 /** A slider for a number in a range. */
@@ -190,12 +208,8 @@ export interface StageOptions {
  *    can take control of those that have a control.
  * M: the model. Everything that the view draws, calculated by pure math.
  */
-export interface SceneDefinition<P extends Values, M> {
-  /** Stable. Used in links and in saved progress. Do not derive it from the folder name. */
-  readonly id: string;
-  readonly title: string;
-  /** One book, a list of books, or null for a scene without a book. */
-  readonly source: SourceRef | readonly SourceRef[] | null;
+export interface SceneDefinition<P extends Values, M>
+  extends Pick<SceneListing, "id" | "title" | "source"> {
   readonly params: { readonly [K in keyof P]: ParamSpec };
   readonly steps: readonly SceneStep<P, M>[];
   /** Default: the axes and the free camera. */

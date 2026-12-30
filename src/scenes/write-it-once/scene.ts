@@ -1,5 +1,6 @@
 import { linear } from "../../timeline/easing";
 import { type Beat, defineScene } from "../define";
+import { listing } from "./listing";
 import { ALL_PILOTS, COVERS, lightOf, model, type OnceModel, type OnceParams } from "./math";
 import { Overlay } from "./overlay";
 
@@ -55,13 +56,7 @@ const explore = ({ moved }: OnceModel): string =>
  * name, a number, a row, or a line between two equal numbers.
  */
 export const scene = defineScene<OnceParams, OnceModel>({
-  id: "write-it-once",
-  title: "Normalization: write it once",
-  source: {
-    book: "Abraham Silberschatz, Henry F Korth, S. Sudarshan, Database System Concepts (2019, 7th edition)",
-    chapter: "7, section 7.1",
-    pages: [303, 305],
-  },
+  ...listing,
   stage: { frame: "none", camera: "flat", caption: "picture", tall: true },
   params: {
     light: { initial: lightOf("all") },

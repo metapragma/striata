@@ -1,5 +1,6 @@
 import { linear } from "../../timeline/easing";
 import { type Beat, defineScene } from "../define";
+import { listing } from "./listing";
 import { type JoinModel, type JoinParams, model } from "./math";
 import { FLIGHTS } from "./math/tables";
 import { Overlay } from "./overlay";
@@ -33,13 +34,7 @@ const explore = ({ picked }: JoinModel): string =>
  * name, a number, a row, or a line between two equal numbers.
  */
 export const scene = defineScene<JoinParams, JoinModel>({
-  id: "join-look-up",
-  title: "Join: look it up",
-  source: {
-    book: "Abraham Silberschatz, Henry F Korth, S. Sudarshan, Database System Concepts (2019, 7th edition)",
-    chapter: "2, section 2.6",
-    pages: [50, 53],
-  },
+  ...listing,
   stage: { frame: "none", camera: "flat", caption: "picture", tall: true },
   params: {
     focus: { initial: 0 },
