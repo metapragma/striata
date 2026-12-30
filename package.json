@@ -17,6 +17,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:page": "vite build --config vite.page.config.ts",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "biome check .",

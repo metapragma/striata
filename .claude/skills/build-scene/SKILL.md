@@ -128,15 +128,18 @@ code. Then write in the pull request that no second reader checked it.
    shared part goes first, in its own small pull request, because other scenes are built at
    the same time.
 2. Merge `main` into your branch. A missing new field in a file shows no conflict, so run
-   the checks on the merged state: `pnpm check`.
+   the checks on the merged state: `pnpm check`. While you work, `pnpm e2e --grep <scene id>`
+   runs only the browser tests of your scene.
 3. The text of the pull request has the question, the answer in one sentence, what a person
    can do at the end, and the six points with one line each: how it was checked, or why it is
    still open. The repository is public: no private data, and no text or figure of the book.
-4. Merge when the check on GitHub is green on the newest commit, and if the owner allowed it.
+4. Merge when the check with the name `check` is there and green on the newest commit, and if
+   the owner allowed it. It comes last, after all parts, so other green parts alone say nothing.
    If `main` changed in between, merge it on your machine and run the type check, the lint
    and `pnpm test` on the result. If the change was in a shared part, push the merge and wait
    for a new check.
 5. Bring the one page with all scenes up to date, and open the new scene there one time.
+   `pnpm build:page` makes that page from the newest `main`.
 
 If the owner changes something after that, look for the same fault in the other scenes. If
 it is a rule, write it here.
