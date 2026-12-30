@@ -5,7 +5,7 @@ import { between, real } from "../test/arbitraries";
 import { areaOf } from "../test/area";
 import type { Place } from "./drawing";
 import { unit } from "./motion";
-import { cutOut, lineAlong, type Radii, roundedBox, strip } from "./outline";
+import { besideBox, cutOut, lineAlong, type Radii, roundedBox, strip } from "./outline";
 
 const place: fc.Arbitrary<Place> = fc.tuple(real(80), real(45));
 const size = fc.tuple(between(1, 80), between(1, 40));
@@ -167,5 +167,53 @@ describe("a cut", () => {
   test.prop([box])("far away from a surface changes nothing", (outline) => {
     expect(cutOut(outline, -1000, 1000)).toEqual(outline);
     expect(cutOut(outline, 1000, 2000)).toEqual([]);
+  });
+});
+
+describe("a line behind a box", () => {
+  const line = fc.array(place, { minLength: 2, maxLength: 8 });
+  /** Places on each straight piece of a line. */
+  const onLine = (points: readonly Place[]): readonly Place[] =>
+    points.slice(1).flatMap((b, i) => {
+      const a = points[i] ?? b;
+      return [0.03, 0.21, 0.5, 0.68, 0.97].map(
+        (k): Place => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k],
+      );
+    });
+  /** The distance from a place to the nearest place of a line. */
+  const toLine = ([x, y]: Place, points: readonly Place[]): number =>
+    Math.min(
+      ...points.slice(1).map((b, i) => {
+        const a = points[i] ?? b;
+        const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+        const all = dx * dx + dy * dy;
+        const k = all === 0 ? 0 : unit(((x - a[0]) * dx + (y - a[1]) * dy) / all);
+        return Math.hypot(x - a[0] - k * dx, y - a[1] - k * dy);
+      }),
+    );
+
+  test.prop([line, place, size])("shows only beside the box, and all of it", (points, at, wh) => {
+    const to: Place = [at[0] + wh[0], at[1] + wh[1]];
+    const parts = besideBox(points, [at, to]);
+    const isIn = ([x, y]: Place, space: number): boolean =>
+      x > at[0] + space && x < to[0] - space && y > at[1] + space && y < to[1] - space;
+    for (const part of parts) {
+      for (const shown of onLine(part)) {
+        expect(isIn(shown, 1e-6)).toBe(false);
+        expect(toLine(shown, points)).toBeLessThan(1e-6);
+      }
+    }
+    for (const shown of onLine(points).filter((one) => !isIn(one, -1e-6))) {
+      expect(Math.min(...parts.map((part) => toLine(shown, part)))).toBeLessThan(1e-6);
+    }
+  });
+
+  test.prop([line])("stays as it is if the box is far away", (points) => {
+    expect(
+      besideBox(points, [
+        [500, 500],
+        [600, 600],
+      ]),
+    ).toEqual([points]);
   });
 });

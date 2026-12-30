@@ -570,9 +570,9 @@ describe("steps with beats", () => {
   );
 });
 
-// ---- A caption in the picture -----------------------------------------------
+// ---- How a caption changes --------------------------------------------------
 
-describe("a caption in the picture", () => {
+describe("a caption", () => {
   const captions = ["Look up 10.", "Look up 20.", "Look up 20.", "This is a join."];
   const beats = captions.map((caption) => ({ duration: 2, caption }));
   const steps: readonly SceneStep<Params, Params>[] = [
@@ -580,50 +580,75 @@ describe("a caption in the picture", () => {
     { id: "b", beats: beats.slice(2, 3) },
     { id: "c", beats: beats.slice(3) },
   ];
-  const stage = { frame: "none", camera: "flat", caption: "picture" } as const;
-  const scene = defineScene({ ...withSteps(steps), stage });
-  const freshAt = (t: number, overrides: Overrides = {}) => scene.frame(t, overrides).fresh;
-  /** The words that a person sees with their full strength. */
-  const readable = (t: number): string => {
-    const { caption, fresh } = scene.frame(t, {});
-    return fresh.strength === 1 ? caption : caption.slice(0, fresh.from);
+  const scene = defineScene(withSteps(steps));
+
+  /** Each letter of the caption while the scene plays, with its strength. */
+  const lettersAt = (own: Scene, t: number, overrides: Overrides = {}) => {
+    const { caption, change } = own.frame(t, overrides);
+    return [...caption].map((letter, i) => ({
+      letter,
+      strength: i < change.from ? 1 : change.comes * change.goes,
+    }));
   };
+  /** The words that a person sees with their full strength. */
+  const readable = (t: number, own = scene): string =>
+    lettersAt(own, t)
+      .filter(({ strength }) => strength === 1)
+      .map(({ letter }) => letter)
+      .join("");
+  const strengthAt = (t: number): number => lettersAt(scene, t).at(-1)?.strength ?? Number.NaN;
 
-  it("comes softly at the start of its beat, and is then there", () => {
-    expect(freshAt(2).strength).toBe(0);
-    expect(freshAt(2.125).strength).toBe(0.5);
-    expect([2.25, 3, 4].map((t) => freshAt(t).strength)).toEqual([1, 1, 1]);
+  it("goes softly at the end of its time, and then the next one comes softly", () => {
+    expect(scene.frame(5.99, {}).caption).toBe("Look up 20.");
+    expect(scene.frame(6, {}).caption).toBe("This is a join.");
+    expect([5.6, 6, 6.6, 7].map(strengthAt)).toEqual([1, 0, 1, 1]);
+    expectClose(strengthAt(5.8), 0.5);
+    expectClose(strengthAt(6.3), 0.5);
   });
 
-  it("keeps the words at its start that were there before", () => {
-    expect([1.99, 2, 2.25].map(readable)).toEqual(["Look up 10.", "Look up ", "Look up 20."]);
-    expect([5.99, 6, 6.25].map(readable)).toEqual(["Look up 20.", "", "This is a join."]);
-  });
-
-  it("does not come again in the next beat, or at the start of the scene", () => {
-    expect([0, 1, 4, 4.1].map(readable)).toEqual([
+  it("keeps the words at its start that are also in the caption beside it", () => {
+    expect([1.5, 1.8, 2, 2.6].map((t) => readable(t))).toEqual([
       "Look up 10.",
-      "Look up 10.",
-      "Look up 20.",
+      "Look up ",
+      "Look up ",
       "Look up 20.",
     ]);
   });
 
-  it("is the same with and without values of the person", () => {
-    expect(freshAt(6, { x: 1 }).strength).toBe(freshAt(6).strength);
+  it("does not keep one word alone", () => {
+    const own = defineScene(
+      withSteps([
+        { id: "a", duration: 2, caption: "The page is full." },
+        { id: "b", duration: 2, caption: "The sign moves." },
+      ]),
+    );
+    expect([1.8, 2, 2.3].map((t) => readable(t, own))).toEqual(["", "", ""]);
   });
 
-  it("compares the words with those that the page showed before, not with the old sentence of now", () => {
+  it("stands still when the next beat has the same words, and at both ends of the scene", () => {
+    expect([0, 3.9, 4, 4.1, 8].map((t) => readable(t))).toEqual([
+      "Look up 10.",
+      "Look up 20.",
+      "Look up 20.",
+      "Look up 20.",
+      "This is a join.",
+    ]);
+  });
+
+  it("changes in the same way with values of the person", () => {
+    expect(scene.frame(6.2, { x: 1 }).change).toEqual(scene.frame(6.2, {}).change);
+  });
+
+  it("compares the words with those that the page shows before and after, not with the old sentence of now", () => {
     type Rows = { readonly row: number };
     const row =
       (words: string) =>
       (params: Rows): string =>
-        `Row ${params.row}: ${words}.`;
+        `Look at row ${params.row}: ${words}.`;
     const rows = defineScene<Rows, Rows>({
       id: "rows",
       title: "Rows",
       source: null,
-      stage,
       params: { row: { initial: 1, snap: true } },
       steps: [
         { id: "one", duration: 2, caption: row("look it up") },
@@ -632,57 +657,71 @@ describe("a caption in the picture", () => {
       model: (params) => params,
       View: () => null,
     });
+    const from = "Look at row ".length;
+    expect(rows.frame(1.9, {})).toMatchObject({
+      caption: "Look at row 1: look it up.",
+      change: { from },
+    });
     expect(rows.frame(2, {})).toMatchObject({
-      caption: "Row 2: found.",
-      fresh: { from: "Row ".length, strength: 0 },
+      caption: "Look at row 2: found.",
+      change: { from, comes: 0 },
     });
   });
 
-  it("shows completely at the start of a step, for a link and for the buttons", () => {
-    expect(scene.steps.map(({ start, end }) => [start, end])).toEqual([
+  test.prop([shapesWith(between(1.2, 10)), between(0, 1)])(
+    "never jumps: a letter changes only while nobody sees it",
+    (list, share) => {
+      const own = sceneOf(list);
+      const step = 1 / 60;
+      // Most jumps are near the end of a caption, so the test looks there too.
+      const near = own.steps.flatMap(({ end }) =>
+        [-0.5 * share, -step * share, 0.6 * share].map((seconds) => end + seconds),
+      );
+      const moments = [share * own.duration, ...near].filter((t) => t < own.duration);
+      for (const t of moments) {
+        const [now, next] = [lettersAt(own, t), lettersAt(own, Math.min(t + step, own.duration))];
+        const other = now.findIndex(({ letter }, i) => letter !== next[i]?.letter);
+        const same = other < 0 ? Math.min(now.length, next.length) : other;
+        // The steepest place of a soft change of 0.4 seconds.
+        const most = (1.5 / 0.4) * step + 1e-9;
+        now.forEach(({ strength }, i) => {
+          const later = i < same ? (next[i]?.strength ?? 0) : 0;
+          expect(Math.abs(strength - later)).toBeLessThanOrEqual(most);
+        });
+        for (const { strength } of next.slice(same)) {
+          expect(strength).toBeLessThanOrEqual(most);
+        }
+      }
+    },
+  );
+
+  test.prop([shapesWith(between(0.05, 10))])("shows completely for a third of its time", (list) => {
+    const own = sceneOf(list);
+    let start = 0;
+    for (const { duration } of list.flatMap((step) => step.beats)) {
+      for (const share of [0.34, 0.5, 0.66]) {
+        const { caption } = own.frame(start + share * duration, {});
+        expect(readable(start + share * duration, own)).toBe(caption);
+      }
+      start += duration;
+    }
+  });
+
+  it("in the picture, lets a link and the buttons go to a quarter of a second after the start of a step", () => {
+    const stage = { frame: "none", camera: "flat", caption: "picture" } as const;
+    const own = defineScene({ ...withSteps(steps), stage });
+    const timesOf = (of: Scene) => of.steps.map(({ start, end }) => [start, end]);
+    // The second step has the caption of the beat before it, so it has no change to wait for.
+    expect(timesOf(own)).toEqual([
       [0, 4],
       [4, 6],
       [6.25, 8],
     ]);
-    for (const { start } of scene.steps) {
-      expect(freshAt(start).strength).toBe(1);
-    }
-  });
-
-  // A caption that comes and goes in less than a third of a second is no caption.
-  test.prop([shapesWith(between(0.3, 10))])(
-    "shows completely at the start and at the end of each step",
-    (list) => {
-      const own = sceneOf(list, stage);
-      own.steps.forEach(({ start, end }, stepIndex) => {
-        for (const t of [start, end - 1e-6]) {
-          expect(own.frame(t, {})).toMatchObject({ stepIndex, fresh: { strength: 1 } });
-        }
-      });
-    },
-  );
-});
-
-describe("what the page needs beside the picture", () => {
-  const more = (own: Partial<SceneDefinition<Params, Params>>): boolean =>
-    defineScene({ ...withSteps([{ id: "a", duration: 2, caption: "A." }]), ...own }).more;
-  const params = (control?: Control) => ({
-    x: { initial: 0, ...(control === undefined ? {} : { control }) },
-    y: { initial: 1 },
-  });
-
-  it("is nothing without a formula and without a control outside of the picture", () => {
-    expect(more({ params: params() })).toBe(false);
-    expect(more({ params: params({ kind: "direct", min: 0, max: 3 }) })).toBe(false);
-  });
-
-  it("is a control outside of the picture, or a formula of a step or of a beat", () => {
-    const step = { id: "a", duration: 2, caption: "A." };
-    const formula = () => "x";
-    expect(more({ params: params(CONTROL) })).toBe(true);
-    expect(more({ params: params(), steps: [{ ...step, formula }] })).toBe(true);
-    const beats = [{ duration: 2, caption: "A.", formula }];
-    expect(more({ params: params(), steps: [{ id: "a", beats }] })).toBe(true);
+    expect(timesOf(scene)).toEqual([
+      [0, 4],
+      [4, 6],
+      [6, 8],
+    ]);
   });
 });
 

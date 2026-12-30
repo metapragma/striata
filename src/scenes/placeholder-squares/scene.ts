@@ -70,7 +70,7 @@ export const scene = defineScene<SquaresParams, SquaresModel>({
           formula: sum,
         },
         {
-          duration: 3,
+          duration: 4,
           to: { side: 1 },
           caption: (m) =>
             `The side of the square has ${m.rows} cells, so the square has ${m.cells} cells.`,

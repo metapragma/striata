@@ -19,16 +19,33 @@ export type { Beat, Frame } from "./types";
 const DEFAULT_STAGE: StageOptions = { frame: "axes", camera: "free" };
 
 /**
- * Seconds. A new caption in the picture comes softly in this time. An old one
- * goes at once, so the end of each step still has all of its words.
+ * Seconds. In a scene with its caption in the picture, a link and the buttons go
+ * to this time after the start of a step. The picture has then left the step before.
  */
-const CAPTION_COMES = 0.25;
+const STEP_STOPS = 0.25;
 
-/** The count of the letters at the start of `after` that `before` has too, up to the end of a word. */
-function sameStart(before: string, after: string): number {
-  const [old, words] = [before, after].map((text) => text.split(/\b/)) as [string[], string[]];
-  const same = words.findIndex((word, i) => word !== old[i]);
-  return words.slice(0, same < 0 ? words.length : same).join("").length;
+/**
+ * Seconds. A caption goes softly at the end of its time. Then the next one comes
+ * softly. Two sentences are never on each other, because nobody can read them.
+ */
+const CAPTION_GOES = 0.4;
+const CAPTION_COMES = 0.6;
+/** A short caption uses at most this part of its time to come, and the same part to go. */
+const CAPTION_SOFT_PART = 1 / 3;
+
+/** A start of fewer words does not stay for the next caption. One word alone looks like a fault. */
+const WORDS_THAT_STAY = 2;
+
+/** The count of the letters at the start of a caption that stay, because the caption beside it starts with the same words. */
+function lettersThatStay(caption: string, beside: string): number {
+  if (caption === beside) {
+    return caption.length;
+  }
+  const [words, others] = [caption, beside].map((text) => text.split(/\b/)) as [string[], string[]];
+  const different = words.findIndex((word, i) => word !== others[i]);
+  const same = words.slice(0, different < 0 ? words.length : different);
+  const count = same.filter((word) => /\w/.test(word)).length;
+  return count < WORDS_THAT_STAY ? 0 : same.join("").length;
 }
 
 /** What the page shows during one part of the timeline: a plain step, or one beat of a step. */
@@ -198,28 +215,46 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
 
   const timeline = compiled(definition.id, initial, timelineSteps, snap);
   const stage = definition.stage ?? DEFAULT_STAGE;
-  const wordsOf = (words: Words<M>, model: M): string =>
-    typeof words === "function" ? words(model) : words;
+  const wordsOf = (words: Words<M>, model: () => M): string =>
+    typeof words === "function" ? words(model()) : words;
 
-  // For each part, the first part with the same caption. The caption came there.
-  const cameAt: number[] = [];
-  parts.forEach(({ caption }, index) => {
-    cameAt.push(parts[index - 1]?.caption === caption ? (cameAt[index - 1] ?? 0) : index);
-  });
-  /** The time at which all of the caption of a part shows. */
-  const captionIsThere = (index: number): number => {
-    const first = cameAt[index] ?? 0;
-    const start = timeline.segments[first]?.start ?? 0;
-    return stage.caption === "picture" && first > 0 ? sumOf(start, CAPTION_COMES) : start;
-  };
-
-  /** The words that the page showed just before the caption of a part came. */
-  const wordsBefore = (index: number, overrides: Overrides): string => {
-    const old = (cameAt[index] ?? 0) - 1;
-    const [part, segment] = [parts[old], timeline.segments[old]];
+  /** The words of a part at its start or at its end. There are none before the first part and after the last one. */
+  const wordsAt = (index: number, side: "entry" | "to", overrides: Overrides): string => {
+    const [part, segment] = [parts[index], timeline.segments[index]];
     return part === undefined || segment === undefined
       ? ""
-      : wordsOf(part.caption, definition.model(takeOver(segment.to, part.ranges, overrides)));
+      : wordsOf(part.caption, () =>
+          definition.model(takeOver(segment[side], part.ranges, overrides)),
+        );
+  };
+
+  // For each part, the first and the last of the parts beside it that have the same caption.
+  const isNew = parts.map(({ caption }, index) => parts[index - 1]?.caption !== caption);
+  const stands = parts.map((_, index) => {
+    const next = isNew.indexOf(true, index + 1);
+    return { first: isNew.lastIndexOf(true, index), last: (next < 0 ? parts.length : next) - 1 };
+  });
+
+  /** How the caption of a part comes and goes. The first caption is there from the start, and the last one stays. */
+  const changeAt = (
+    index: number,
+    t: number,
+    caption: string,
+    overrides: Overrides,
+  ): Frame["change"] => {
+    const { first, last } = stands[index] ?? { first: 0, last: 0 };
+    const start = timeline.segments[first]?.start ?? 0;
+    const end = timeline.segments[last]?.end ?? timeline.duration;
+    const longest = (end - start) * CAPTION_SOFT_PART;
+    const comes = first === 0 ? 1 : smooth((t - start) / Math.min(CAPTION_COMES, longest));
+    const goes =
+      last === parts.length - 1 ? 1 : smooth((end - t) / Math.min(CAPTION_GOES, longest));
+    if (comes === 1 && goes === 1) {
+      return { from: 0, comes, goes };
+    }
+    const beside =
+      comes < 1 ? wordsAt(first - 1, "to", overrides) : wordsAt(last + 1, "entry", overrides);
+    return { from: lettersThatStay(caption, beside), comes, goes };
   };
 
   // Several parts of the page ask for the same moment. They share one calculation.
@@ -233,9 +268,11 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
     duration: timeline.duration,
     steps: definition.steps.map((step, stepIndex) => {
       const first = firstPart[stepIndex] ?? 0;
+      const start = timeline.segments[first]?.start ?? 0;
+      const stops = stage.caption === "picture" && first > 0 && isNew[first] === true;
       return {
         id: step.id,
-        start: Math.max(timeline.segments[first]?.start ?? 0, captionIsThere(first)),
+        start: stops ? sumOf(start, STEP_STOPS) : start,
         end: timeline.segments[firstPart[stepIndex + 1] ?? -1]?.start ?? timeline.duration,
         title: step.title ?? null,
       };
@@ -265,16 +302,12 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
       // A value from the person counts only where the step offers its control.
       const params = takeOver(valuesAt(timeline, t), part.ranges, overrides);
       const model = definition.model(params);
-      const caption = wordsOf(part.caption, model);
-      const missing = Math.max(0, captionIsThere(index) - t);
+      const caption = wordsOf(part.caption, () => model);
       const frame: Frame = {
         stepIndex: part.stepIndex,
         params,
         caption,
-        fresh: {
-          from: missing > 0 ? sameStart(wordsBefore(index, overrides), caption) : 0,
-          strength: smooth(1 - missing / CAPTION_COMES),
-        },
+        change: changeAt(index, t, caption, overrides),
         formula: part.formula?.(model) ?? null,
         view: definition.View === undefined ? null : createElement(definition.View, { model }),
         overlay:

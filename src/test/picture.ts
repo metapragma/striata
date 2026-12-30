@@ -46,3 +46,50 @@ export function outsideOf(drawing: Drawing<string>, right: number): string[] {
   const inside = ([x, y]: Place): boolean => Math.abs(x) <= right && Math.abs(y) <= 50;
   return parts.filter(([, places]) => !places.every(inside)).map(([key]) => key);
 }
+
+/** All texts of a drawing, also the moving ones. */
+export const labelsOf = <Tone extends string>({ labels, moving }: Drawing<Tone>) => [
+  ...labels,
+  ...(moving?.labels ?? []),
+];
+
+/** The words of the text with this key. */
+export function textOf(drawing: Drawing<string>, key: string): string | undefined {
+  const found = labelsOf(drawing).find((text) => text.key === key);
+  return found === undefined ? undefined : wordsOf(found);
+}
+
+/** The sides of the surface with this key. For a part of a row, these are the sides of the whole row. */
+export function boxOf(drawing: Drawing<string>, key: string) {
+  const all = [...drawing.surfaces, ...(drawing.moving?.surfaces ?? [])];
+  const found = all.find((surface) => surface.key === key);
+  const outline = found?.whole ?? found?.outline;
+  if (outline === undefined) {
+    throw new Error(`The picture has no surface "${key}".`);
+  }
+  const [xs, ys] = [outline.map(([x]) => x), outline.map(([, y]) => y)];
+  return {
+    left: Math.min(...xs),
+    right: Math.max(...xs),
+    top: Math.min(...ys),
+    bottom: Math.max(...ys),
+  };
+}
+
+/** The keys that two parts of the same list have. */
+export function doubleKeys({ surfaces, lines, dots, labels, areas, moving }: Drawing<string>) {
+  const lists = [
+    surfaces,
+    lines,
+    dots,
+    labels,
+    areas,
+    moving?.surfaces,
+    moving?.lines,
+    moving?.labels,
+  ];
+  return lists.flatMap((list) => {
+    const keys = (list ?? []).map(({ key }) => key);
+    return keys.filter((key, i) => keys.indexOf(key) !== i);
+  });
+}

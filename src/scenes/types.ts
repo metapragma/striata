@@ -152,8 +152,6 @@ export interface StageOptions {
    * letters. The scene must leave room for it there, and it cannot have the
    * formula in the picture too. The picture is then as wide as the page. On a
    * phone, the caption is below the picture in both cases.
-   * A caption of a "picture" scene comes softly, in the first quarter of a second
-   * of its beat. A link to a step opens the scene after that time.
    * Default: "words".
    */
   readonly caption?: "words" | "picture";
@@ -207,11 +205,12 @@ export interface Frame {
   readonly params: Values;
   readonly caption: string;
   /**
-   * The part of the caption that is new: all of it, or the letters from `from` on
-   * if its first words were there before. Its strength goes from 0 to 1 while the
-   * scene plays. A scene at rest shows all of the caption.
+   * How the caption changes while the scene plays. `comes` goes from 0 to 1 at its
+   * start, and `goes` goes from 1 to 0 at its end. Only the letters from `from` on
+   * change: the words before them are also in the caption before or after this one.
+   * A scene at rest shows all of the caption.
    */
-  readonly fresh: { readonly from: number; readonly strength: number };
+  readonly change: { readonly from: number; readonly comes: number; readonly goes: number };
   readonly formula: string | null;
   readonly view: ReactElement | null;
   readonly overlay: ReactElement | null;
@@ -234,7 +233,7 @@ export interface Scene {
   readonly duration: number;
   readonly steps: readonly {
     readonly id: string;
-    /** The first moment of the step at which all of its caption shows. A link and the buttons go to it. */
+    /** The moment to which a link and the buttons go: the start of the step, or a quarter of a second after it. */
     readonly start: number;
     /** The time at which the next step begins. */
     readonly end: number;

@@ -192,7 +192,7 @@ export const scene = defineScene<MixParams, MixModel>({
         ...tries("last pair", lastPair),
         rest(1.4, lastPair),
         go(0.5, "this swap", middle),
-        rest(1.5, middle),
+        rest(1.9, middle),
         go(1.9, "apart", swaps),
         rest(1.8, swaps),
         go(0.8, "safe", oneByOne),

@@ -129,3 +129,55 @@ function keep(outline: readonly Place[], inside: (place: Place) => number): read
     ];
   });
 }
+
+/** A box: its upper left corner, and its lower right corner. */
+export type Box = readonly [from: Place, to: Place];
+
+/** The parts of a line that are not behind a box. */
+export function besideBox(points: readonly Place[], box: Box): readonly (readonly Place[])[] {
+  const parts: Place[][] = [];
+  let part: Place[] = [];
+  const close = () => {
+    if (part.length > 1) {
+      parts.push(part);
+    }
+    part = [];
+  };
+  points.slice(1).forEach((b, i) => {
+    const a = points[i] ?? b;
+    const at = (k: number): Place => [mix(a[0], b[0], k), mix(a[1], b[1], k)];
+    const hidden = behind(a, b, box);
+    if (hidden === null) {
+      part.push(...(part.length === 0 ? [a, b] : [b]));
+      return;
+    }
+    const [start, end] = hidden;
+    if (start > 0) {
+      part.push(...(part.length === 0 ? [a] : []), at(start));
+    }
+    close();
+    if (end < 1) {
+      part.push(at(end), b);
+    }
+  });
+  close();
+  return parts;
+}
+
+/** The part of the straight line from `a` to `b` that is behind a box, from 0 to 1. */
+function behind(a: Place, b: Place, [from, to]: Box): readonly [number, number] | null {
+  let [start, end] = [0, 1];
+  for (const axis of [0, 1] as const) {
+    const way = b[axis] - a[axis];
+    if (way === 0) {
+      if (a[axis] <= from[axis] || a[axis] >= to[axis]) {
+        return null;
+      }
+      continue;
+    }
+    const [one, other] = [(from[axis] - a[axis]) / way, (to[axis] - a[axis]) / way];
+    start = Math.max(start, Math.min(one, other));
+    end = Math.min(end, Math.max(one, other));
+  }
+  return start < end ? [start, end] : null;
+}

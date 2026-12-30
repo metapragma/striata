@@ -482,6 +482,8 @@ const WINDOWS = [
   // Laptops with 768 and with 720 lines. The browser uses a part of the height.
   { width: 1366, height: 625 },
   { width: 1280, height: 577 },
+  // A small window on a computer. The row with the steps and the time has little room.
+  { width: 800, height: 600 },
   { width: 1180, height: 745 },
   { width: 1024, height: 768 },
   { width: 768, height: 1024 },
@@ -612,6 +614,67 @@ test("each scene at rest shows all of its caption", async ({ page }) => {
         );
         expect(weakest, `${scene.id}, ${end} s`).toBe(1);
       }
+    });
+  }
+  expect(errors).toEqual([]);
+});
+
+test("while each scene plays, its captions change softly, and the first one does not blink", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  /** The words of the caption that change now, and their strength. */
+  const changing = (): Promise<{ words: string; strength: number }> =>
+    shown(page, "caption").evaluate((caption) => {
+      const last = caption.lastElementChild ?? caption;
+      return {
+        words: last.textContent ?? "",
+        strength: Number(getComputedStyle(last).opacity),
+      };
+    });
+  await page.clock.install();
+  for (const scene of await listScenes(page)) {
+    await test.step(scene.id, async () => {
+      await page.clock.resume();
+      await openScene(page, scene.id, 0);
+      const [first, second] = await readSteps(page);
+      if (first === undefined || second === undefined) {
+        return;
+      }
+      const play = page.getByRole("button", { name: "Play", exact: true });
+      /** From here on, the time of the page moves only with `runFor`. */
+      const stopClock = async (): Promise<void> => {
+        await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+      };
+
+      await seek(page, first.end - 0.6);
+      await stopClock();
+      await play.click();
+      let before = await changing();
+      const strengths = [before.strength];
+      for (let i = 0; i < 30; i += 1) {
+        await page.clock.runFor(50);
+        const now = await changing();
+        const name = `${scene.id}: "${before.words}", then "${now.words}"`;
+        if (now.words !== before.words && now.strength < 1 && before.strength < 1) {
+          expect(Math.max(now.strength, before.strength), name).toBeLessThan(0.2);
+        }
+        strengths.push(now.strength);
+        before = now;
+      }
+      expect(Math.min(...strengths), scene.id).toBeLessThan(0.1);
+      // A change takes about a second, so many of these moments see a part of it.
+      const between = strengths.filter((strength) => strength > 0.05 && strength < 0.95);
+      expect(between.length, scene.id).toBeGreaterThan(8);
+
+      // A caption that a person reads at rest stays when the scene plays on.
+      await page.getByRole("button", { name: "Pause", exact: true }).click();
+      await page.clock.resume();
+      await seek(page, second.start);
+      await stopClock();
+      await play.click();
+      await page.clock.runFor(50);
+      expect((await changing()).strength, `${scene.id}, after "Play"`).toBe(1);
     });
   }
   expect(errors).toEqual([]);

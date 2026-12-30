@@ -328,6 +328,11 @@ input[type="range"]::-moz-range-thumb {
   line-height: 1.25;
 }
 
+/* A person who stops the scene while the words change gets all of them back softly. */
+.at-rest {
+  transition: opacity 0.3s ease-out;
+}
+
 .formula {
   min-height: 2.5rem;
   font-size: var(--text-l);
@@ -662,6 +667,17 @@ input[type="range"]::-moz-range-thumb {
   .player[data-caption="picture"] .controls {
     padding-top: 0;
     border-top: 0;
+  }
+}
+
+/*
+ * In a low window the picture is small, and the playback part has little width.
+ * The steps are circles there, so that the time stays on their line.
+ */
+@media (min-width: 40rem) and (max-height: 40rem) {
+  .transport .steps button {
+    width: 2.125rem;
+    padding-inline: 0;
   }
 }
 
