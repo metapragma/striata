@@ -1,6 +1,6 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
-import { parseLink, sceneHref } from "./link";
+import { parseLink, sceneHref, startHref } from "./link";
 
 describe("parseLink", () => {
   it("reads the scene, the time, the step and the values that the person controls", () => {
@@ -29,10 +29,19 @@ describe("parseLink", () => {
     }
   });
 
-  test.prop([fc.string({ minLength: 1 })])(
-    "a scene id comes back unchanged from its link",
-    (id) => {
-      expect(parseLink(sceneHref(id)).sceneId).toBe(id);
+  const nothing = { t: null, stepId: null, overrides: {} };
+
+  /** The form of a scene id: small letters and digits, with single lines between them. */
+  const ids = fc.stringMatching(/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/).filter((id) => id !== "scenes");
+
+  test.prop([ids, fc.constantFrom("", "?", "?scene=other&t=3&step=go&set.angle=1")])(
+    "a link of the app opens its scene at the start, also from an address with a moment",
+    (id, search) => {
+      expect(parseLink(search + sceneHref(id))).toEqual({ sceneId: id, ...nothing });
     },
   );
+
+  it("the link to the start page wins over the scene in the long form", () => {
+    expect(parseLink(`?scene=rotation&t=3${startHref}`)).toEqual({ sceneId: null, ...nothing });
+  });
 });
