@@ -15,6 +15,9 @@ const ROUND_ERROR = 0.002;
 /** The count of straight parts along the way of a strip. */
 const WAY_PARTS = 48;
 
+/** The head of an arrow uses at most this part of its way. */
+const HEAD_PART = 0.8;
+
 const QUARTER_TURN = Math.PI / 2;
 
 /** The angles of a round corner, from 0 to a quarter turn. A large corner has more parts than a small one. */
@@ -128,6 +131,58 @@ function keep(outline: readonly Place[], inside: (place: Place) => number): read
       ...(here * there < 0 ? [between(place, next, here / (here - there))] : []),
     ];
   });
+}
+
+/** The form of an arrow: the width of its line, and the length and the width of its head. */
+export interface ArrowForm {
+  readonly width: number;
+  readonly head: readonly [length: number, width: number];
+}
+
+/**
+ * An arrow along a way, from its first place to its last one. The head is at the
+ * end. On a way that is too short for it, all of the arrow gets smaller. On a way
+ * without a length, there is no arrow, and the outline is empty.
+ */
+export function arrowAlong(way: readonly Place[], { width, head }: ArrowForm): readonly Place[] {
+  const parts = way.slice(1).flatMap((to, i) => {
+    const from = way[i] ?? to;
+    const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    return length > 0 ? [{ from, to, length }] : [];
+  });
+  const long = parts.reduce((sum, { length }) => sum + length, 0);
+  const last = parts.at(-1);
+  if (last === undefined) {
+    return [];
+  }
+  // The head uses at most this part of the way.
+  const share = Math.min(1, (HEAD_PART * long) / head[0]);
+  const neck = long - share * head[0];
+  const shaft: { at: Place; side: Place }[] = [];
+  let done = 0;
+  for (const { from, to, length } of parts) {
+    const side: Place = [(to[1] - from[1]) / length, (from[0] - to[0]) / length];
+    if (done < neck) {
+      const end = between(from, to, Math.min(1, (neck - done) / length));
+      shaft.push({ at: from, side }, { at: end, side });
+    }
+    done += length;
+  }
+  const beside =
+    (sign: number, half: number) =>
+    (item: { at: Place; side: Place }): Place => [
+      item.at[0] + sign * half * item.side[0],
+      item.at[1] + sign * half * item.side[1],
+    ];
+  const [thin, wide] = [(share * width) / 2, (share * head[1]) / 2];
+  const base = shaft.slice(-1);
+  return [
+    ...shaft.map(beside(1, thin)),
+    ...base.map(beside(1, wide)),
+    last.to,
+    ...base.map(beside(-1, wide)),
+    ...shaft.reverse().map(beside(-1, thin)),
+  ];
 }
 
 /** A box: its upper left corner, and its lower right corner. */

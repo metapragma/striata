@@ -13,8 +13,10 @@ import {
   typeset,
   visible,
 } from "../../../math/drawing";
+import { afterOther } from "../../../math/film";
 import { mix, smooth, within } from "../../../math/motion";
 import { roundedBox } from "../../../math/outline";
+import { clockAt, HALF } from "../../../math/parts";
 import { NOTE_IDS, NOTES, PUSHED, type Shot, TIMES } from "./film";
 import { type Form, middleAt } from "./form";
 import {
@@ -34,11 +36,7 @@ type Text = Label<Tone>;
 
 /** How much a number grows when a step pushes against it. */
 const JAMMED = 0.2;
-/** Half of the height of the letters, for the size 1: a text with this baseline is in the middle. */
-const HALF = 0.327;
 
-/** The words on the clock at a time. The first time is 1. */
-const clockAt = (time: number): string => `9:0${time}`;
 const TIMES_OF_CLOCK = Array.from({ length: TIMES }, (_, i) => i + 1);
 
 /** The possible answers to the two questions of the scene, in words. */
@@ -51,8 +49,6 @@ export const CHOICES = ["Yes, Ada first", "Yes, Ben first", "No, it is stuck"] a
 const thereAt = (time: number): number => smooth(within(5.3 - time, 0, 0.5));
 /** Its words are away before the edge of the picture cuts them. */
 const wordsAt = (time: number): number => smooth(within(4.95 - time, 0, 0.4));
-/** When one text goes and another one comes at the same place, the first one is away before the second one shows. */
-const afterOther = (strength: number): number => smooth(within(strength, 0.5, 1));
 /** The price after a step shows when the step has left the place of the price. */
 const madeAt = (time: number): number => smooth(within(4.14 - time, 0, 0.13));
 

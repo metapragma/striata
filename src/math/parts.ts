@@ -1,0 +1,130 @@
+/**
+ * Parts that flat scenes share: a piece of a row, a text in the middle of its
+ * height, a piece of work with its name, and words in a pill.
+ *
+ * Pure: no graphics, no DOM.
+ */
+import {
+  type Area,
+  edgesOf,
+  type Label,
+  type Paint,
+  type Place,
+  shifted,
+  typeset,
+} from "./drawing";
+import { smooth, within } from "./motion";
+import { roundedBox } from "./outline";
+
+/** Half of the height of the digits and of the large letters, for the size 1: a text with this baseline is in the middle. */
+export const HALF = 0.327;
+
+/** The words on the clock of a scene: 2 is 9:02. */
+export const clockAt = (time: number): string => `9:0${time}`;
+
+/** A piece of a row, from its left end to its right end. */
+export const piece = (
+  left: number,
+  right: number,
+  y: number,
+  height: number,
+  radius: number,
+): readonly Place[] =>
+  roundedBox([(left + right) / 2, y], [right - left, height], [radius, radius, radius, radius]);
+
+/** A text in the picture font. The middle of its digits is at a place. */
+export const inMiddle = <Tone extends string>(
+  key: string,
+  at: Place,
+  words: string,
+  tone: Paint<Tone>,
+  size: number,
+  more: Partial<Pick<Label<Tone>, "anchor" | "strength">> = {},
+): Label<Tone> =>
+  typeset<Tone>(key, shifted(at, 0, HALF * size), words, tone, "value", { size, ...more });
+
+/** The words of a piece of work: in the piece if it is long enough, and beside it while it is short. */
+export function wordsOfWork<Tone extends string>(
+  key: string,
+  words: string,
+  [left, right]: readonly [left: number, right: number],
+  y: number,
+  size: number,
+  tones: { readonly inside: Tone; readonly beside: Tone | null },
+): readonly Label<Tone>[] {
+  const text = inMiddle<Tone>(`${key} words`, [(left + right) / 2, y], words, tones.inside, size);
+  const [first, last] = edgesOf(text);
+  const fits = smooth(within(right - left, last - first + 0.4, last - first + 2));
+  const inside = { ...text, strength: fits };
+  return tones.beside === null
+    ? [inside]
+    : [
+        inside,
+        inMiddle<Tone>(`${key} beside`, [right + 1, y], words, tones.beside, size, {
+          anchor: "start",
+          // The words come in with the piece.
+          strength: smooth(within(1 - fits, 0.5, 1)) * smooth(within(right - left, 0, 1)),
+        }),
+      ];
+}
+
+/** The place of a row of pills: from the left end, at the height of their middle. */
+export interface PillForm {
+  readonly at: Place;
+  readonly height: number;
+  /** The space between the words and the end of the pill. */
+  readonly room: number;
+  readonly gap: number;
+  readonly size: number;
+}
+
+export interface Pill<Tone extends string> {
+  readonly key: string;
+  /** The place in the row. The first one is 0. */
+  readonly i: number;
+  readonly words: string;
+  readonly text: Label<Tone>;
+  readonly outline: readonly Place[];
+  readonly strength: number;
+  readonly on: boolean;
+}
+
+/** Words in pills, side by side. Each pill is as wide as its words. `isOn`: the choice of this pill shows now. */
+export function pillsOf<Tone extends string>(
+  { at, height, room, gap, size }: PillForm,
+  key: string,
+  texts: readonly string[],
+  strength: number,
+  tones: { readonly on: Tone; readonly off: Tone },
+  isOn: (i: number) => boolean = () => false,
+): readonly Pill<Tone>[] {
+  let left = at[0];
+  return texts.map((words, i) => {
+    const text = typeset<Tone>(
+      `${key} ${i}`,
+      [left + room, at[1] + 0.3 * size],
+      words,
+      isOn(i) ? tones.on : tones.off,
+      "value",
+      { size, anchor: "start", strength },
+    );
+    const right = edgesOf(text)[1] + room;
+    const outline = piece(left, right, at[1], height, height / 2);
+    left = right + gap;
+    return { key: `${key} ${i}`, i, words, text, outline, strength, on: isOn(i) };
+  });
+}
+
+/** The place for a click on a pill. */
+export const areaOf = (
+  { key, words, outline }: Pill<string>,
+  set: Readonly<Record<string, number>>,
+  pressed?: boolean,
+): Area => ({
+  key,
+  corners: outline,
+  label: words,
+  tabStop: true,
+  set,
+  ...(pressed === undefined ? {} : { pressed }),
+});

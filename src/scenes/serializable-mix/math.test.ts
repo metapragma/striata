@@ -4,7 +4,7 @@ import { type Drawing, edgesOf, wordsOf } from "../../math/drawing";
 import { BASELINE } from "../../math/letters";
 import { real } from "../../test/arbitraries";
 import { type MixParams, model, type Tone } from "./math";
-import { APART, shotOf, shotsAfter } from "./math/film";
+import { APART, filmAfter, shotOf } from "./math/film";
 import {
   ADA_FIRST,
   BEN_FIRST,
@@ -141,7 +141,7 @@ describe("the mixes of the scene", () => {
   });
 });
 
-const LAST = shotsAfter(0).length - 1;
+const LAST = filmAfter(0).names.length - 1;
 const params: fc.Arbitrary<MixParams> = fc.record({
   // Each shot, and moments between two shots.
   shot: fc.integer({ min: 0, max: LAST * 20 }).map((n) => n / 20),
