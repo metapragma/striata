@@ -6,6 +6,7 @@
 import { lightAt } from "../../../math/cut/lights";
 import { type Cut, cutAt } from "../../../math/cut/rows";
 import { CHEN, PILOTS, type Pilot, ROWS_OF, TABLE } from "../../../math/cut/table";
+import { turn, type Word } from "../../../math/cut/words";
 import { smooth, smoother, within } from "../../../math/motion";
 
 // A type alias, not an interface: it must be assignable to the timeline's
@@ -96,18 +97,6 @@ const COVERED: Readonly<Record<number, number>> = {
   [COVERS.first]: ADA[0] ?? 0,
   [COVERS.alone]: DARA[0] ?? 0,
 };
-
-/** A word that changes to another word. In the middle of the change, no word is there. */
-export interface Word {
-  readonly text: string;
-  readonly strength: number;
-}
-
-export function turn(before: string, after: string, k: number): Word {
-  return k < 0.5
-    ? { text: before, strength: 1 - smooth(within(k, 0, 0.45)) }
-    : { text: after, strength: smooth(within(k, 0.55, 1)) };
-}
 
 export interface Story {
   readonly cut: Cut;

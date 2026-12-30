@@ -21,7 +21,6 @@ import { cutOut, lineAlong, roundedBox, strip } from "../outline";
 import { cells, type Row, rowOutline } from "../table";
 import type { Form } from "./form";
 import { blend, type Tone } from "./rows";
-import type { Pilot, PilotColumn } from "./table";
 
 /** From the edge of the pilots to the start of the bend, so that the first part of a line is level. */
 const LEVEL = 0.9;
@@ -31,10 +30,10 @@ const SLIT = 0.33;
 const RIM = 0.5;
 
 /** A copy of a row of the pilots: its form at the start and at the end of its way. */
-interface Copy {
-  readonly from: Row<PilotColumn>;
-  readonly to: Row<PilotColumn>;
-  readonly words: Pilot;
+interface Copy<Name extends string> {
+  readonly from: Row<Name>;
+  readonly to: Row<Name>;
+  readonly words: Readonly<Record<Name, string | number>>;
   readonly light: number;
 }
 
@@ -59,7 +58,11 @@ interface Drawn {
   readonly labels: readonly Label<Tone>[];
 }
 
-export function drawLookUp(form: Form, look: LookUp, copied?: Copy): Drawn {
+export function drawLookUp<Name extends string>(
+  form: Form,
+  look: LookUp,
+  copied?: Copy<Name>,
+): Drawn {
   const { key, line, light } = look;
   const [edge, seam] = [look.pilot[0], look.flight[0]];
   if (line <= 0) {
@@ -159,7 +162,12 @@ export function drawLookUp(form: Form, look: LookUp, copied?: Copy): Drawn {
 }
 
 /** The copy on its way in the tall form. `progress` goes from 0, on its pilot, to 1, beside its flight. */
-function slideOver(form: Form, look: LookUp, copied: Copy, progress: number): Drawn {
+function slideOver<Name extends string>(
+  form: Form,
+  look: LookUp,
+  copied: Copy<Name>,
+  progress: number,
+): Drawn {
   const { key, light } = look;
   const [[edge, from], [seam, to]] = [look.pilot, look.flight];
   const down = smoother(within(progress, 0.08, 0.62));

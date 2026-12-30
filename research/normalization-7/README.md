@@ -1,6 +1,6 @@
 ---
 section: Database System Concepts, 7th edition, chapter 7, pages 303 to 351
-scenes: [write-it-once, cut-and-join, when-to-split, price-of-a-split, two-lists]
+scenes: [write-it-once, cut-and-join, when-to-cut, price-of-a-cut, two-lists]
 date: 2026-12-30
 ---
 
@@ -14,8 +14,8 @@ The chapter needs four scenes, and a fifth one for a different kind of rule.
 | --- | --- |
 | 1. `write-it-once` | 1. One fact in two places |
 | 2. `cut-and-join` | 2. A cut must join back |
-| 3. `when-to-split` | 3. A table cannot prove a rule. 4. When to split |
-| 4. `price-of-a-split` | 5. The price of a split |
+| 3. `when-to-cut` | 3. A table cannot prove a rule. 4. When to split |
+| 4. `price-of-a-cut` | 5. The price of a split |
 | 5. `two-lists`, later | 6. Two lists |
 
 | Idea | Recommended picture | Strength of the evidence | Choice |
@@ -281,7 +281,7 @@ argument, not a result.
 10. The name and the id look the same in the table of today: the name decides the id and the
 base, and these are the only two rules with one column on the left that hold by luck
 (calculated). The scene asks "can this row ever happen?". One "no" does not prove the rule: the
-knowledge comes from the world. This is the first step of the scene `when-to-split`.
+knowledge comes from the world. This is the first step of the scene `when-to-cut`.
 
 ## Idea 4: When to split
 
