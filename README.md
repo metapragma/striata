@@ -39,7 +39,12 @@ The pnpm version is pinned in `package.json`.
 Before the first `pnpm e2e`, run `pnpm exec playwright install chromium` one
 time. `pnpm e2e` writes one screenshot for each step of each scene to
 `artifacts/screenshots/`. They are for review by eye. The tests do not compare
-them with stored pictures.
+them with stored pictures. While you make a scene, `pnpm e2e --grep <scene id>` runs
+only its tests.
+
+On GitHub, the tests run in parts at the same time, and each part takes a share of the
+scenes. The check with the name `check` is green only if every part is green. The parts
+are in `.github/workflows/ci.yml`.
 
 ## The idea
 

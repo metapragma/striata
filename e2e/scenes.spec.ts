@@ -15,40 +15,73 @@ import {
   weakTexts,
 } from "./helpers";
 import { SCREENSHOT_DIR } from "./paths";
-import { type ListedScene, SCENES } from "./scene-list";
+import { SCENES } from "./scene-list";
 
-/** The time that one scene can use in a test. A test of all scenes gets this time for each scene. */
-const SECONDS_FOR_ONE_SCENE = 30;
-/** The same, for a test that looks at many moments of a scene. */
-const SECONDS_FOR_ALL_MOMENTS = 120;
+/** The time for a test that looks at many moments of a scene. */
+const MANY_MOMENTS = 120_000;
 
-/** All scenes, with the time that a test needs for them. */
-function allScenes(secondsForOne: number = SECONDS_FOR_ONE_SCENE): readonly ListedScene[] {
-  test.setTimeout(secondsForOne * 1000 * Math.max(1, SCENES.length));
-  return SCENES;
+/**
+ * The two scenes of the scaffold. Each rule below has something to check in one of them,
+ * so a rule cannot pass only because it finds nothing to check in every scene.
+ */
+const SPACE = "placeholder-rotation";
+const FLAT = "placeholder-squares";
+
+/** True: a person can control the picture of the open scene, and not only answer its questions. */
+async function hasControls(page: Page): Promise<boolean> {
+  return Number(await page.getByRole("main").getAttribute("data-controls")) > 0;
 }
+
+/** A phone of 390 x 844. The browser uses a part of the height. */
+const PHONE = { width: 390, height: 780 };
+
+/** Moments of the open scene, with the same time between them. The first one is just after the start. */
+async function momentsOf(page: Page, every: number): Promise<number[]> {
+  const duration = Number(await scrubber(page).getAttribute("max"));
+  return Array.from({ length: Math.ceil(duration / every) }, (_, i) => (i + 0.1) * every);
+}
+
+/** Large text has this contrast by the rule of WCAG 2. The quiet words of a picture must have it too. */
+const LEAST_CONTRAST = 3;
+
+/** Computers, a tablet in both directions, and a phone in both directions. */
+const WINDOWS = [
+  { width: 1440, height: 900 },
+  { width: 1280, height: 900 },
+  // Laptops with 768 and with 720 lines. The browser uses a part of the height.
+  { width: 1366, height: 625 },
+  { width: 1280, height: 577 },
+  // A small window on a computer. The row with the steps and the time has little room.
+  { width: 800, height: 600 },
+  { width: 1180, height: 745 },
+  { width: 1024, height: 768 },
+  { width: 768, height: 1024 },
+  { width: 844, height: 390 },
+  PHONE,
+  { width: 375, height: 553 },
+];
 
 test("an unknown scene id gives a message, not a blank page", async ({ page }) => {
   await page.goto("/?scene=no-such-scene");
   await expect(page.getByRole("alert")).toContainText("no-such-scene");
 });
 
-test("each scene opens without errors and draws a frame", async ({ page }) => {
-  const errors = collectErrors(page);
-  for (const scene of allScenes()) {
-    await test.step(scene.id, async () => {
+/**
+ * The rules for every scene. The tests of one scene follow each other, so that the parts
+ * of a divided run have about the same length.
+ */
+for (const scene of SCENES) {
+  test.describe(scene.id, () => {
+    test("opens without errors and draws a frame", async ({ page }) => {
+      const errors = collectErrors(page);
       // This waits until the stage reports a drawn frame.
       await openScene(page, scene.id);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(scene.title);
+      expect(errors).toEqual([]);
     });
-  }
-  expect(errors).toEqual([]);
-});
 
-test("the picture of each scene depends only on the moment", async ({ page }) => {
-  const errors = collectErrors(page);
-  for (const scene of allScenes()) {
-    await test.step(scene.id, async () => {
+    test("the picture depends only on the moment", async ({ page }) => {
+      const errors = collectErrors(page);
       await openScene(page, scene.id, 0);
       const steps = await readSteps(page);
       const end = steps.at(-1)?.end ?? 0;
@@ -63,18 +96,11 @@ test("the picture of each scene depends only on the moment", async ({ page }) =>
       await openScene(page, scene.id, 0);
       const atStartAgain = await stagePicture(page);
       expect(atStartAgain.equals(atStart), "the same moment must give the same picture").toBe(true);
+      expect(errors).toEqual([]);
     });
-  }
-  expect(errors).toEqual([]);
-});
 
-test("in each scene with a free camera, a drag on the picture turns the camera", async ({
-  page,
-}) => {
-  const errors = collectErrors(page);
-  let free = 0;
-  for (const scene of allScenes()) {
-    await test.step(scene.id, async () => {
+    test("a drag on the picture turns a free camera", async ({ page }) => {
+      const errors = collectErrors(page);
       await openScene(page, scene.id, 0);
       const stage = page.getByTestId("stage");
       if ((await stage.getAttribute("data-camera")) !== "free") {
@@ -83,9 +109,10 @@ test("in each scene with a free camera, a drag on the picture turns the camera",
           .locator(":is(canvas, :has(canvas))")
           .evaluateAll((all) => all.map((part) => getComputedStyle(part).touchAction));
         expect(hands.filter((touch) => touch !== "auto")).toEqual([]);
+        expect(errors).toEqual([]);
+        expect(scene.id).not.toBe(SPACE);
         return;
       }
-      free += 1;
       const box = await stage.boundingBox();
       if (box === null) {
         throw new Error("The page has no picture.");
@@ -103,17 +130,11 @@ test("in each scene with a free camera, a drag on the picture turns the camera",
           message: "the picture after the drag",
         })
         .toBe(false);
+      expect(errors).toEqual([]);
     });
-  }
-  // The scaffold has a scene with a free camera. Without one, this test checks nothing.
-  expect(free).toBeGreaterThan(0);
-  expect(errors).toEqual([]);
-});
 
-test("each step of each scene has words and a formula that KaTeX can read", async ({ page }) => {
-  const errors = collectErrors(page);
-  for (const scene of allScenes()) {
-    await test.step(scene.id, async () => {
+    test("each step has words and a formula that KaTeX can read", async ({ page }) => {
+      const errors = collectErrors(page);
       await openScene(page, scene.id);
       const steps = await readSteps(page);
       expect(steps.length).toBeGreaterThan(0);
@@ -136,15 +157,11 @@ test("each step of each scene has words and a formula that KaTeX can read", asyn
         const name = `${String(index + 1).padStart(2, "0")}-${step.id}.png`;
         await page.screenshot({ path: path.join(SCREENSHOT_DIR, scene.id, name), fullPage: true });
       }
+      expect(errors).toEqual([]);
     });
-  }
-  expect(errors).toEqual([]);
-});
 
-test("each scene plays, stops, and goes to a step", async ({ page }) => {
-  const errors = collectErrors(page);
-  for (const scene of allScenes()) {
-    await test.step(scene.id, async () => {
+    test("plays, stops, and goes to a step", async ({ page }) => {
+      const errors = collectErrors(page);
       await openScene(page, scene.id, 0);
       const time = scrubber(page);
 
@@ -171,25 +188,21 @@ test("each scene plays, stops, and goes to a step", async ({ page }) => {
         const duration = (await time.getAttribute("max")) ?? "";
         await expect(time).toHaveValue(third === undefined ? duration : String(third.start));
       }
+      expect(errors).toEqual([]);
     });
-  }
-  expect(errors).toEqual([]);
-});
 
-test("in each scene, the person can take control and give it back", async ({ page }) => {
-  const errors = collectErrors(page);
-  let moved = 0;
-  for (const scene of allScenes()) {
-    await test.step(scene.id, async () => {
+    test("the person can take control and give it back", async ({ page }) => {
+      const errors = collectErrors(page);
       await openScene(page, scene.id, 0);
       const sliders = page
         .getByRole("region", { name: "Parameters", exact: true })
         .getByRole("slider");
       if ((await sliders.count()) === 0) {
-        // This scene has no parameter that a person controls with a slider.
+        // At its start, this scene has no slider for a parameter.
+        expect(errors).toEqual([]);
+        expect(scene.id).not.toBe(SPACE);
         return;
       }
-      moved += 1;
       const state = page.getByTestId("control-state");
       await expect(state).toHaveText("The steps control the picture.");
       const before = await stagePicture(page);
@@ -209,31 +222,11 @@ test("in each scene, the person can take control and give it back", async ({ pag
       await expect(state).toHaveText("The steps control the picture.");
       await settle(page);
       expect((await stagePicture(page)).equals(before)).toBe(true);
+      expect(errors).toEqual([]);
     });
-  }
-  // The scaffold has a scene with a slider. Without one, this test checks nothing.
-  expect(moved).toBeGreaterThan(0);
-  expect(errors).toEqual([]);
-});
 
-/** True: a person can control the picture of the open scene, and not only answer its questions. */
-async function hasControls(page: Page): Promise<boolean> {
-  return Number(await page.getByRole("main").getAttribute("data-controls")) > 0;
-}
-
-/** A phone of 390 x 844. The browser uses a part of the height. */
-const PHONE = { width: 390, height: 780 };
-
-/** Moments of the open scene, with the same time between them. The first one is just after the start. */
-async function momentsOf(page: Page, every: number): Promise<number[]> {
-  const duration = Number(await scrubber(page).getAttribute("max"));
-  return Array.from({ length: Math.ceil(duration / every) }, (_, i) => (i + 0.1) * every);
-}
-
-test("a link with a step opens each scene at the start of the step", async ({ page }) => {
-  const errors = collectErrors(page);
-  for (const scene of allScenes()) {
-    await test.step(scene.id, async () => {
+    test("a link with a step opens the scene at the start of the step", async ({ page }) => {
+      const errors = collectErrors(page);
       await openScene(page, scene.id, 0);
       for (const { id, start } of await readSteps(page)) {
         await page.goto(`/?${new URLSearchParams({ scene: scene.id, step: id })}`);
@@ -244,16 +237,13 @@ test("a link with a step opens each scene at the start of the step", async ({ pa
           "step",
         );
       }
+      expect(errors).toEqual([]);
     });
-  }
-  expect(errors).toEqual([]);
-});
 
-test("in each scene, no text of the picture lies on another text or is cut", async ({ page }) => {
-  const errors = collectErrors(page);
-  const wrong: string[] = [];
-  for (const scene of allScenes(SECONDS_FOR_ALL_MOMENTS)) {
-    await test.step(scene.id, async () => {
+    test("no text of the picture lies on another text or is cut", async ({ page }) => {
+      test.setTimeout(MANY_MOMENTS);
+      const errors = collectErrors(page);
+      const wrong: string[] = [];
       // A scene can have a second form of its picture for a phone.
       for (const size of [{ width: 1280, height: 900 }, PHONE]) {
         await page.setViewportSize(size);
@@ -264,21 +254,14 @@ test("in each scene, no text of the picture lies on another text or is cut", asy
           wrong.push(...faults.map((fault) => `${scene.id}, ${size.width} px, ${t} s: ${fault}`));
         }
       }
+      expect(wrong).toEqual([]);
+      expect(errors).toEqual([]);
     });
-  }
-  expect(wrong).toEqual([]);
-  expect(errors).toEqual([]);
-});
 
-/** Large text has this contrast by the rule of WCAG 2. The quiet words of a picture must have it too. */
-const LEAST_CONTRAST = 3;
-
-test("in each scene, the text of the picture is clear against its ground", async ({ page }) => {
-  const errors = collectErrors(page);
-  const weak: string[] = [];
-  let texts = 0;
-  for (const scene of allScenes()) {
-    await test.step(scene.id, async () => {
+    test("the text of the picture is clear against its ground", async ({ page }) => {
+      const errors = collectErrors(page);
+      const weak: string[] = [];
+      let texts = 0;
       await openScene(page, scene.id, 0);
       for (const { id, end } of await readSteps(page)) {
         // At the end of a step nothing moves, and no text is on its way in or out.
@@ -287,22 +270,18 @@ test("in each scene, the text of the picture is clear against its ground", async
         const found = await weakTexts(page, LEAST_CONTRAST);
         weak.push(...found.map((text) => `${scene.id}, ${id}: ${text}`));
       }
+      expect(weak).toEqual([]);
+      if (scene.id === FLAT) {
+        expect(texts).toBeGreaterThan(0);
+      }
+      expect(errors).toEqual([]);
     });
-  }
-  expect(weak).toEqual([]);
-  // The scaffold has a scene with text in its picture. Without one, this test checks nothing.
-  expect(texts).toBeGreaterThan(0);
-  expect(errors).toEqual([]);
-});
 
-test("in each scene, a click area changes something when the person presses it", async ({
-  page,
-}) => {
-  const errors = collectErrors(page);
-  const dead: string[] = [];
-  let pressed = 0;
-  for (const scene of allScenes(SECONDS_FOR_ALL_MOMENTS)) {
-    await test.step(scene.id, async () => {
+    test("a click area changes something when the person presses it", async ({ page }) => {
+      test.setTimeout(MANY_MOMENTS);
+      const errors = collectErrors(page);
+      const dead: string[] = [];
+      let pressed = 0;
       await openScene(page, scene.id, 0);
       for (const t of await momentsOf(page, 4)) {
         await seek(page, t);
@@ -336,21 +315,17 @@ test("in each scene, a click area changes something when the person presses it",
           }
         }
       }
+      expect(dead).toEqual([]);
+      if (scene.id === FLAT) {
+        expect(pressed).toBeGreaterThan(0);
+      }
+      expect(errors).toEqual([]);
     });
-  }
-  expect(dead).toEqual([]);
-  // The scaffold has a scene with click areas. Without one, this test checks nothing.
-  expect(pressed).toBeGreaterThan(0);
-  expect(errors).toEqual([]);
-});
 
-test("each question of each scene waits for an answer, and the scene goes on after it", async ({
-  page,
-}) => {
-  const errors = collectErrors(page);
-  let questions = 0;
-  for (const scene of allScenes(SECONDS_FOR_ALL_MOMENTS)) {
-    await test.step(scene.id, async () => {
+    test("each question waits for an answer, and the scene goes on after it", async ({ page }) => {
+      test.setTimeout(MANY_MOMENTS);
+      const errors = collectErrors(page);
+      let questions = 0;
       await openScene(page, scene.id, 0);
       const ask = page.getByTestId("ask");
       const field = ask.getByRole("spinbutton");
@@ -396,17 +371,15 @@ test("each question of each scene waits for an answer, and the scene goes on aft
           }
         }
       }
+      if (scene.id === FLAT) {
+        expect(questions).toBeGreaterThan(0);
+      }
+      expect(errors).toEqual([]);
     });
-  }
-  // The scaffold has a scene with a question. Without one, this test checks nothing.
-  expect(questions).toBeGreaterThan(0);
-  expect(errors).toEqual([]);
-});
 
-test("in each scene, the controls keep their place when the words change", async ({ page }) => {
-  const errors = collectErrors(page);
-  for (const scene of allScenes(SECONDS_FOR_ALL_MOMENTS)) {
-    await test.step(scene.id, async () => {
+    test("the controls keep their place when the words change", async ({ page }) => {
+      test.setTimeout(MANY_MOMENTS);
+      const errors = collectErrors(page);
       for (const size of [{ width: 1280, height: 900 }, { width: 768, height: 1024 }, PHONE]) {
         await page.setViewportSize(size);
         await openScene(page, scene.id, 0);
@@ -442,33 +415,13 @@ test("in each scene, the controls keep their place when the words change", async
           expect([...tops].length, `${name}, ${size.width} px: ${[...tops]}`).toBeLessThan(2);
         }
       }
+      expect(errors).toEqual([]);
     });
-  }
-  expect(errors).toEqual([]);
-});
 
-/** Computers, a tablet in both directions, and a phone in both directions. */
-const WINDOWS = [
-  { width: 1440, height: 900 },
-  { width: 1280, height: 900 },
-  // Laptops with 768 and with 720 lines. The browser uses a part of the height.
-  { width: 1366, height: 625 },
-  { width: 1280, height: 577 },
-  // A small window on a computer. The row with the steps and the time has little room.
-  { width: 800, height: 600 },
-  { width: 1180, height: 745 },
-  { width: 1024, height: 768 },
-  { width: 768, height: 1024 },
-  { width: 844, height: 390 },
-  PHONE,
-  { width: 375, height: 553 },
-];
-
-test("each scene fits in the windows of computers, tablets and phones", async ({ page }) => {
-  const errors = collectErrors(page);
-  const wrong: string[] = [];
-  for (const scene of allScenes(SECONDS_FOR_ALL_MOMENTS)) {
-    await test.step(scene.id, async () => {
+    test("fits in the windows of computers, tablets and phones", async ({ page }) => {
+      test.setTimeout(MANY_MOMENTS);
+      const errors = collectErrors(page);
+      const wrong: string[] = [];
       for (const { width, height } of WINDOWS) {
         await page.setViewportSize({ width, height });
         await openScene(page, scene.id, 0);
@@ -533,16 +486,12 @@ test("each scene fits in the windows of computers, tablets and phones", async ({
           );
         }
       }
+      expect(wrong).toEqual([]);
+      expect(errors).toEqual([]);
     });
-  }
-  expect(wrong).toEqual([]);
-  expect(errors).toEqual([]);
-});
 
-test("in a very low window of a phone, a person can scroll to all words", async ({ page }) => {
-  const errors = collectErrors(page);
-  for (const scene of allScenes()) {
-    await test.step(scene.id, async () => {
+    test("in a very low window of a phone, a person can scroll to all words", async ({ page }) => {
+      const errors = collectErrors(page);
       for (const size of [
         { width: 390, height: 480 },
         { width: 320, height: 480 },
@@ -564,15 +513,11 @@ test("in a very low window of a phone, a person can scroll to all words", async 
           expect(covered, `${scene.id}, ${size.width} px, ${end} s`).toEqual([]);
         }
       }
+      expect(errors).toEqual([]);
     });
-  }
-  expect(errors).toEqual([]);
-});
 
-test("each scene at rest shows all of its caption", async ({ page }) => {
-  const errors = collectErrors(page);
-  for (const scene of allScenes()) {
-    await test.step(scene.id, async () => {
+    test("at rest, the scene shows all of its caption", async ({ page }) => {
+      const errors = collectErrors(page);
       await openScene(page, scene.id, 0);
       for (const { end } of await readSteps(page)) {
         // The end of a step is the first moment of the next one. While a scene plays, its new words only start to come there.
@@ -586,31 +531,28 @@ test("each scene at rest shows all of its caption", async ({ page }) => {
         );
         expect(weakest, `${scene.id}, ${end} s`).toBe(1);
       }
+      expect(errors).toEqual([]);
     });
-  }
-  expect(errors).toEqual([]);
-});
 
-test("while each scene plays, its captions change softly, and the first one does not blink", async ({
-  page,
-}) => {
-  const errors = collectErrors(page);
-  /** The words of the caption that change now, and their strength. */
-  const changing = (): Promise<{ words: string; strength: number }> =>
-    shown(page, "caption").evaluate((caption) => {
-      const last = caption.lastElementChild ?? caption;
-      return {
-        words: last.textContent ?? "",
-        strength: Number(getComputedStyle(last).opacity),
-      };
-    });
-  await page.clock.install();
-  for (const scene of allScenes()) {
-    await test.step(scene.id, async () => {
+    test("while the scene plays, its captions change softly, and the first one does not blink", async ({
+      page,
+    }) => {
+      const errors = collectErrors(page);
+      /** The words of the caption that change now, and their strength. */
+      const changing = (): Promise<{ words: string; strength: number }> =>
+        shown(page, "caption").evaluate((caption) => {
+          const last = caption.lastElementChild ?? caption;
+          return {
+            words: last.textContent ?? "",
+            strength: Number(getComputedStyle(last).opacity),
+          };
+        });
+      await page.clock.install();
       await page.clock.resume();
       await openScene(page, scene.id, 0);
       const [first, second] = await readSteps(page);
       if (first === undefined || second === undefined) {
+        expect(errors).toEqual([]);
         return;
       }
       const play = page.getByRole("button", { name: "Play", exact: true });
@@ -647,16 +589,12 @@ test("while each scene plays, its captions change softly, and the first one does
       await play.click();
       await page.clock.runFor(50);
       expect((await changing()).strength, `${scene.id}, after "Play"`).toBe(1);
+      expect(errors).toEqual([]);
     });
-  }
-  expect(errors).toEqual([]);
-});
 
-test("on a phone, the page of each scene does not scroll by itself", async ({ page }) => {
-  const errors = collectErrors(page);
-  const scrolled = (): Promise<number> => page.evaluate(() => Math.round(window.scrollY));
-  for (const scene of allScenes()) {
-    await test.step(scene.id, async () => {
+    test("on a phone, the page does not scroll by itself", async ({ page }) => {
+      const errors = collectErrors(page);
+      const scrolled = (): Promise<number> => page.evaluate(() => Math.round(window.scrollY));
       await page.setViewportSize(PHONE);
       await openScene(page, scene.id, 0);
       const last = (await readSteps(page)).at(-1);
@@ -673,6 +611,7 @@ test("on a phone, the page of each scene does not scroll by itself", async ({ pa
 
       // The last step can bring new controls while the scene plays.
       if (last === undefined || last.start < 1) {
+        expect(errors).toEqual([]);
         return;
       }
       await seek(page, last.start - 0.6);
@@ -683,14 +622,10 @@ test("on a phone, the page of each scene does not scroll by itself", async ({ pa
         .poll(async () => Number(await scrubber(page).inputValue()))
         .toBeGreaterThan(last.start + 0.2);
       expect(await scrolled(), "during play").toBe(before);
+      expect(errors).toEqual([]);
     });
-  }
-  expect(errors).toEqual([]);
-});
 
-test("with forced colors, the picture of each scene keeps its own colors", async ({ page }) => {
-  for (const scene of allScenes()) {
-    await test.step(scene.id, async () => {
+    test("with forced colors, the picture keeps its own colors", async ({ page }) => {
       await openScene(page, scene.id, 0);
       const { end = 0 } = (await readSteps(page)).at(-1) ?? {};
       /** The picture without its edge, because the page around it has the colors of the system. */
@@ -708,19 +643,15 @@ test("with forced colors, the picture of each scene keeps its own colors", async
       const own = await inner("none");
       expect((await inner("active")).equals(own)).toBe(true);
     });
-  }
-});
 
-test("without WebGL, each scene keeps its words and its playback part", async ({ page }) => {
-  await page.addInitScript(() => {
-    const { getContext } = HTMLCanvasElement.prototype;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string) {
-      return kind.startsWith("webgl") ? null : getContext.call(this, kind);
-    } as typeof getContext;
-  });
-  let messages = 0;
-  for (const scene of allScenes()) {
-    await test.step(scene.id, async () => {
+    test("without WebGL, the scene keeps its words and its playback part", async ({ page }) => {
+      await page.addInitScript(() => {
+        const { getContext } = HTMLCanvasElement.prototype;
+        HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string) {
+          return kind.startsWith("webgl") ? null : getContext.call(this, kind);
+        } as typeof getContext;
+      });
+      let messages = 0;
       await page.goto(`/?${new URLSearchParams({ scene: scene.id })}`);
       const stage = page.getByTestId("stage");
       await expect(shown(page, "caption")).not.toBeEmpty();
@@ -732,8 +663,9 @@ test("without WebGL, each scene keeps its words and its playback part", async ({
       await page.getByRole("button", { name: "Play", exact: true }).click();
       await expect.poll(async () => Number(await scrubber(page).inputValue())).toBeGreaterThan(0);
       messages += await message.count();
+      if (scene.id === SPACE) {
+        expect(messages).toBeGreaterThan(0);
+      }
     });
-  }
-  // The scaffold has scenes with a canvas. Without one, this test checks nothing.
-  expect(messages).toBeGreaterThan(0);
-});
+  });
+}
