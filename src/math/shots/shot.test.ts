@@ -52,12 +52,41 @@ describe("the way from one shot to the next one", () => {
     },
   );
 
+  test.prop([shot, shot, inside])("keeps the order in which the parts are drawn", (a, b, k) => {
+    // A later part lies over an earlier one. If a part goes, it must not fall below the others.
+    const old = Object.keys(a.rows);
+    for (const jumps of [() => false, () => true]) {
+      const now = Object.keys(mixShots(a, { ...b, jumps }, k).rows);
+      expect(now.filter((key) => old.includes(key))).toEqual(
+        old.filter((key) => now.includes(key)),
+      );
+    }
+  });
+
+  test.prop([shot, shot, inside])(
+    "never shows the words of two rows that change places",
+    (a, b, k) => {
+      const blank = (own: Shot): Shot => ({
+        ...own,
+        rows: Object.fromEntries(
+          Object.entries(own.rows).map(([key, one]) => [key, { ...one, words: 0 }]),
+        ),
+      });
+      const goes = Object.values(mixShots(a, blank(a), k).rows).map(({ words }) => words);
+      const comes = Object.values(mixShots(blank(b), b, k).rows).map(({ words }) => words);
+      expect(Math.min(Math.max(0, ...goes), Math.max(0, ...comes))).toBe(0);
+      for (const [i, { words }] of Object.values(a.rows).entries()) {
+        expect(goes[i]).toBeLessThanOrEqual(words);
+      }
+    },
+  );
+
   test.prop([shot, shot, inside])("never moves a row that jumps", (a, b, k) => {
-    const { rows: now, over } = mixShots(a, { ...b, jumps: () => true }, k);
+    const turns = Object.fromEntries(KEYS.map((key) => [key, [0, 1] as const]));
+    const { rows: now } = mixShots(a, { ...b, turns, jumps: () => true }, k);
     for (const [key, own] of Object.entries(now)) {
       expect([a.rows[key]?.start, b.rows[key]?.start]).toContainEqual(own.start);
     }
-    expect(over.size).toBe(0);
   });
 
   test.prop([shot, shot, inside, between(0, 0.8), between(0.05, 0.2)])(

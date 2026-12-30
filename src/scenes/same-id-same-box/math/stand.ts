@@ -28,12 +28,23 @@ import {
   leaving,
   type Pair,
   pairsOf,
+  RULE_WORDS,
   RULES,
   type RuleId,
   sizesOf,
   slotsOf,
+  WITH_BOXES,
 } from "./rules";
-import { FLIGHTS, flightKey, idOf, MEMORY, PILOTS, pilotKey } from "./tables";
+import {
+  FLIGHT_KEYS,
+  FLIGHTS,
+  flightKey,
+  idOf,
+  MEMORY,
+  PILOT_KEYS,
+  PILOTS,
+  pilotKey,
+} from "./tables";
 
 export type { NamedShot };
 
@@ -162,7 +173,10 @@ export const linksOf = (
     ]),
   );
 
-/** The names of a table and of its columns, above its rows or above the boxes. */
+/**
+ * The names of a table and of its columns, above its rows or above the boxes. They do
+ * not move to the boxes, because they would cross other words. They go out and come back.
+ */
 export function namesOf(
   form: Form,
   side: "pilots" | "flights",
@@ -171,10 +185,23 @@ export function namesOf(
   const { table, boxes, look } = form;
   const at = where === "boxes" ? boxes : table;
   const x = side === "pilots" && where === "beside word" ? table.pilotsBesideWord : at[side];
-  return side === "pilots"
-    ? namesAt("left", "pilot", look.left, x, { ...form, ...at })
-    : namesAt("right", "flies", look.right, x, { ...form, ...at });
+  const names =
+    side === "pilots"
+      ? namesAt("left", "pilot", look.left, x, { ...form, ...at })
+      : namesAt("right", "flies", look.right, x, { ...form, ...at });
+  return where === "boxes"
+    ? Object.fromEntries(Object.entries(names).map(([key, text]) => [`${key}${ON_BOXES}`, text]))
+    : names;
 }
+export const ON_BOXES = ", on the boxes";
+
+/** The names of the flights go to the boxes when most of the flights are there. */
+export const namesLate = (form: Form): Parts<Turn> =>
+  Object.fromEntries(
+    (["table", "boxes"] as const)
+      .flatMap((where) => Object.keys(namesOf(form, "flights", where)))
+      .map((key) => [key, [0.6, 1] as const]),
+  );
 
 /** The name above the totals of the ids, where the pilots were. */
 export function totalNames(form: Form): Parts<WordPart> {
@@ -238,14 +265,11 @@ export function boxNumbers(
   };
 }
 
-/** The rule that gives a row its box, for the picture. */
-export const REMAINDER = `id mod ${BOXES}`;
-
 /** All that stays in the picture while the rows are in the boxes. */
 export function inBoxes(
   form: Form,
   stand: Stand,
-  { rule = REMAINDER, name = "box" }: { rule?: string; name?: string } = {},
+  { rule = RULE_WORDS.rest, name = "box" }: { rule?: string; name?: string } = {},
 ): Shot {
   return {
     ...NO_SHOT,
@@ -300,19 +324,17 @@ export function memoryAt(
 
 export const LINES_LEAVE = ["lines leave", "their box"];
 
-/** How many times each flight is read, if it is written to a box one time. */
+/** How many times each flight was read until now. It is written to a box one time. */
 export const readsOf = (form: Form, count: number, note: readonly string[] = []): Parts<WordPart> =>
   countOf(
     form.count,
     "reads",
     count,
-    [count === 1 ? "read per flight," : "reads per flight,", "and 1 write"],
+    [count === 1 ? "read per flight," : "reads per flight,", `and ${WITH_BOXES.writes} write`],
     { note },
   );
 export const flightsIn = (count: number): string => (count === 1 ? "1 flight" : `${count} flights`);
 
 /** The rows of each table that are in one box. */
 export const keysIn = (stand: Stand, side: "pilots" | "flights", box: number): readonly string[] =>
-  stand[side].flatMap((own, i) =>
-    own === box ? [side === "pilots" ? pilotKey(i) : flightKey(i)] : [],
-  );
+  (side === "pilots" ? PILOT_KEYS : FLIGHT_KEYS).filter((_, i) => stand[side][i] === box);

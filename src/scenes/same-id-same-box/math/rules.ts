@@ -25,6 +25,13 @@ export const RULES = {
 export type RuleId = keyof typeof RULES;
 export const RULE_IDS = Object.keys(RULES) as readonly RuleId[];
 
+/** The name of each rule in the picture. */
+export const RULE_WORDS: Readonly<Record<RuleId, string>> = {
+  rest: `id mod ${BOXES}`,
+  range: "id range",
+  turn: "in turn",
+};
+
 export const boxesBy = (rule: Rule, rows: readonly WithId[]): readonly number[] =>
   rows.map(({ id }, place) => rule(id, place));
 
@@ -82,11 +89,14 @@ export function totalsIn(rows: readonly WithId[], boxes: readonly number[]): rea
   return totals;
 }
 
+/** With boxes, each row is read, written to its box, and read again for the join. */
+export const WITH_BOXES = { reads: 2, writes: 1 } as const;
+
 /** Rows that go through the memory in all, read or written, for a join of two tables. */
 export const COST = {
   /** For each memory load of the left table, the whole right table is read. */
   withoutBoxes: (left: number, right: number, memory: number): number =>
     left + Math.ceil(left / memory) * right,
-  /** Each row is read, written to its box, and read again. */
-  withBoxes: (left: number, right: number): number => 3 * (left + right),
+  withBoxes: (left: number, right: number): number =>
+    (WITH_BOXES.reads + WITH_BOXES.writes) * (left + right),
 } as const;

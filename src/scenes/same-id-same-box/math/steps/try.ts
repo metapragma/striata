@@ -9,14 +9,8 @@ import {
 } from "../../../../math/shots/parts";
 import type { Shot } from "../../../../math/shots/shot";
 import type { Form } from "../form";
-import { RULE_IDS, type RuleId } from "../rules";
-import { inBoxes, linksOf, lostIn, PAIRS, REMAINDER, type Rules, standBy } from "../stand";
-
-const WORDS: Readonly<Record<RuleId, string>> = {
-  rest: REMAINDER,
-  range: "id range",
-  turn: "in turn",
-};
+import { RULE_IDS, RULE_WORDS, type RuleId } from "../rules";
+import { inBoxes, linksOf, lostIn, PAIRS, type Rules, standBy } from "../stand";
 
 export const SIDES = ["pilots", "flights"] as const;
 
@@ -27,7 +21,7 @@ export const choicesOf = (
 ): readonly Choice<RuleId>[] =>
   choicesAt(
     { ...chips, at: chips[side] },
-    RULE_IDS.map((rule) => [rule, WORDS[rule]]),
+    RULE_IDS.map((rule) => [rule, RULE_WORDS[rule]]),
   );
 
 export function tryShot(form: Form, rules: Rules): Shot {

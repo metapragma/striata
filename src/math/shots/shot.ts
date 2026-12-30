@@ -9,7 +9,7 @@
  * Pure: no graphics, no DOM.
  */
 import type { LabelStyle, Part, Place } from "../drawing";
-import { mixAll, smooth, smoother, within } from "../motion";
+import { mix, mixAll, smooth, smoother, within } from "../motion";
 
 /** What a color means in these pictures. */
 export type Tone =
@@ -99,30 +99,38 @@ const weaker = <I extends Item>(item: I, k: number): I => ({
   strength: item.strength * k,
 });
 
+const goes = (k: number): number => 1 - smooth(within(k, ...GOES));
+const comes = (k: number): number => smooth(within(k, ...COMES));
+
+/** A row on its way. Its words go and come as a part does, so they are away before other words come. */
+const mixRows = (before: RowPart, after: RowPart, k: number): RowPart => ({
+  ...mixAll(before, after, smoother(k)),
+  words:
+    after.words < before.words
+      ? mix(after.words, before.words, goes(k))
+      : mix(before.words, after.words, comes(k)),
+});
+
 /** The parts of one kind on their way from one shot to the next one. */
 function mixParts<I extends Item>(
   old: Parts<I>,
   next: Parts<I>,
   progress: (key: string) => number,
+  between: (before: I, after: I, k: number) => I = (before, after, k) =>
+    mixAll(before, after, smoother(k)),
   jumps: (key: string) => boolean = () => false,
 ): Record<string, I> {
   const mixed: Record<string, I> = {};
-  const gone = (key: string, item: I): void => {
-    mixed[key] = weaker(item, 1 - smooth(within(progress(key), ...GOES)));
-  };
-  for (const [key, item] of Object.entries(old)) {
-    if (next[key] === undefined && progress(key) < GOES[1]) {
-      gone(key, item);
-    }
-  }
-  for (const [key, item] of Object.entries(next)) {
-    const [before, k] = [old[key], progress(key)];
-    if (before !== undefined && jumps(key) && k < GOES[1]) {
-      gone(key, before);
-    } else if (before === undefined || jumps(key)) {
-      mixed[key] = weaker(item, smooth(within(k, ...COMES)));
-    } else {
-      mixed[key] = k < 1 ? mixAll(before, item, smoother(k)) : item;
+  // A part that goes keeps its place in the order, so it stays over the parts that it was over.
+  for (const key of new Set([...Object.keys(old), ...Object.keys(next)])) {
+    const [before, after, k] = [old[key], next[key], progress(key)];
+    const stays = before !== undefined && after !== undefined && !jumps(key);
+    if (stays) {
+      mixed[key] = k < 1 ? between(before, after, k) : after;
+    } else if (before !== undefined && k < GOES[1]) {
+      mixed[key] = weaker(before, goes(k));
+    } else if (after !== undefined) {
+      mixed[key] = weaker(after, comes(k));
     }
   }
   return mixed;
@@ -137,7 +145,7 @@ export function mixShots(before: Shot, after: Shot, k: number): Moment {
     return a !== undefined && b !== undefined && Math.hypot(a[0] - b[0], a[1] - b[1]) > 0;
   };
   return {
-    rows: mixParts(before.rows, after.rows, progress, (key) => jumps(key) && isAway(key)),
+    rows: mixParts(before.rows, after.rows, progress, mixRows, (key) => jumps(key) && isAway(key)),
     links: mixParts(before.links, after.links, progress),
     plates: mixParts(before.plates, after.plates, progress),
     words: mixParts(before.words, after.words, progress),

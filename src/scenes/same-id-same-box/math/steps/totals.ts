@@ -9,15 +9,15 @@ import {
   type Turn,
 } from "../../../../math/shots/shot";
 import type { Form } from "../form";
-import { boxesBy, RULES, type Total, totalsIn } from "../rules";
+import { boxesBy, RULE_WORDS, RULES, slotsOf, type Total, totalsIn } from "../rules";
 import {
   boxNumbers,
   DEALT,
   flightsIn,
   inBoxes,
   namesOf,
+  ON_BOXES,
   placeInBox,
-  REMAINDER,
   ruleWord,
   totalNames,
 } from "../stand";
@@ -52,29 +52,23 @@ function sumsOf(id: number): readonly { readonly key: string; readonly count: nu
     .slice(1);
 }
 
-/** The rows of the picture for the totals and the sums of one id. */
-const rowsOf = (id: number, rows: Parts<RowPart>): Parts<RowPart> =>
-  Object.fromEntries(
-    Object.entries(rows).filter(([key]) =>
-      [
-        ...OWN.filter((own) => own.id === id).map(ownKey),
-        ...sumsOf(id).map((sum) => sum.key),
-      ].includes(key),
-    ),
-  );
-
 /** The words of all totals and of all sums. */
 export const TOTAL_ROWS: readonly (readonly [string, RowOf])[] = [
   ...OWN.map((own) => [ownKey(own), own] as const),
   ...SUMS.flatMap(({ id }) => sumsOf(id).map(({ key, count }) => [key, { id, count }] as const)),
 ].map(([key, { id, count }]) => [key, { side: "right", words: { id, code: flightsIn(count) } }]);
 
+const ALL_DONE = (): boolean => true;
+const NONE_DONE = (): boolean => false;
+
 export function totalSteps(form: Form): NamedShot[] {
   const dealt = inBoxes(form, DEALT);
   const numbers = boxNumbers(form, DEALT, { name: "machine" });
   const flies = namesOf(form, "flights", "boxes");
   const onlyIds = Object.fromEntries(
-    Object.entries(flies).filter(([key]) => ["name right", "head right id"].includes(key)),
+    Object.entries(flies).filter(([key]) =>
+      ["name right", "head right id"].includes(key.replace(ON_BOXES, "")),
+    ),
   );
   const spread: Shot = {
     ...dealt,
@@ -85,7 +79,10 @@ export function totalSteps(form: Form): NamedShot[] {
 
   /** The own totals of a machine stand where its rows were. The sums stand at the left. */
   const slotOf = (list: readonly Total[], total: Total): number =>
-    list.filter(({ box }) => box === total.box).indexOf(total);
+    slotsOf(
+      list,
+      list.map(({ box }) => box),
+    )[list.indexOf(total)] ?? 0;
   const before = (own: Total): RowPart =>
     row(placeInBox(form, DEALT, "flights", own.box, slotOf(OWN, own)), 1);
   const sumPlace = (id: number): RowPart => {
@@ -97,13 +94,13 @@ export function totalSteps(form: Form): NamedShot[] {
   };
   /**
    * These totals are at their sum. A new total covers the one before it. Then the
-   * new sum comes in its place, if the sums are `done`.
+   * new sum comes in its place, for each id that is `done`.
    */
-  const rowsWith = (arrived: readonly Total[], done: boolean): Parts<RowPart> => ({
+  const rowsWith = (arrived: readonly Total[], done: (id: number) => boolean): Parts<RowPart> => ({
     ...Object.fromEntries(
       OWN.map((own): [string, RowPart] => {
         const same = arrived.filter(({ id }) => id === own.id);
-        const shows = same.at(-1) === own && (!done || same.length === 1);
+        const shows = same.at(-1) === own && (!done(own.id) || same.length === 1);
         return [
           ownKey(own),
           same.includes(own) ? { ...sumPlace(own.id), words: shows ? 1 : 0 } : before(own),
@@ -112,12 +109,12 @@ export function totalSteps(form: Form): NamedShot[] {
     ),
     ...Object.fromEntries(
       SUMS.flatMap(({ id }) => {
-        const count = arrived.filter((own) => own.id === id).length - (done ? 1 : 2);
+        const count = arrived.filter((own) => own.id === id).length - (done(id) ? 1 : 2);
         return sumsOf(id)
           .slice(0, Math.max(0, count))
           .map(({ key }, i): [string, RowPart] => [
             key,
-            { ...sumPlace(id), words: done && i === count - 1 ? 1 : 0 },
+            { ...sumPlace(id), words: done(id) && i === count - 1 ? 1 : 0 },
           ]);
       }),
     ),
@@ -132,12 +129,12 @@ export function totalSteps(form: Form): NamedShot[] {
   const own = {
     ...spread,
     jumps: () => false,
-    rows: { ...Object.fromEntries(melted), ...rowsWith([], true) },
+    rows: { ...Object.fromEntries(melted), ...rowsWith([], ALL_DONE) },
     words: { ...onlyIds, ...numbers },
   };
   /** The totals go to the machine that the id gives them. */
-  const names = { ...own.words, ...totalNames(form), ...ruleWord(form, REMAINDER) };
-  const shot = (arrived: readonly Total[], done: boolean): Shot => ({
+  const names = { ...own.words, ...totalNames(form), ...ruleWord(form, RULE_WORDS.rest) };
+  const shot = (arrived: readonly Total[], done: (id: number) => boolean): Shot => ({
     ...own,
     rows: rowsWith(arrived, done),
     words: names,
@@ -149,39 +146,42 @@ export function totalSteps(form: Form): NamedShot[] {
   ]);
   /** The words that a new total covers go when it is there. */
   const covered = (arrived: readonly Total[]): Record<string, Turn> =>
-    Object.fromEntries(Object.keys(rowsWith(arrived, true)).map((key) => [key, [0.6, 0.9] as const]));
+    Object.fromEntries(
+      Object.keys(rowsWith(arrived, ALL_DONE)).map((key) => [key, [0.65, 0.9] as const]),
+    );
   const come = ofBusy.flatMap((total, i): NamedShot[] => {
     const arrived = ofBusy.slice(0, i + 1);
     const turns = { ...covered(arrived.slice(0, -1)), [ownKey(total)]: [0, 0.9] as const };
-    return [
-      [`total ${i + 1}`, { ...shot(arrived, false), turns }],
-      [`sum ${i + 1}`, shot(arrived, true)],
-    ];
+    const lands: NamedShot = [`total ${i + 1}`, { ...shot(arrived, NONE_DONE), turns }];
+    // The first total has nothing below it, so it is the sum.
+    return i === 0 ? [lands] : [lands, [`sum ${i + 1}`, shot(arrived, ALL_DONE)]];
   });
   return [
     ["spread", spread],
     ["own totals", own],
-    ["own totals, alone", { ...own, rows: rowsWith([], true), words: names }],
+    ["own totals, alone", shot([], ALL_DONE)],
     ...come,
     [
       "first totals",
       {
-        ...withWords(shot([...ofBusy, ...firsts], true), limit),
+        ...withWords(shot([...ofBusy, ...firsts], ALL_DONE), limit),
         turns: inTurn(firsts.map(ownKey)),
       },
     ],
     [
       "later totals",
       {
-        ...withWords(shot(OWN, false), limit),
-        rows: { ...rowsWith(OWN, false), ...rowsOf(BUSY, rowsWith(OWN, true)) },
+        ...withWords(
+          shot(OWN, (id) => id === BUSY),
+          limit,
+        ),
         turns: { ...covered(firsts), ...inTurn(later.map(ownKey), [0, 0.9]) },
       },
     ],
     [
       "all totals",
       {
-        ...shot(OWN, true),
+        ...shot(OWN, ALL_DONE),
         words: Object.fromEntries(
           Object.entries({ ...names, ...limit }).filter(([key]) => !(key in onlyIds)),
         ),

@@ -10,14 +10,14 @@ import {
 } from "../../../../math/shots/parts";
 import { inTurn, type Parts, type Shot, type WordPart } from "../../../../math/shots/shot";
 import type { Form } from "../form";
-import { BOXES, RULES } from "../rules";
+import { BOXES, RULE_WORDS, RULES } from "../rules";
 import {
   boxNumbers,
   boxPlates,
   inBoxes,
   level,
+  namesLate,
   namesOf,
-  REMAINDER,
   readsOf,
   rowsAt,
   ruleWord,
@@ -71,7 +71,7 @@ export function boxSteps(form: Form): NamedShot[] {
   const names = {
     ...namesOf(form, "pilots", "boxes"),
     ...namesOf(form, "flights", "table"),
-    ...ruleWord(form, REMAINDER),
+    ...ruleWord(form, RULE_WORDS.rest),
   };
   const busy = keysWith(FLIGHT_KEYS, BUSY);
   const others = FLIGHT_KEYS.filter((key) => !busy.includes(key));
@@ -107,8 +107,10 @@ export function boxSteps(form: Form): NamedShot[] {
       "put flights",
       {
         ...full,
-        words: { ...names, ...boxNumbers(form, SAME) },
-        turns: inTurn(others, [0, 1], 1.4),
+        turns: {
+          ...inTurn(others, [0, 1], 1.4),
+          ...namesLate(form),
+        },
       },
     ],
     ["read once", withWords(full, readsOf(form, 1))],

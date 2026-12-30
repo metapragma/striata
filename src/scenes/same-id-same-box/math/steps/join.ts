@@ -1,7 +1,7 @@
 /** Step 3: no line leaves its box, so the join goes box by box. */
 import { ALL, countOf, type NamedShot, only, withWords } from "../../../../math/shots/parts";
 import type { Form } from "../form";
-import { COST, EVERY_BOX } from "../rules";
+import { COST, EVERY_BOX, WITH_BOXES } from "../rules";
 import {
   inBoxes,
   keysIn,
@@ -61,8 +61,8 @@ export function joinSteps(form: Form): NamedShot[] {
       ),
     ],
     ...boxes,
-    ["read twice", withWords(all, readsOf(form, 2))],
-    ["price", withWords(all, readsOf(form, 2, price))],
-    ["hash", withWords(all, readsOf(form, 2))],
+    ["read twice", withWords(all, readsOf(form, WITH_BOXES.reads))],
+    ["price", withWords(all, readsOf(form, WITH_BOXES.reads, price))],
+    ["hash", withWords(all, readsOf(form, WITH_BOXES.reads))],
   ];
 }

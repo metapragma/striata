@@ -3,7 +3,7 @@ import type { RowOf } from "../../../../math/shots/draw";
 import { ALL, countOf, type NamedShot, row, withWords, word } from "../../../../math/shots/parts";
 import type { Parts, RowPart, Shot, WordPart } from "../../../../math/shots/shot";
 import type { Form } from "../form";
-import { sizesOf } from "../rules";
+import { RULE_WORDS, sizesOf } from "../rules";
 import {
   flightsIn,
   inBoxes,
@@ -98,7 +98,7 @@ export function busySteps(form: Form): NamedShot[] {
   const whole = (stand: Stand): readonly Block[] => [
     { machine: busyMachine(stand).machine, keys: PIECE },
   ];
-  const byRange = inBoxes(form, RANGES, { name: "machine", rule: "id range" });
+  const byRange = inBoxes(form, RANGES, { name: "machine", rule: RULE_WORDS.range });
   const moved = withWords(withBlocks(form, byRange, RANGES, whole(RANGES)), load(RANGES));
   const never = withWords(
     moved,
@@ -143,6 +143,7 @@ export function busySteps(form: Form): NamedShot[] {
       },
     ],
     ["never", { ...never, rows: { ...never.rows, ...waits } }],
-    ["copies", { ...cut, rows: { ...cut.rows, [COPY]: copy } }],
+    // The copy goes over the rows on its way.
+    ["copies", { ...cut, rows: { ...cut.rows, [COPY]: copy }, turns: { [COPY]: [0, 1] } }],
   ];
 }

@@ -10,6 +10,7 @@ import {
   LINES_LEAVE,
   linksOf,
   lostIn,
+  namesLate,
   namesOf,
   PAIRS,
   rowsAt,
@@ -19,6 +20,8 @@ import { BUSY, FLIGHT_KEYS, FLIGHTS, isPilot, keysWith, PILOT_KEYS, PILOTS } fro
 
 export function breakSteps(form: Form): NamedShot[] {
   const same = inBoxes(form, SAME);
+  /** The flights change their boxes. They go out and come back, so that no row crosses another one. */
+  const isFlight = (key: string): boolean => !isPilot(key);
   const dealt = inBoxes(form, DEALT, { rule: "" });
   const back: Shot = {
     ...dealt,
@@ -28,6 +31,7 @@ export function breakSteps(form: Form): NamedShot[] {
       ...namesOf(form, "flights", "table"),
       ...boxNumbers(form, DEALT),
     },
+    jumps: isFlight,
   };
   const lost = lostIn(DEALT);
   const larger = FLIGHTS.flatMap(({ id }, j): readonly Pair[] =>
@@ -46,9 +50,11 @@ export function breakSteps(form: Form): NamedShot[] {
     [
       "dealt",
       {
-        ...back,
-        rows: rowsAt(form, { stand: DEALT, put: ALL, lit: ALL }),
-        turns: inTurn(FLIGHT_KEYS, [0, 1], 1.6),
+        ...dealt,
+        turns: {
+          ...inTurn(FLIGHT_KEYS, [0, 1], 1.6),
+          ...namesLate(form),
+        },
       },
     ],
     [
@@ -58,8 +64,7 @@ export function breakSteps(form: Form): NamedShot[] {
         countOf(form.count, "lost", lost.length, LINES_LEAVE),
       ),
     ],
-    // The flights go to other boxes. They go out and come back there, so that no row crosses another one.
-    ["not equal", { ...asks, jumps: (key) => !isPilot(key) }],
+    ["not equal", { ...asks, jumps: isFlight }],
     ["larger", { ...asks, links: linksOf(larger) }],
   ];
 }

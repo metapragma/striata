@@ -125,7 +125,7 @@ export const TALL: Form = {
   boxes: {
     left: -39.6,
     right: 39.6,
-    top: 5,
+    top: 4.7,
     pad: 0.6,
     gap: 1,
     radius: 2.4,

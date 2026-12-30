@@ -1,6 +1,7 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
 import { type Drawing, type Place, wordsOf } from "../../math/drawing";
+import { boxOf, doubleKeys, labelsOf, lettersOf, outsideOf, textOf } from "../../test/picture";
 import { type BoxParams, model, type Tone } from "./math";
 import { SHOT_NAMES, shotOf } from "./math/film";
 import {
@@ -19,7 +20,7 @@ import {
 } from "./math/rules";
 import { lostIn, PAIRS, standBy } from "./math/stand";
 import { SHARED } from "./math/steps/busy";
-import { BUSY, FLIGHTS, MEMORY, PILOTS } from "./math/tables";
+import { BUSY, FLIGHT_KEYS, FLIGHTS, MEMORY, PILOT_KEYS, PILOTS } from "./math/tables";
 import { scene } from "./scene";
 
 const base: BoxParams = { shot: 0, guess: 0, pilotRule: 0, flightRule: 0 };
@@ -171,9 +172,17 @@ describe("the tables of the scene", () => {
     }
   });
 
-  it("do not have the same count of flights in each box, and one box has two ids", () => {
+  it("do not have the same count of flights in each box, and two ids share the box of the busy pilot", () => {
+    const boxes = boxesBy(RULES.rest, FLIGHTS);
+    expect(new Set(sizesOf(boxes)).size).toBe(BOXES);
+    const inBox = FLIGHTS.filter((_, j) => boxes[j] === model(base).busy.box);
+    expect(new Set(inBox.map(({ id }) => id))).toEqual(new Set(model(base).shared));
+  });
+
+  it("give the machine of the busy pilot the most work", () => {
+    const { machine } = model(base).busy;
     const sizes = sizesOf(boxesBy(RULES.rest, FLIGHTS));
-    expect(new Set(sizes).size).toBe(BOXES);
+    expect(sizes[machine]).toBe(Math.max(...sizes));
   });
 });
 
@@ -183,34 +192,65 @@ const formsAt = (shot: number, more: Partial<BoxParams> = {}): readonly Picture[
   return [drawing, tall];
 };
 
-interface Bounds {
-  readonly from: Place;
-  readonly to: Place;
-}
-function boundsOf(outline: readonly Place[]): Bounds {
-  const [xs, ys] = [outline.map(([x]) => x), outline.map(([, y]) => y)];
-  return { from: [Math.min(...xs), Math.min(...ys)], to: [Math.max(...xs), Math.max(...ys)] };
-}
-const isIn = ([x, y]: Place, { from, to }: Bounds): boolean =>
-  from[0] <= x && x <= to[0] && from[1] <= y && y <= to[1];
+/** The corner of a box, and the opposite one. */
+const isIn = ([x, y]: Place, { left, right, top, bottom }: ReturnType<typeof boxOf>): boolean =>
+  left <= x && x <= right && top <= y && y <= bottom;
 
-/** How many lines have their two ends in two different boxes of the picture. */
-function linesThatLeave({ surfaces, lines }: Picture): number {
-  const boxes = surfaces
-    .filter(({ key }) => /^box \d$/.test(key))
-    .map((box) => boundsOf(box.outline));
-  const boxOf = (place: Place | undefined): number =>
-    place === undefined ? -1 : boxes.findIndex((box) => isIn(place, box));
-  return lines.filter(({ points }) => {
-    const [a, b] = [boxOf(points[0]), boxOf(points.at(-1))];
-    expect(Math.min(a, b)).toBeGreaterThanOrEqual(0);
-    return a !== b;
-  }).length;
+/** The box of a place in the picture. */
+function boxAt(picture: Picture, place: Place | undefined): number {
+  const found = boxNumbers.find(
+    (box) => place !== undefined && isIn(place, boxOf(picture, `box ${box}`)),
+  );
+  if (found === undefined) {
+    throw new Error("The place is in no box.");
+  }
+  return found;
 }
-const wordsAt = ({ labels }: Picture, key: string): string | undefined => {
-  const found = labels.find((text) => text.key.startsWith(key));
-  return found === undefined ? undefined : wordsOf(found);
-};
+/** How many lines have their two ends in two different boxes of the picture. */
+const linesThatLeave = (picture: Picture): number =>
+  picture.lines.filter(({ points }) => boxAt(picture, points[0]) !== boxAt(picture, points.at(-1)))
+    .length;
+
+/** All words of the picture whose key starts like this, from the top to the bottom. */
+const wordsAt = (picture: Picture, key: string): readonly string[] =>
+  labelsOf(picture)
+    .filter((text) => text.key.startsWith(key))
+    .toSorted((a, b) => a.at[1] - b.at[1])
+    .map(wordsOf);
+
+const inWords = (count: number): string => (count === 1 ? "1 flight" : `${count} flights`);
+
+/** The totals that the picture shows: the id and the count, and their place. */
+function totalsAt(picture: Picture) {
+  const ids = picture.labels.filter(({ key }) => /^(own total|sum) .*-id$/.test(key));
+  return ids.map((id) => ({
+    words: [wordsOf(id), textOf(picture, id.key.replace(/-id$/, "-code")) ?? ""],
+    place: id.at,
+  }));
+}
+
+/** The picture at some moments of each beat, in both forms. */
+const MOMENTS = Array.from({ length: (SHOT_NAMES.length - 1) * 8 + 1 }, (_, i) => i / 8);
+const nameAt = (shot: number): string => `${SHOT_NAMES[Math.floor(shot)]} + ${shot % 1}`;
+
+/** The texts that lie on another text, if no moving row covers one of them. */
+function textsOnTexts(picture: Picture): string[] {
+  const covers = (picture.moving?.surfaces ?? []).map(({ key }) => boxOf(picture, key));
+  const texts = picture.labels
+    .filter(({ strength = 1 }) => strength > 0.15)
+    .map((text) => ({ key: text.key, box: lettersOf(text) }))
+    .filter(({ box }) => !covers.some((cover) => box.every((corner) => isIn(corner, cover))));
+  return texts.flatMap(({ key, box: [[left, top], [right, bottom]] }, i) =>
+    texts
+      .slice(i + 1)
+      .filter(
+        ({ box: [from, to] }) =>
+          Math.min(right, to[0]) - Math.max(left, from[0]) > 0.4 &&
+          Math.min(bottom, to[1]) - Math.max(top, from[1]) > 0.4,
+      )
+      .map((other) => `${key} on ${other.key}`),
+  );
+}
 
 describe("the picture", () => {
   it("shows the count of the lines that leave their box, in both forms", () => {
@@ -223,7 +263,7 @@ describe("the picture", () => {
       for (const picture of formsAt(shotOf(shot))) {
         expect(picture.lines).toHaveLength(FLIGHTS.length);
         expect(linesThatLeave(picture), shot).toBe(count);
-        expect(wordsAt(picture, key), shot).toBe(`${count}`);
+        expect(wordsAt(picture, key), shot).toEqual([`${count}`]);
       }
     }
   });
@@ -234,7 +274,7 @@ describe("the picture", () => {
         const lost = lostIn(standBy({ pilots, flights })).length;
         for (const picture of formsAt(shotOf("try"), { pilotRule: i + 1, flightRule: j + 1 })) {
           expect(linesThatLeave(picture), `${pilots} ${flights}`).toBe(lost);
-          expect(wordsAt(picture, "chosen number")).toBe(`${lost}`);
+          expect(wordsAt(picture, "chosen number")).toEqual([`${lost}`]);
           const pressed = picture.areas.filter((area) => area.pressed);
           expect(pressed.map(({ set }) => set)).toEqual([
             { pilotRule: i + 1 },
@@ -270,17 +310,17 @@ describe("the picture", () => {
       if (/total|sum/.test(name)) {
         continue;
       }
-      for (const { surfaces } of formsAt(i)) {
-        const all = surfaces
+      for (const picture of formsAt(i)) {
+        const all = picture.surfaces
           .filter(({ key }) => /^(pilot|flight) /.test(key))
-          .map(({ key, outline }) => ({ key, ...boundsOf(outline) }));
+          .map(({ key }) => ({ key, ...boxOf(picture, key) }));
         for (const [n, a] of all.entries()) {
           for (const b of all.slice(n + 1)) {
             const apart =
-              a.to[0] <= b.from[0] ||
-              b.to[0] <= a.from[0] ||
-              a.to[1] <= b.from[1] + 0.25 ||
-              b.to[1] <= a.from[1] + 0.25;
+              a.right <= b.left ||
+              b.right <= a.left ||
+              a.bottom <= b.top + 0.25 ||
+              b.bottom <= a.top + 0.25;
             expect(apart, `${name}: ${a.key}, ${b.key}`).toBe(true);
           }
         }
@@ -290,13 +330,138 @@ describe("the picture", () => {
 
   it("shows the right sum for each id at the end of the count", () => {
     for (const picture of formsAt(shotOf("all totals"))) {
-      const words = picture.labels.filter(({ key }) => /-(id|code)$/.test(key)).map(wordsOf);
-      const said = words.flatMap((id, i) => (i % 2 === 0 ? [`${id}: ${words[i + 1]}`] : []));
-      const right = [...new Set(FLIGHTS.map(({ id }) => id))].map((id) => {
-        const count = FLIGHTS.filter((flight) => flight.id === id).length;
-        return `${id}: ${count === 1 ? "1 flight" : `${count} flights`}`;
+      const said = totalsAt(picture);
+      const right = [...new Set(FLIGHTS.map(({ id }) => id))].map((id) => [
+        `${id}`,
+        inWords(FLIGHTS.filter((flight) => flight.id === id).length),
+      ]);
+      expect(said.map(({ words }) => words).toSorted()).toEqual(right.toSorted());
+      for (const { words, place } of said) {
+        expect(boxAt(picture, place)).toBe(RULES.rest(Number(words[0])));
+      }
+    }
+  });
+
+  it("shows for each machine the totals of its own rows, before they meet", () => {
+    for (const picture of formsAt(shotOf("own totals"))) {
+      const said = totalsAt(picture).map(({ words, place }) => [boxAt(picture, place), ...words]);
+      const right = boxNumbers.flatMap((machine) => {
+        const own = FLIGHTS.filter((_, j) => j % BOXES === machine).map(({ id }) => id);
+        return [...new Set(own)].map((id) => [
+          machine,
+          `${id}`,
+          inWords(own.filter((one) => one === id).length),
+        ]);
       });
-      expect(said.toSorted()).toEqual(right.toSorted());
+      expect(said.map(String).toSorted()).toEqual(right.map(String).toSorted());
+    }
+  });
+
+  it("melts each flight into the total of its id on its machine", () => {
+    for (const picture of formsAt(shotOf("own totals"))) {
+      for (const [j, { id }] of FLIGHTS.entries()) {
+        const total = boxOf(picture, `own total ${id} on ${j % BOXES}`);
+        expect(boxOf(picture, FLIGHT_KEYS[j] ?? "")).toEqual(total);
+      }
+    }
+  });
+
+  it("shows a sum until the next total is near", () => {
+    for (const picture of formsAt(shotOf("sum 2") + 0.5)) {
+      const strengths = picture.labels
+        .filter(({ key }) => key.startsWith(`sum ${BUSY} `))
+        .map(({ strength }) => strength);
+      expect(strengths).toEqual([1, 1]);
+    }
+  });
+
+  it("has all rows in each shot, until only the totals are left", () => {
+    const keys = [...PILOT_KEYS, ...FLIGHT_KEYS];
+    for (const name of SHOT_NAMES.slice(0, shotOf("spread"))) {
+      for (const { surfaces } of formsAt(shotOf(name))) {
+        const rowKeys = surfaces
+          .map(({ key }) => key)
+          .filter((key) => /^(pilot|flight) /.test(key));
+        expect(rowKeys.toSorted(), name).toEqual(keys.toSorted());
+      }
+    }
+  });
+
+  it("stays in the picture, has no key two times, and has no text on another text", () => {
+    for (const shot of MOMENTS) {
+      for (const [picture, right] of [
+        [model({ ...base, shot }).drawing, 88.9],
+        [model({ ...base, shot }).tall, 40],
+      ] as const) {
+        expect(outsideOf(picture, right), nameAt(shot)).toEqual([]);
+        expect(doubleKeys(picture), nameAt(shot)).toEqual([]);
+        expect(textsOnTexts(picture), nameAt(shot)).toEqual([]);
+      }
+    }
+  });
+
+  it("shows each number as a count of the tables", () => {
+    const shows = (shot: string, key: string, words: string): void => {
+      for (const picture of formsAt(shotOf(shot))) {
+        expect(wordsAt(picture, key), shot).toEqual([words]);
+      }
+    };
+    // Each load of the memory needs one reading of all flights.
+    for (let load = 1; load * MEMORY <= PILOTS.length; load++) {
+      shows(`read ${load}`, `reads ${load}`, `${load}`);
+    }
+    for (const [i, { id }] of PILOTS.entries()) {
+      let rest = id;
+      let times = 0;
+      for (; rest >= BOXES; rest -= BOXES) {
+        times++;
+      }
+      shows(`divide ${i + 1}`, "division", `${id} = ${times} × ${BOXES} + ${rest}`);
+    }
+    // Two pilots fit in the memory. All rows are read, written, and read again.
+    const [small, big] = [PILOTS.length, FLIGHTS.length];
+    shows("price", "reads note 45", `${3 * (small + big)} rows read or written,`);
+    shows("price", "reads note without", `without boxes only ${small + (small / MEMORY) * big}.`);
+    // The machine of the busy pilot has its flights and the flights of the other id of its box.
+    const { shared } = model(base);
+    const busy = FLIGHTS.filter(({ id }) => shared.includes(id)).length;
+    shows("busy", "busy number", `${busy}`);
+    shows("busy", "busy word of", `of ${big} flights`);
+    shows("copies", "shared number", `${big / BOXES}`);
+    const own = FLIGHTS.filter(({ id }) => id === BUSY).length;
+    shows("first totals", "totals number", `${Math.min(own, BOXES)}`);
+  });
+
+  it("says how many flights are in each piece of the busy id", () => {
+    const own = FLIGHTS.filter(({ id }) => id === BUSY).length;
+    for (const [shot, sizes] of [
+      ["piece", [own]],
+      ["other rule", [own]],
+      ["copies", [own / 2, own / 2]],
+    ] as const) {
+      for (const picture of formsAt(shotOf(shot))) {
+        const said = wordsAt(picture, "flight ").filter((words) => words.includes("flight"));
+        expect(said, shot).toEqual(sizes.map(inWords));
+      }
+    }
+  });
+
+  it("puts the memory on the two pilots of its load and of its box", () => {
+    const pilotsIn = (picture: Picture): readonly number[] => {
+      const memory = boxOf(picture, "memory");
+      return PILOT_KEYS.flatMap((key, i) => {
+        const { left, right, top, bottom } = boxOf(picture, key);
+        return isIn([left, top], memory) && isIn([right, bottom], memory) ? [i] : [];
+      });
+    };
+    for (const i of boxNumbers) {
+      for (const picture of formsAt(shotOf(`load ${i + 1}`))) {
+        expect(pilotsIn(picture)).toEqual([i * MEMORY, i * MEMORY + 1]);
+      }
+      for (const picture of formsAt(shotOf(`memory ${i}`))) {
+        const own = PILOTS.flatMap(({ id }, place) => (id % BOXES === i ? [place] : []));
+        expect(pilotsIn(picture)).toEqual(own);
+      }
     }
   });
 });
@@ -309,21 +474,39 @@ describe("the captions", () => {
     const replies = [0, 1, 2, 3, 4].map(
       (guess) => scene.frame(asked?.resumeAt ?? 0, guess === 0 ? {} : { guess }).caption,
     );
-    expect(replies.map((reply) => reply.split(" ")[0])).toEqual([
-      "All",
-      "No,",
-      "Right:",
-      "No,",
-      "No,",
+    expect(replies).toEqual([
+      "All 4 go to box 1.",
+      "No, all 4 go to box 1.",
+      "Right: all 4 go to box 1.",
+      "No, all 4 go to box 1.",
+      "No, all 4 go to box 1.",
     ]);
   });
 
   it("name what the two rules of the person do", () => {
-    const say = (pilotRule: number, flightRule: number): string =>
-      scene.frame(scene.duration, { pilotRule, flightRule }).caption;
-    expect(say(1, 1)).toBe("The same rule: 0 lines leave.");
-    expect(say(2, 2)).toBe("The same rule: 0 lines leave.");
-    expect(say(1, 2)).toBe("Two rules: 6 lines leave.");
-    expect(say(3, 3)).toBe("In turn ignores the id: 7 leave.");
+    const names = RULE_IDS.length;
+    for (let pilotRule = 0; pilotRule <= names; pilotRule++) {
+      for (let flightRule = 0; flightRule <= names; flightRule++) {
+        const overrides = {
+          ...(pilotRule === 0 ? {} : { pilotRule }),
+          ...(flightRule === 0 ? {} : { flightRule }),
+        };
+        const { caption } = scene.frame(scene.duration, overrides);
+        // Without a choice, the table keeps the rule of the end.
+        const [a, b] = [pilotRule, flightRule].map((rule) => RULE_IDS[rule - 1] ?? "range");
+        const shot = shotOf("try");
+        const [picture] = formsAt(shot, { pilotRule, flightRule });
+        const count = picture === undefined ? -1 : linesThatLeave(picture);
+        const said =
+          pilotRule + flightRule === 0
+            ? "Now choose a rule for each table."
+            : a === "turn" || b === "turn"
+              ? `In turn ignores the id: ${count} leave.`
+              : a === b
+                ? `The same rule: ${count} lines leave.`
+                : `Two rules: ${count} lines leave.`;
+        expect(caption).toBe(said);
+      }
+    }
   });
 });
