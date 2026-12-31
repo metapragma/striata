@@ -1,5 +1,5 @@
 /** The picture of a moment, in one of the two forms. */
-import { boxAt, cornersOf, wire } from "../../../math/cards";
+import { AWAY, boxAt, cornersOf, type Reach, reachBetween, THERE, wire } from "../../../math/cards";
 import {
   type Area,
   type Drawing,
@@ -98,11 +98,12 @@ function sidesOf({ before, after, k }: Moment): {
 const brightIn = (moment: Moment, thing: Thing): number =>
   share(moment, ({ bright }) => bright.includes(thing));
 
-/** The height of the middle of a row, with the cut. */
+/** How far a half is away from the line of the cut. Up is negative. */
 const shiftOf = (form: Form, moment: Moment, half: Half): number =>
   form.cut * share(moment, ({ cut }) => cut) * (half === "type" ? -1 : 1);
 const topOf = (form: Form, moment: Moment, half: Half): number =>
   form.rows[half].top + shiftOf(form, moment, half);
+/** The height of the middle of a row. */
 const middleOf = (form: Form, moment: Moment, half: Half): number =>
   topOf(form, moment, half) + form.rows[half].height / 2;
 
@@ -115,6 +116,27 @@ function halfOf({ left, width }: Span, between: number, side: 0 | 1): Span {
   return { left: left + side * (half + between), width: half };
 }
 
+/** How much room there is for the second module. The first one makes room before the second one comes. */
+const bothIn = ({ before, after, k }: Moment): number =>
+  mix(before.both ? 1 : 0, after.both ? 1 : 0, smoother(within(k, 0, 0.6)));
+
+/** One place around both modules: one of them goes in, and the lines start at this place. */
+function drawShared(form: Form, moment: Moment): Parts {
+  const { input, share: room, rows } = form;
+  return {
+    surfaces: HALVES.map((half) =>
+      boxAt<Tone>(
+        `both ${half}`,
+        [input.left - room, topOf(form, moment, half) - room],
+        [input.width + 2 * room, rows[half].height + 2 * room],
+        ROUND + room,
+        "place",
+        { strength: bothIn(moment) * sidesOf(moment).modules },
+      ),
+    ),
+  };
+}
+
 /** The place of a tile, and the size of its word. */
 function placeOf(form: Form, moment: Moment, id: CellId): Span & { readonly word: number } {
   const { one, two } = form.word;
@@ -122,9 +144,7 @@ function placeOf(form: Form, moment: Moment, id: CellId): Span & { readonly word
     return { ...form.result, word: one };
   }
   const { input, between } = form;
-  // The first module makes room before the second one comes.
-  const { before, after, k } = moment;
-  const both = mix(before.both ? 1 : 0, after.both ? 1 : 0, smoother(within(k, 0, 0.6)));
+  const both = bothIn(moment);
   return id.startsWith("own")
     ? mixAll({ ...input, word: one }, { ...halfOf(input, between, 1), word: two }, both)
     : { ...halfOf(input, between, 0), word: two };
@@ -329,10 +349,12 @@ function lanesOf({ table, done, fn }: Shot, half: Half): Lanes {
 }
 
 /** A line that comes grows from its start. A line that goes becomes weak. */
-const reachOf = (a: boolean, b: boolean, k: number, from: number, to: number) => ({
-  part: a ? 1 : smooth(within(k, from, to)),
-  strength: b ? 1 : a ? 1 - smooth(within(k, 0, 0.4)) : 0,
-});
+const reachOf = (a: boolean, b: boolean, k: number, from: number, to: number): Reach =>
+  reachBetween(
+    a ? THERE : AWAY,
+    b ? THERE : AWAY,
+    smooth(b ? within(k, from, to) : within(k, 0, 0.4)),
+  );
 
 function drawLanes(form: Form, moment: Moment): Parts {
   const { before, after, k } = moment;
@@ -342,22 +364,29 @@ function drawLanes(form: Form, moment: Moment): Parts {
   // The line that goes up is alone while the scene talks about it.
   const talks = brightIn(moment, "way") + share(moment, ({ refuses }) => refuses);
   const alone = mix(1, WEAK, talks);
+  // The two modules share one place, and the lines start there.
+  const shared = bothIn(moment) * share(moment, (shot) => shot.table === "no");
+  const start = endOf(form.input) + form.share * shared;
   return {
     lines: HALVES.flatMap((half) => {
       const y = middleOf(form, moment, half);
       const [a, b] = [lanesOf(before, half), lanesOf(after, half)];
-      const [left, right] = edgesOf(nameAt(form, moment, half, nameIn(after, half), 1));
+      // The space for the name changes with the name.
+      const [[left0, right0], [left1, right1]] = [before, after].map((shot) =>
+        edgesOf(nameAt(form, moment, half, nameIn(shot, half), 1)),
+      ) as [Place, Place];
+      const [left, right] = [mix(left0, left1, smoother(k)), mix(right0, right1, smoother(k))];
       const line = (key: string, from: number, to: number, is: "in" | "out", when: Place) => {
         const { part, strength } = reachOf(a[is], b[is], k, ...when);
         const points: readonly Place[] = [
           [from, y],
           [mix(from, to, part), y],
         ];
-        const there = part > 0 ? Math.max(modules, table) : 0;
+        const there = Math.max(modules, table);
         return { key, points, width, tone: half, strength: strength * there * alone };
       };
       return [
-        line(`in ${half}`, endOf(form.input), left - gap, "in", [RUN.from, 0.5]),
+        line(`in ${half}`, start, left - gap, "in", [RUN.from, 0.5]),
         line(`out ${half}`, right + gap, form.result.left, "out", [0.55, RUN.to]),
       ];
     }),
@@ -368,8 +397,7 @@ function drawLanes(form: Form, moment: Moment): Parts {
 function drawRun(form: Form, moment: Moment, half: Half): Parts {
   const { after, k } = moment;
   const cells = cellsOf(after);
-  const from =
-    `${after.module === null || after.module === after.own ? "own" : "other"} ${half}` as CellId;
+  const from = `${after.module === after.own ? "own" : "other"} ${half}` as CellId;
   const to = `new ${half}` as CellId;
   const way = within(k, RUN.from, RUN.to);
   const [start, end] = [placeOf(form, moment, from), placeOf(form, moment, to)];
@@ -434,7 +462,7 @@ function drawFile(form: Form, moment: Moment): Parts {
       ),
       width: wide,
       tone: "value",
-      strength: part > 0 ? strength * there : 0,
+      strength: strength * there,
     };
   };
   const toType = line("file to type", "type", (shot) => shot.file === "module", up);
@@ -482,7 +510,8 @@ function drawTable(form: Form, moment: Moment): Parts {
   const has = (stages: readonly Shot["table"][]) =>
     share(moment, (shot) => stages.includes(shot.table));
   const [turned, named] = [has(["pivot", "names"]), has(["names"])];
-  const comes = before.table === "rows" && after.table === "pivot" ? k : turned;
+  // When the table goes, its columns go with it.
+  const comes = before.table === "rows" ? k : before.table === "no" ? 0 : 1;
   const look = { answer: 0, filled: 1, there } as const;
   const light = (thing: Thing) => ({ light: brightIn(moment, thing) });
   const line = (i: number) => rows.value.top + i * table.step;
@@ -495,7 +524,7 @@ function drawTable(form: Form, moment: Moment): Parts {
     "row to column",
     [join, middle],
     [result.left, typeTop + rows.type.height / 2],
-    { part: up.part, strength: up.part > 0 ? up.strength * there : 0 },
+    { part: up.part, strength: up.strength * there },
     "value",
     { leaves: "sideways" },
   );
@@ -627,6 +656,7 @@ export function draw(form: Form, moment: Moment): Drawing<Tone> {
     drawBox(form, moment),
     drawLanes(form, moment),
     drawNames(form, moment),
+    drawShared(form, moment),
     ...CELLS.map((id) => drawCell(form, moment, id)),
     drawFile(form, moment),
     drawTable(form, moment),

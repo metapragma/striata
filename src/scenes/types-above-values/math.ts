@@ -47,7 +47,6 @@ export interface ModulesModel {
   readonly guess: (typeof GUESSES)[number];
   /** What the person has selected, and what is known before the run. */
   readonly picks: "file" | "code";
-  readonly fn: string;
   readonly type: Known;
 }
 
@@ -69,7 +68,6 @@ export function model(params: ModulesParams): ModulesModel {
     tall: draw(TALL, moment),
     guess: GUESSES[params.guess] ?? null,
     picks: own.module === null ? "file" : "code",
-    fn: FUNCTIONS[own.fn].name,
     type: FUNCTIONS[own.fn].type(own.module === null ? null : MODULES[own.module].type),
   };
 }

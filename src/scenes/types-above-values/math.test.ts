@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Drawing, Place } from "../../math/drawing";
+import { areasOnAreas, boundsOf } from "../../test/area";
 import { captionsOf } from "../../test/film";
 import {
   boxOf,
@@ -164,6 +165,7 @@ function readIn(picture: Drawing<string>) {
   };
 }
 type Seen = ReturnType<typeof readIn>;
+type Sides = ReturnType<typeof boundsOf>;
 
 /** The lines that go from the lower half of the picture to the upper half. */
 const linesUp = ({ lines, halves: [upper, lower] }: Seen) => {
@@ -292,6 +294,29 @@ describe("the lines", () => {
     }
   });
 
+  it("do not jump to another start: a line moves slowly when a name changes", () => {
+    const startsAt = (n: number) =>
+      picturesOf(paramsAt(Math.min(n / 50, scene.duration))).map(
+        ({ lines }) =>
+          new Map(
+            lines
+              .filter(({ strength }) => strength > 0.1)
+              .map(({ key, points }) => [key, points[0]?.[0] ?? 0]),
+          ),
+      );
+    let before = startsAt(0);
+    for (let n = 1; n <= scene.duration * 50; n++) {
+      const now = startsAt(n);
+      now.forEach((starts, form) => {
+        for (const [key, x] of starts) {
+          const last = before[form]?.get(key) ?? x;
+          expect(Math.abs(x - last), `${key} at ${n / 50}`).toBeLessThan(0.6);
+        }
+      });
+      before = now;
+    }
+  });
+
   it("start and end at a tile or at a name", () => {
     const near = (a: number, b: number) => Math.abs(a - b) < 0.01;
     for (const p of [...SHOTS, ...CHOICES]) {
@@ -307,6 +332,18 @@ describe("the lines", () => {
               ({ letters: [[left, top], [right, bottom]] }) =>
                 Math.min(Math.abs(x - left), Math.abs(x - right)) < 4 && y > top && y < bottom + 1,
             );
+            // Two modules share one place. A line starts there, because each of them can go in.
+            const shared = picture.surfaces.find((one) => one.key === key.replace("in", "both"));
+            if (key.startsWith("in ") && (shared?.strength ?? 0) > 0.5 && x === points[0]?.[0]) {
+              const place = boundsOf(shared?.outline ?? []);
+              expect(x, nameOf(p)).toBeCloseTo(place.right, 6);
+              expect(y > place.top && y < place.bottom).toBe(true);
+              const row = key.slice(3);
+              for (const { box } of tiles.filter((one) => one.key.match(`^(own|other) ${row}$`))) {
+                expect(box.left > place.left && box.right < place.right, nameOf(p)).toBe(true);
+              }
+              continue;
+            }
             // One line joins the three rows of the table, and the line to the columns starts there.
             const rows = lines.find((line) => line.key === "all rows")?.points ?? [];
             const atRows =
@@ -339,23 +376,28 @@ describe("the picture", () => {
         const tile = (word: string) => seen.tiles.find((one) => one.word === word)?.box;
         const [int, text, file, list, asText, ...others] = picture.areas;
         expect(others).toEqual([]);
-        const sides = (area = picture.areas[0]) => {
-          const [xs, ys] = [0, 1].map((axis) =>
-            (area?.corners ?? []).map((corner) => corner[axis === 0 ? 0 : 1]),
-          );
-          return [xs, ys].flatMap((all = []) => [Math.min(...all), Math.max(...all)]);
+        // An area is as large as the thing that it changes.
+        const covers = (area: (typeof picture.areas)[number] | undefined, box?: Sides) => {
+          const found = boundsOf(area?.corners ?? []);
+          for (const side of ["left", "right", "top", "bottom"] as const) {
+            expect(found[side], area?.key).toBeCloseTo(box?.[side] ?? Number.NaN, 6);
+          }
         };
         TYPES.forEach((type, i) => {
           const [upper, lower] = [
             seen.tiles.find(({ word, key }) => word === type && !key.startsWith("new"))?.box,
             tile(VALUES[i === 0 ? 0 : 1][i === 0 ? p.int : p.text] ?? ""),
           ];
-          const found = sides(i === 0 ? int : text);
-          [upper?.left, upper?.right, upper?.top, lower?.bottom].forEach((side, n) => {
-            expect(found[n]).toBeCloseTo(side ?? Number.NaN, 6);
-          });
+          covers(i === 0 ? int : text, upper && lower && { ...upper, bottom: lower.bottom });
         });
-        expect(sides(file)[2]).toBeCloseTo(seen.file?.box.top ?? Number.NaN, 6);
+        covers(file, seen.file?.box);
+        [list, asText].forEach((area, fn) => {
+          const pill =
+            picture.surfaces.find(({ key }) => key === `function ${fn}`)?.outline ??
+            picture.lines.find(({ key }) => key === `function ${fn} edge`)?.points;
+          covers(area, boundsOf(pill ?? []));
+        });
+        expect(areasOnAreas(picture.areas)).toEqual([]);
         // A click picks a module. The next click gives it its other value.
         expect(int?.set).toEqual(p.module === 0 ? { int: 1 - p.int } : { module: 0 });
         expect(text?.set).toEqual(p.module === 1 ? { text: 1 - p.text } : { module: 1 });
@@ -372,12 +414,15 @@ describe("the picture", () => {
         expect(file?.pressed).toBe(p.module === FILE);
         expect([list?.pressed, asText?.pressed]).toEqual([p.fn === 0, p.fn === 1]);
         // The words for a person who does not see the picture.
-        const [value, other] = [VALUES[0][p.int], VALUES[0][1 - p.int]];
-        expect(int?.label).toBe(
-          p.module === 0
-            ? `The module with the type int goes in. Change its value to ${other}`
-            : `Take the module with the type int and the value ${value}`,
-        );
+        TYPES.forEach((type, i) => {
+          const now = i === 0 ? p.int : p.text;
+          const [value, other] = [now, 1 - now].map((n) => VALUES[i === 0 ? 0 : 1][n]);
+          expect((i === 0 ? int : text)?.label).toBe(
+            p.module === i
+              ? `The module with the type ${type} goes in. Change its value to ${other}`
+              : `Take the module with the type ${type} and the value ${value}`,
+          );
+        });
       }
     }
     for (const p of FILM_AT.filter(({ shot }) => shot < LAST)) {
@@ -441,11 +486,13 @@ describe("the picture", () => {
         }
       }
     }
-    for (const p of CHOICES) {
-      const seen = readIn(model(p).drawing);
-      expect(seen.tiles.filter(({ tone }) => tone === "answer")).toHaveLength(
-        seen.newType === OPEN ? 0 : 1,
-      );
+    // In the film, cream is there one time: the type is known, and the value is not.
+    for (const p of [...SHOTS.filter(({ shot }) => shot !== LAST), ...CHOICES]) {
+      for (const seen of picturesOf(p).map(readIn)) {
+        const isKnown = p.shot === LAST ? seen.newType !== OPEN : p.shot === shotOf("known");
+        const answers = seen.tiles.filter(({ tone }) => tone === "answer");
+        expect(answers.length, nameOf(p)).toBe(isKnown ? 1 : 0);
+      }
     }
     expect(tones).toMatchObject({ type: "sym-1", value: "sym-2", answer: "sym-3" });
   });
@@ -601,6 +648,19 @@ describe("the picture", () => {
     }
   });
 
+  it("lets the whole table go as one thing", () => {
+    for (let k = 1; k < 20; k++) {
+      for (const picture of picturesOf({ ...REST, shot: shotOf("names") + k / 20 })) {
+        const [size, ...others] = ["size", "row 0", "column S", "column L", "count S"].map((key) =>
+          strengthOf(picture, key),
+        );
+        for (const other of others) {
+          expect(other, `${k}`).toBeCloseTo(size ?? Number.NaN, 6);
+        }
+      }
+    }
+  });
+
   it("is in its frame at each moment, with each key once and no text on a text", () => {
     for (const p of [...CHOICES, ...FILM_AT]) {
       const { drawing, tall } = model(p);
@@ -620,11 +680,7 @@ describe("the picture", () => {
           ...picture.lines,
         ]
           .filter(({ key }) => /^function \d/.test(key))
-          .map(({ points }) => {
-            const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)];
-            const [left, right] = [Math.min(...xs), Math.max(...xs)];
-            return { left, right, top: Math.min(...ys), bottom: Math.max(...ys) };
-          });
+          .map(({ points }) => boundsOf(points));
         expect(pills.length).toBe(p.shot === LAST ? 2 : 0);
         const notes = words
           .filter(({ key }) => key.startsWith("note"))

@@ -25,6 +25,8 @@ export interface Form {
   readonly input: Span;
   readonly result: Span;
   readonly between: number;
+  /** The edge of the place that two modules share. */
+  readonly share: number;
   readonly word: { readonly one: number; readonly two: number };
   readonly box: Span & {
     /** From a row to the upper or the lower end of the box. */
@@ -64,6 +66,7 @@ export const WIDE: Form = {
   input: { left: -76, width: 30 },
   result: { left: 46, width: 30 },
   between: 1,
+  share: 1.4,
   word: { one: 9, two: 6.4 },
   box: {
     left: -34,
@@ -89,6 +92,7 @@ export const TALL: Form = {
   input: { left: -35.4, width: 20.4 },
   result: { left: 18, width: 20 },
   between: 0.8,
+  share: 1,
   word: { one: 6, two: 4.3 },
   box: {
     left: -11.6,
