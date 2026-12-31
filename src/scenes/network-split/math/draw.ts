@@ -157,7 +157,7 @@ export function draw(form: Form, shot: Shot, areas: readonly OwnArea[] = []): Dr
           {
             anchor: "start",
             size: word.size,
-            strength: afterOther(row.has[machine][value]) * words * seen,
+            strength: afterOther(row.has[machine][value]) * words * afterOther(seen),
           },
         ),
       );

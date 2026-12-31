@@ -1,4 +1,3 @@
-import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
 import type { Drawing } from "../../math/drawing";
 import { expectClose } from "../../test/approx";
@@ -160,9 +159,6 @@ const picturesOf = (p: SplitParams): readonly Drawing<string>[] => {
   return [drawing, tall];
 };
 
-const moments: fc.Arbitrary<SplitParams> = fc
-  .integer({ min: 0, max: (FILM.names.length - 1) * 20 })
-  .map((n) => ({ ...REST, shot: n / 20 }));
 /** Each choice of the person in the last step. */
 const CHOICES: readonly SplitParams[] = ALL_CUTS.flatMap((cut) =>
   RULES.flatMap((_, rule) =>
@@ -223,8 +219,11 @@ describe("the picture", () => {
     }
   });
 
-  test.prop([moments])("has no text on another text", (p) => {
-    expect(picturesOf(p).flatMap(textsOnTexts)).toEqual([]);
+  it("has no text on another text", () => {
+    for (let n = 0; n <= (FILM.names.length - 1) * 20; n++) {
+      const p = { ...REST, shot: n / 20 };
+      expect(picturesOf(p).flatMap(textsOnTexts), `${p.shot}`).toEqual([]);
+    }
   });
 
   it("gives all machines of a side the same value", () => {
