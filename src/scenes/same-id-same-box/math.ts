@@ -8,7 +8,7 @@
  * the shots of each step, and `film.ts` the list of all shots.
  */
 import type { Area, Drawing } from "../../math/drawing";
-import { drawMoment, type RowOf } from "../../math/shots/draw";
+import { drawMoment, type RowOf, rowsBy } from "../../math/shots/draw";
 import { areasOf } from "../../math/shots/parts";
 import type { Tone } from "../../math/shots/shot";
 import { FILMS, SHOT_NAMES } from "./math/film";
@@ -70,7 +70,7 @@ export interface BoxModel {
   };
 }
 
-const ROWS: ReadonlyMap<string, RowOf> = new Map([
+const rowOf = rowsBy([
   ...TOTAL_ROWS,
   COPY_ROW,
   ...PILOTS.map((pilot, i): [string, RowOf] => [
@@ -82,14 +82,6 @@ const ROWS: ReadonlyMap<string, RowOf> = new Map([
     { side: "right", words: { ...flight } },
   ]),
 ]);
-
-function rowOf(key: string): RowOf {
-  const row = ROWS.get(key);
-  if (row === undefined) {
-    throw new Error(`The scene has no row "${key}".`);
-  }
-  return row;
-}
 
 const BUSY_BOX = RULES.rest(BUSY);
 /** The question is about the flights of the busy pilot. */

@@ -36,6 +36,7 @@ function partsAt(at: Place): (readonly [name: string, drawing: Drawing<"red">])[
     ["a", { ...EMPTY, moving: { ...none, plates: [plate] } }],
     ["a", { ...EMPTY, moving: { ...none, surfaces: [{ key: "a", ...row }] } }],
     ["a", { ...EMPTY, moving: { ...none, lines: [{ key: "a", ...line }] } }],
+    ["a", { ...EMPTY, moving: { ...none, dots: [dot] } }],
     ["a", { ...EMPTY, moving: { ...none, labels: [word] } }],
   ];
 }
