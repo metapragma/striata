@@ -71,19 +71,61 @@ function overridesOf(scene: Scene): fc.Arbitrary<Overrides> {
 /** Half of the width of a wide picture. */
 const RIGHT = 800 / 9;
 
-/** The end of each step, for each value that the person can set there in the picture or as an answer. */
-function endsOf(scene: Scene): Frame[] {
+type Control = Scene["controls"][number];
+
+/** The values that a person can set with a click in the picture or with an answer. */
+function valuesOf(control: Control): readonly number[] {
+  return control.kind === "answer" || control.kind === "direct"
+    ? Array.from({ length: control.max - control.min + 1 }, (_, i) => control.min + i)
+    : [];
+}
+
+/** All ways to set these controls together. */
+function allTogether(controls: readonly Control[]): readonly Overrides[] {
+  return controls.reduce<readonly Overrides[]>(
+    (all, control) =>
+      all.flatMap((others) =>
+        valuesOf(control).map((value) => ({ ...others, [control.key]: value })),
+      ),
+    [NONE],
+  );
+}
+
+/** With more ways than this, the test tries each two controls together, and not all of them. */
+const MANY_WAYS = 500;
+
+/** The caption at the end of each step, for the values that the person can set there. */
+function captionsAtEnds(scene: Scene): string[] {
   return scene.steps.flatMap(({ end }) => {
     const t = end - 0.001;
-    const offered = scene.controls.filter(({ key }) => scene.frame(t, NONE).controls.includes(key));
-    const values = offered.flatMap((control): Overrides[] =>
-      control.kind === "answer" || control.kind === "direct"
-        ? Array.from({ length: control.max - control.min + 1 }, (_, i) => ({
-            [control.key]: control.min + i,
-          }))
-        : [],
+    const offered = scene.controls.filter(
+      (control) =>
+        valuesOf(control).length > 0 && scene.frame(t, NONE).controls.includes(control.key),
     );
-    return values.map((overrides) => scene.frame(t, overrides));
+    const ways = offered.reduce((product, control) => product * valuesOf(control).length, 1);
+    const values =
+      ways <= MANY_WAYS || offered.length === 1
+        ? allTogether(offered)
+        : offered.flatMap((one, i) =>
+            offered.slice(i + 1).flatMap((other) => allTogether([one, other])),
+          );
+    return [NONE, ...values].map((overrides) => scene.frame(t, overrides).caption);
+  });
+}
+
+/** With more answers than this, a test over the time takes only some of them. */
+const MANY_ANSWERS = 50;
+
+/** The captions after an answer to a question. They can say what the person chose. */
+function captionsAfterAnswers(scene: Scene): string[] {
+  const answers = scene.controls.filter(({ kind }) => kind === "answer");
+  return answers.flatMap((control) => {
+    const values = valuesOf(control);
+    const every = Math.ceil(values.length / MANY_ANSWERS);
+    const some = values.filter((_, i) => i % every === 0 || i === values.length - 1);
+    return momentsOf(scene)
+      .filter((t) => scene.frame(t, NONE).controls.includes(control.key))
+      .flatMap((t) => some.map((value) => scene.frame(t, { [control.key]: value }).caption));
   });
 }
 
@@ -180,14 +222,18 @@ describe.each(scenes.map((scene) => [scene.id, scene] as const))("the scene %s",
   });
 
   it("has room for each caption in the picture", () => {
-    const all = [...momentsOf(scene).map((t) => scene.frame(t, NONE)), ...endsOf(scene)];
-    const captions = scene.stage.caption === "picture" ? all : [];
+    const all = new Set([
+      ...momentsOf(scene).map((t) => scene.frame(t, NONE).caption),
+      ...captionsAtEnds(scene),
+      ...captionsAfterAnswers(scene),
+    ]);
+    const captions = scene.stage.caption === "picture" ? [...all] : [];
     const cut = captions.filter(
-      ({ caption }) =>
+      (caption) =>
         edgesOf(typeset("caption", CAPTION, caption, "text", "title", { anchor: "start" }))[1] >
         RIGHT,
     );
-    expect([...new Set(cut.map(({ caption }) => caption))]).toEqual([]);
+    expect(cut).toEqual([]);
   });
 
   it("gives a person the time to read each caption", () => {
