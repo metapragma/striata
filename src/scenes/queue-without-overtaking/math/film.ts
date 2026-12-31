@@ -8,7 +8,7 @@ export const NOTES = {
   starves: ["To wait without an end is called", "starvation."],
   real: ["The language Go does this. The usual", "lock of Linux threads lets readers pass."],
   again: ["If Ben now asks for the lock again,", "nobody can go on: a deadlock."],
-  database: ["In Postgres, an ALTER TABLE that waits", "stops all new queries of its table."],
+  database: ["In Postgres, an ALTER TABLE that waits", "can stop all new queries of its table."],
 } as const;
 export type NoteId = keyof typeof NOTES;
 export const NOTE_IDS = Object.keys(NOTES) as readonly NoteId[];
