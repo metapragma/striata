@@ -165,6 +165,8 @@ export interface Area {
    * steps. An area that answers a question has no such value: it is not a switch.
    */
   readonly pressed?: boolean;
+  /** True: a click gives these values back to the steps, and sets nothing. The picture starts again. */
+  readonly startsAgain?: boolean;
   /** False: the Tab key does not stop here. */
   readonly tabStop: boolean;
   /** The names of parameters with a `direct` control, or of the answer that the scene asks for, and their new values. */

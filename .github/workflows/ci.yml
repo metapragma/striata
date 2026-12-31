@@ -67,7 +67,8 @@ jobs:
       - uses: ./.github/actions/setup
 
       - name: Install the browser
-        run: pnpm exec playwright install --with-deps ${{ matrix.engine }}
+        # The tests in WebKit compare its pictures with the ones from Chromium.
+        run: pnpm exec playwright install --with-deps chromium ${{ matrix.engine }}
 
       # This step also makes the production build.
       - name: Browser tests

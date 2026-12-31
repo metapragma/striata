@@ -7,23 +7,34 @@
  */
 import { clamp, mixAll, smooth, smoother, within } from "./motion";
 
-export interface Film<Shot> {
+export interface Film<Picture> {
   /** The number of a shot, for the timeline. Throws an error if there is no such shot. */
   readonly numberOf: (name: string) => number;
   /** The picture at a number. Between two shots, it is on its way from one to the other. */
-  readonly at: (number: number) => Shot;
+  readonly at: (number: number) => Picture;
   /** The names of the shots, in order. */
   readonly names: readonly string[];
 }
+
+type Named<Shot> = readonly (readonly [name: string, shot: Shot])[];
 
 /**
  * All shots have the same parts. Two shots cannot have the same name. `between`: the
  * picture between two shots, if it is not only a mix of their numbers.
  */
-export function filmOf<Shot>(
-  shots: readonly (readonly [name: string, shot: Shot])[],
+export const filmOf = <Shot>(
+  shots: Named<Shot>,
   between: (before: Shot, after: Shot, k: number) => Shot = mixAll,
-): Film<Shot> {
+): Film<Shot> => filmWith(shots, (before, after, k) => between(before, after, smoother(k)));
+
+/**
+ * The same for a picture that has another form than a shot. `k` goes from 0 to 1 and is
+ * not soft yet. At a moment of rest, both shots are the same shot, and `k` is 0.
+ */
+export function filmWith<Shot, Picture>(
+  shots: Named<Shot>,
+  picture: (before: Shot, after: Shot, k: number) => Picture,
+): Film<Picture> {
   const names = shots.map(([name]) => name);
   const double = names.find((name, i) => names.indexOf(name) !== i);
   if (double !== undefined) {
@@ -44,7 +55,7 @@ export function filmOf<Shot>(
       if (before === undefined || after === undefined) {
         throw new Error("The film has no shots.");
       }
-      return between(before[1], after[1], smoother(place - Math.floor(place)));
+      return picture(before[1], after[1], place - Math.floor(place));
     },
   };
 }
