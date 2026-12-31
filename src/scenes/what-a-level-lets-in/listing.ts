@@ -6,7 +6,7 @@ export const listing: SceneListing = {
   question: "What can change between two looks at the same data?",
   source: {
     book: "database-system-concepts",
-    chapter: "17 and 18, sections 17.8, 17.9.3, 18.4.3, 18.8.3 and 18.9.1",
+    chapter: "18 and 17, sections 18.4.3, 18.8.3, 18.9.1, 17.8 and 17.9.3",
     pages: [
       [821, 822],
       [826, 826],
