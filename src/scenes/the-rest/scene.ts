@@ -43,7 +43,7 @@ const noRead = "So “setId(x).city” is an error.";
 
 const ask = "What must the type also say?";
 const reply = ({ guess }: RestModel): string => {
-  const isRight = ANSWERS[guess - 1] === "The others stay the same";
+  const isRight = ANSWERS[guess - 1] === "Others stay";
   return guess === 0
     ? "In and out share one name: R."
     : isRight

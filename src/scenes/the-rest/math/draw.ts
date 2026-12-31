@@ -14,6 +14,7 @@ import {
   visible,
 } from "../../../math/drawing";
 import { afterOther } from "../../../math/film";
+import { joined, type Layer } from "../../../math/layers";
 import { mix, smooth, unit, within } from "../../../math/motion";
 import { areaOf, HALF_WORD, inMiddle, noteLines, pillsOf } from "../../../math/parts";
 import {
@@ -53,7 +54,7 @@ export interface Moment {
   readonly calls: readonly [Has, Has];
 }
 
-export const ANSWERS = ["There are others", "The others stay the same"] as const;
+export const ANSWERS = ["Others exist", "Others stay"] as const;
 export const ANSWER = ["Name one field. Give all the others", "one name, in and out."] as const;
 const RULE_WORDS: Readonly<Record<Rule, string>> = {
   exact: "id and city",
@@ -72,17 +73,8 @@ export const STACKS = [
   { values: ["2", "4", VALUES.size, VALUES.id], last: "text" },
 ] as const satisfies readonly { readonly values: readonly string[]; readonly last: Known }[];
 
-interface Parts {
-  readonly surfaces: readonly Surface<Tone>[];
-  readonly lines: readonly Line<Tone>[];
-  readonly labels: readonly Label<Tone>[];
-}
-const together = (parts: readonly Parts[]): Parts => ({
-  surfaces: parts.flatMap(({ surfaces }) => surfaces),
-  lines: parts.flatMap(({ lines }) => lines),
-  labels: parts.flatMap(({ labels }) => labels),
-});
-const NOTHING: Parts = { surfaces: [], lines: [], labels: [] };
+/** Some of the parts of the picture. */
+type Parts = Partial<Layer<Tone>>;
 
 /** A part starts exactly over the original, so it can come there at once. */
 const comes = (progress: number): number => smooth(within(progress, 0, 0.12));
@@ -97,7 +89,6 @@ type Words = readonly (readonly [words: string, size: number, strength: number])
 function place(form: Form, key: string, [x, y]: Place, width: number, strength: number): Parts {
   const { height } = form;
   return {
-    ...NOTHING,
     surfaces: [
       boxAt<Tone>(key, [x - width / 2, y - height / 2], [width, height], 0.18 * height, "empty", {
         light: 0,
@@ -158,7 +149,6 @@ const said = (
   tone: Paint<Tone>,
   strength: number,
 ): Parts => ({
-  ...NOTHING,
   labels: words.map((line, i) =>
     inMiddle<Tone>(
       `${key} ${line}`,
@@ -241,7 +231,7 @@ const secondOf = ({ rows }: Pair): number => (rows[0] + rows[2]) / 2;
 const OTHERS = ["city", "size", "others"] as const satisfies readonly Name[];
 
 /** The type of the function, with the names of its rows. */
-function drawType(form: Form, shot: Shot): Parts {
+function drawType(form: Form, shot: Shot): Layer<Tone> {
   const { type: pair, size } = form;
   const { rows, width } = pair;
   const { exact, loose, rest } = shot.form;
@@ -253,7 +243,7 @@ function drawType(form: Form, shot: Shot): Parts {
   const known = (word: Known): Words => [[word, size.type, 1]];
   const both = (["in", "out"] as const).map((side) => {
     const x = pair[side];
-    return together([
+    return joined<Tone>([
       place(form, `type ${side} id place`, [x, rows[0]], width, shown * (1 - stack)),
       ...OTHERS.map((name, i): Parts => {
         const type = typeOf(EXACT)[name];
@@ -280,7 +270,7 @@ function drawType(form: Form, shot: Shot): Parts {
       ),
     ]);
   });
-  const parts = together([
+  const parts = joined<Tone>([
     ...both,
     said(
       "type in id says",
@@ -362,7 +352,7 @@ const namedIn = (moment: Moment, call: 0 | 1, name: Name): number =>
   Math.max(thereIn(moment, call, name), name === "id" ? later(moment.shot.done[call]) : 0);
 
 /** One call: the record that goes in, and the record that comes out. */
-function drawCall(form: Form, moment: Moment, call: 0 | 1): Parts {
+function drawCall(form: Form, moment: Moment, call: 0 | 1): Layer<Tone> {
   const { shot, rule, calls } = moment;
   const { size, pad } = form;
   const pair = form.calls[call];
@@ -392,7 +382,7 @@ function drawCall(form: Form, moment: Moment, call: 0 | 1): Parts {
     const clash = clashes.includes(name) ? shot.clash[call] : 0;
     if (type === null) {
       const absent = (side: "in" | "out", x: number, how: number) =>
-        together([
+        joined<Tone>([
           place(form, `${key} ${side} ${name} place`, [x, y], width, how * (1 - stack)),
           said(
             `${key} ${side} ${name}`,
@@ -403,7 +393,7 @@ function drawCall(form: Form, moment: Moment, call: 0 | 1): Parts {
             how * afterOther(shot.absent),
           ),
         ]);
-      return together([
+      return joined<Tone>([
         absent("in", pair.in, inside),
         absent("out", kept, outside),
         tile(
@@ -425,14 +415,14 @@ function drawCall(form: Form, moment: Moment, call: 0 | 1): Parts {
     ];
     const tone: Tone = name === "id" ? "set" : "kept";
     const input = tile(form, `${key} in ${name}`, [pair.in, y], width, tone, words(1), {
-      light: name === "id" ? light * Math.max(shot.reads, stack) : light,
+      light: name === "id" ? light * stack : light,
       strength: inside,
       clash,
     });
     if (name === "id") {
       return input;
     }
-    return together([
+    return joined<Tone>([
       tile(
         form,
         `${key} out ${name}`,
@@ -443,7 +433,7 @@ function drawCall(form: Form, moment: Moment, call: 0 | 1): Parts {
         { light, strength: outside },
       ),
       input,
-      { ...NOTHING, lines: [same(form, `${key} ${name} line`, pair, y, outside * shot.keep)] },
+      { lines: [same(form, `${key} ${name} line`, pair, y, outside * shot.keep)] },
     ]);
   });
 
@@ -486,8 +476,8 @@ function drawCall(form: Form, moment: Moment, call: 0 | 1): Parts {
     ),
   ];
   const isPlace = ({ tone }: Surface<Tone>) => tone === "empty";
-  const all = together(fields);
-  const drawn = together([
+  const all = joined<Tone>(fields);
+  const drawn = joined<Tone>([
     ...frames,
     // A tile that moves goes over the empty places.
     {
@@ -590,7 +580,7 @@ const CODE: Readonly<Record<Head, readonly Part<Tone>[]>> = {
 export function draw(form: Form, moment: Moment): Drawing<Tone> {
   const { shot, rule, calls } = moment;
   const { code, half, size } = form;
-  const parts = together([
+  const parts = joined<Tone>([
     drawType(form, shot),
     drawCall(form, moment, 0),
     drawCall(form, moment, 1),

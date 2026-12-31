@@ -113,7 +113,10 @@ describe("the three types", () => {
         const isLost = FIELDS.some((field) => has[field] && knows(field) === "not known");
         expect(forgets(rule, has), name).toBe(isLost);
       }
-      expect(judge("rest", has, true).clashes).toEqual(compile("read", recordOf(has)).clashes);
+      const read = judge("rest", has, true);
+      const { clashes, knows } = compile("read", recordOf(has));
+      expect(read.clashes).toEqual(clashes);
+      expect(FIELDS.map((field) => read.out[field] ?? "absent")).toEqual(FIELDS.map(knows));
     }
   });
 
@@ -622,6 +625,7 @@ describe("the picture", () => {
       }
     }
     expect(FIRST_CALLS.map(codeOf)).toEqual(['{ city: "Rio" }', '{ id: "a7", size: 3 }']);
+    expect(codeOf({ id: false, city: false, size: false })).toBe("{ }");
     for (const has of RECORDS) {
       // The code of a record is JavaScript.
       expect(new Function(`return (${codeOf(has)})`)()).toEqual(recordOf(has));
@@ -728,14 +732,18 @@ describe("the picture", () => {
         const tiles = picture.surfaces.filter(
           ({ tone, strength }) => (tone === "set" || tone === "kept") && strength > SEEN,
         );
-        for (const { key, light } of tiles) {
+        for (const { key, light, tone, outline } of tiles) {
+          const { rows } = key.startsWith("type") ? size.type : size.calls[0];
+          const { top, bottom } = boundsOf(outline);
+          const isNamed = (top + bottom) / 2 < (isStack(p) ? rows[1] + 1 : rows[0] + 1);
+          expect(tone, `${form} ${nameOf(p)} ${key}`).toBe(isNamed ? "set" : "kept");
           const part = key.startsWith("type")
             ? "type"
             : key.startsWith("call 1")
               ? "first"
               : "second";
-          // The old id goes away. It is bright only if the function reads it, or on a stack.
-          const isOld = /call \d in id/.test(key) && !isRead(p) && !isStack(p);
+          // The old id goes away, so it is quiet.
+          const isOld = /call \d in id/.test(key) && !isStack(p);
           expect(light, `${form} ${nameOf(p)} ${key}`).toBe(parts.includes(part) && !isOld ? 1 : 0);
         }
         for (const { light } of picture.surfaces.filter(({ tone }) => tone === "clash")) {
@@ -758,8 +766,8 @@ describe("the picture", () => {
   it("asks with two answers", () => {
     for (const { picture } of formsOf({ ...NOTHING, shot: shotOf("ask") })) {
       expect(picture.areas.map(({ label, set }) => [label, set])).toEqual([
-        ["There are others", { guess: 1 }],
-        ["The others stay the same", { guess: 2 }],
+        ["Others exist", { guess: 1 }],
+        ["Others stay", { guess: 2 }],
       ]);
     }
   });

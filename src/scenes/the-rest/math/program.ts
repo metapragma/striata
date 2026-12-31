@@ -17,7 +17,6 @@ export type Known = "int" | "text";
 /** The type of a field. `null`: the field is absent. */
 export type Entry = Known | null;
 export type Fields = Readonly<Record<Name, Entry>>;
-const NONE: Fields = { id: null, city: null, size: null, others: null };
 
 /** Which of the fields a record has. In this scene, each field has always the same type. */
 export type Has = Readonly<Record<Field, boolean>>;
@@ -27,10 +26,10 @@ export const VALUES: Readonly<Record<Field, string>> = { id: '"a7"', city: '"Rio
 export const NEW_ID = "1";
 
 export const typeOf = (has: Has): Fields => ({
-  ...NONE,
   id: has.id ? TYPES.id : null,
   city: has.city ? TYPES.city : null,
   size: has.size ? TYPES.size : null,
+  others: null,
 });
 
 /** The record in the code. */
@@ -51,9 +50,9 @@ export const EXACT: Has = { id: false, city: true, size: false };
 export interface Verdict {
   /** The names for which the record is not what the type says. The call is an error if there is one. */
   readonly clashes: readonly Name[];
-  /** What the compiler knows about the output. `null`: it knows that the field is absent. */
+  /** The fields of the output, if the call fits. */
   readonly out: Fields;
-  /** The names that the compiler knows nothing about. */
+  /** The names in the output of which the compiler knows nothing. */
   readonly lost: readonly Name[];
 }
 
@@ -63,7 +62,7 @@ export function judge(rule: Rule, has: Has, reads = false): Verdict {
   const input = rule === "exact" ? typeOf(EXACT) : reads ? { ...given, id: TYPES.id } : given;
   return {
     clashes: NAMES.filter((name) => given[name] !== input[name]),
-    out: rule === "loose" ? { ...NONE, id: "int" } : { ...input, id: "int" },
+    out: { ...input, id: reads ? TYPES.id : "int" },
     lost: rule === "loose" ? NAMES.filter((name) => name !== "id") : [],
   };
 }
