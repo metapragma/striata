@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-88 -50 176 100" width="1232" height="700">
+<rect x="-88" y="-50" width="176" height="100" fill="#2f0d17"/>
+<text x="-82" y="-38.69" font-size="7" fill="#f4e7dd" text-anchor="start" font-family="Newsreader, serif">The function changes one wire. The cable R goes through.</text>
+<text x="-82" y="46.69" font-size="3.6" fill="#ba9a9b" text-anchor="start" font-family="Hanken Grotesk, sans-serif">Each field is a wire. The function opens only the wire id. It does not know what is in the cable.</text>
+<text x="-82" y="-26.35" font-size="5" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">setId = (x) =&gt; ({ ...x, id: 1 })</text>
+<rect x="-57.00" y="-14.00" width="26.00" height="44.00" rx="3" fill="#411a25" />
+<text x="-82" y="-17.68" font-size="4" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">{ city: "Rio" }</text>
+<rect x="-69.00" y="10.00" width="50.00" height="8.00" rx="4" fill="#872841" />
+<path d="M-72 14 H-16" fill="none" stroke="#8fc4ca" stroke-width="0.9"/>
+<text x="-73" y="15.25" font-size="3.8" fill="#f4e7dd" text-anchor="end" font-family="Hanken Grotesk, sans-serif">city</text>
+<text x="-15" y="15.25" font-size="3.8" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">city</text>
+<path d="M-40.0 -4 H-16" fill="none" stroke="#f1916b" stroke-width="0.9"/>
+<text x="-15" y="-2.75" font-size="3.8" fill="#f1916b" text-anchor="start" font-family="Hanken Grotesk, sans-serif">id</text>
+<circle cx="-40.0" cy="-4" r="1.6" fill="#f1916b"/>
+<rect x="31.00" y="-14.00" width="26.00" height="44.00" rx="3" fill="#411a25" />
+<text x="6" y="-17.68" font-size="4" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">{ id: "a7", size: 3 }</text>
+<rect x="19.00" y="10.00" width="50.00" height="8.00" rx="4" fill="#872841" />
+<path d="M16 14 H72" fill="none" stroke="#8fc4ca" stroke-width="0.9"/>
+<text x="15" y="15.25" font-size="3.8" fill="#f4e7dd" text-anchor="end" font-family="Hanken Grotesk, sans-serif">size</text>
+<text x="73" y="15.25" font-size="3.8" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">size</text>
+<path d="M16 -4 H38.0" fill="none" stroke="#ba9a9b" stroke-width="0.9"/>
+<text x="15" y="-2.75" font-size="3.8" fill="#ba9a9b" text-anchor="end" font-family="Hanken Grotesk, sans-serif">id</text>
+<path d="M38.0 -6 V-2" fill="none" stroke="#ba9a9b" stroke-width="0.9"/>
+<path d="M48.0 -4 H72" fill="none" stroke="#f1916b" stroke-width="0.9"/>
+<text x="73" y="-2.75" font-size="3.8" fill="#f1916b" text-anchor="start" font-family="Hanken Grotesk, sans-serif">id</text>
+<circle cx="48.0" cy="-4" r="1.6" fill="#f1916b"/>
+<text x="-44" y="23.65" font-size="5" fill="#f4e7dd" text-anchor="middle" font-family="Newsreader, serif">R</text>
+<text x="44" y="23.65" font-size="5" fill="#f4e7dd" text-anchor="middle" font-family="Newsreader, serif">R</text>
+</svg>

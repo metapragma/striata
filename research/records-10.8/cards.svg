@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-88 -50 176 100" width="1232" height="700">
+<rect x="-88" y="-50" width="176" height="100" fill="#2f0d17"/>
+<text x="-82" y="-38.69" font-size="7" fill="#f4e7dd" text-anchor="start" font-family="Newsreader, serif">The type has one name for all other fields: R.</text>
+<text x="-82" y="46.69" font-size="3.6" fill="#ba9a9b" text-anchor="start" font-family="Hanken Grotesk, sans-serif">One row for each name. An empty place is an absent field. At a use, R opens and shows its fields.</text>
+<text x="-82" y="-26.35" font-size="5" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">setId = (x) =&gt; ({ ...x, id: 1 })</text>
+<text x="-82" y="-10.48" font-size="4.6" fill="#f1916b" text-anchor="start" font-family="Hanken Grotesk, sans-serif">id</text>
+<text x="-82" y="15.52" font-size="4.6" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">all others</text>
+<text x="-1" y="-10.81" font-size="3.6" fill="#f1916b" text-anchor="end" font-family="Hanken Grotesk, sans-serif">id</text>
+<text x="-1" y="2.19" font-size="3.6" fill="#f4e7dd" text-anchor="end" font-family="Hanken Grotesk, sans-serif">city</text>
+<text x="-1" y="15.19" font-size="3.6" fill="#f4e7dd" text-anchor="end" font-family="Hanken Grotesk, sans-serif">size</text>
+<text x="-1" y="28.19" font-size="3.6" fill="#f4e7dd" text-anchor="end" font-family="Hanken Grotesk, sans-serif">others</text>
+<path d="M-43 14.0 H-34" fill="none" stroke="#8fc4ca" stroke-width="0.6"/>
+<rect x="-62.00" y="-18.70" width="21.00" height="52.40" rx="3" fill="#411a25" />
+<rect x="-60.00" y="-16.70" width="17.00" height="9.40" rx="2" fill="#2f0d17" />
+<text x="-51.5" y="-12.88" font-size="3.4" fill="#ba9a9b" text-anchor="middle" font-family="Newsreader, serif">any type,</text>
+<text x="-51.5" y="-8.88" font-size="3.4" fill="#ba9a9b" text-anchor="middle" font-family="Newsreader, serif">or absent</text>
+<rect x="-60.00" y="-3.70" width="17.00" height="35.40" rx="2" fill="#8fc4ca" />
+<text x="-51.5" y="16.05" font-size="6.2" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">R</text>
+<rect x="-36.00" y="-18.70" width="21.00" height="52.40" rx="3" fill="#411a25" />
+<rect x="-34.00" y="-16.70" width="17.00" height="9.40" rx="2" fill="#f1916b" />
+<text x="-25.5" y="-9.95" font-size="6.2" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">int</text>
+<rect x="-34.00" y="-3.70" width="17.00" height="35.40" rx="2" fill="#8fc4ca" />
+<text x="-25.5" y="16.05" font-size="6.2" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">R</text>
+<text x="-51.5" y="-20.25" font-size="3.8" fill="#ba9a9b" text-anchor="middle" font-family="Hanken Grotesk, sans-serif">in</text>
+<text x="-25.5" y="-20.25" font-size="3.8" fill="#ba9a9b" text-anchor="middle" font-family="Hanken Grotesk, sans-serif">out</text>
+<path d="M16 1 H23" fill="none" stroke="#8fc4ca" stroke-width="0.6"/>
+<rect x="1.00" y="-18.70" width="17.00" height="52.40" rx="3" fill="#411a25" />
+<rect x="2.00" y="-4.70" width="15.00" height="37.40" rx="2.6" fill="#28505a" />
+<rect x="3.00" y="-16.70" width="13.00" height="9.40" rx="2" fill="#2f0d17" />
+<rect x="3.00" y="-3.70" width="13.00" height="9.40" rx="2" fill="#8fc4ca" />
+<text x="9.5" y="3.05" font-size="6.2" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">text</text>
+<rect x="3.00" y="9.30" width="13.00" height="9.40" rx="2" fill="#2f0d17" />
+<rect x="3.00" y="22.30" width="13.00" height="9.40" rx="2" fill="#2f0d17" />
+<rect x="21.00" y="-18.70" width="17.00" height="52.40" rx="3" fill="#411a25" />
+<rect x="22.00" y="-4.70" width="15.00" height="37.40" rx="2.6" fill="#28505a" />
+<rect x="23.00" y="-16.70" width="13.00" height="9.40" rx="2" fill="#f1916b" />
+<text x="29.5" y="-9.95" font-size="6.2" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">int</text>
+<rect x="23.00" y="-3.70" width="13.00" height="9.40" rx="2" fill="#8fc4ca" />
+<text x="29.5" y="3.05" font-size="6.2" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">text</text>
+<rect x="23.00" y="9.30" width="13.00" height="9.40" rx="2" fill="#2f0d17" />
+<rect x="23.00" y="22.30" width="13.00" height="9.40" rx="2" fill="#2f0d17" />
+<text x="1" y="-20.25" font-size="3.8" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">{ city: "Rio" }</text>
+<path d="M61 14 H68" fill="none" stroke="#8fc4ca" stroke-width="0.6"/>
+<rect x="46.00" y="-18.70" width="17.00" height="52.40" rx="3" fill="#411a25" />
+<rect x="47.00" y="-4.70" width="15.00" height="37.40" rx="2.6" fill="#28505a" />
+<rect x="48.00" y="-16.70" width="13.00" height="9.40" rx="2" fill="#5b303b" />
+<text x="54.5" y="-9.95" font-size="6.2" fill="#f4e7dd" text-anchor="middle" font-family="Newsreader, serif">text</text>
+<rect x="48.00" y="-3.70" width="13.00" height="9.40" rx="2" fill="#2f0d17" />
+<rect x="48.00" y="9.30" width="13.00" height="9.40" rx="2" fill="#8fc4ca" />
+<text x="54.5" y="16.05" font-size="6.2" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">int</text>
+<rect x="48.00" y="22.30" width="13.00" height="9.40" rx="2" fill="#2f0d17" />
+<rect x="66.00" y="-18.70" width="17.00" height="52.40" rx="3" fill="#411a25" />
+<rect x="67.00" y="-4.70" width="15.00" height="37.40" rx="2.6" fill="#28505a" />
+<rect x="68.00" y="-16.70" width="13.00" height="9.40" rx="2" fill="#f1916b" />
+<text x="74.5" y="-9.95" font-size="6.2" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">int</text>
+<rect x="68.00" y="-3.70" width="13.00" height="9.40" rx="2" fill="#2f0d17" />
+<rect x="68.00" y="9.30" width="13.00" height="9.40" rx="2" fill="#8fc4ca" />
+<text x="74.5" y="16.05" font-size="6.2" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">int</text>
+<rect x="68.00" y="22.30" width="13.00" height="9.40" rx="2" fill="#2f0d17" />
+<text x="46" y="-20.25" font-size="3.8" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">{ id: "a7", size: 3 }</text>
+</svg>
