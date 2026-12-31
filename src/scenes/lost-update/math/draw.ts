@@ -17,7 +17,16 @@ import {
 
 import { afterOther } from "../../../math/film";
 import { mix, smooth, within } from "../../../math/motion";
-import { areaOf, clockAt, HALF, inMiddle, piece, pillsOf, wordsOfWork } from "../../../math/parts";
+import {
+  areaOf,
+  clockAt,
+  clockOf,
+  HALF,
+  inMiddle,
+  piece,
+  pillsOf,
+  wordsOfWork,
+} from "../../../math/parts";
 import { NOTE_IDS, NOTES, QUESTIONS, type Question, runOf, type Shot, TIMES } from "./film";
 import type { Form } from "./form";
 import {
@@ -227,28 +236,15 @@ export function draw(form: Form, shot: Shot, choice: Choice): Drawing<Tone> {
   const small = LABEL_STYLES.note.size;
   /** The clock belongs to a day with two sales. It keeps its place while the other day comes. */
   const onClock = (time: number): number => ends[0] + ((time - 0.5) / TIMES) * (ends[1] - ends[0]);
-  const times = Array.from({ length: TIMES }, (_, i) => {
-    const time = i + 1;
-    const start = STARTS.some((one) => one === time);
-    const chosen = start && time === choice.start ? shot.buttons : 0;
-    const text = typeset<Tone>(
-      `time ${time}`,
-      [onClock(time), form.clock + HALF * small],
-      clockAt(time),
-      chosen > 0.5 ? "dark" : start && shot.buttons > 0.5 ? "text" : "muted",
-      "note",
-      { strength: afterOther(shot.clock) },
-    );
-    const [first, last] = edgesOf(text);
-    const [room, high] = form.button;
-    return {
-      time,
-      start,
-      chosen,
-      text,
-      outline: piece(first - room, last + room, form.clock, high, high / 2),
-    };
-  });
+  const isStart = (time: number): boolean => STARTS.some((one) => one === time);
+  const times = clockOf<Tone>(
+    form,
+    TIMES,
+    onClock,
+    (time) =>
+      shot.buttons <= 0.5 || !isStart(time) ? "muted" : time === choice.start ? "dark" : "text",
+    afterOther(shot.clock),
+  );
 
   const inPills = { on: "dark", off: "text" } as const;
   const asked = QUESTIONS.map((key) => ({
@@ -277,12 +273,12 @@ export function draw(form: Form, shot: Shot, choice: Choice): Drawing<Tone> {
       ...bars,
       ...pieces,
       ...times
-        .filter(({ start }) => start)
+        .filter(({ time }) => isStart(time))
         .map(
-          ({ time, chosen, outline }): Soft => ({
+          ({ time, outline }): Soft => ({
             key: `time ${time}`,
             outline,
-            tone: chosen > 0 ? "Ben" : "button",
+            tone: time === choice.start ? "Ben" : "button",
             light: 1,
             strength: shot.buttons,
           }),
