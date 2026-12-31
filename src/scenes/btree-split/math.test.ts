@@ -853,7 +853,7 @@ describe("the words", () => {
   });
 
   it("give the rule for the question, and the picture gives no hint", () => {
-    expect(noteIn("question")).toBe("Each half must get the same number of signs.");
+    expect(noteIn("question")).toBe("The two halves must be as even as possible.");
     const [left, right] = FINAL.kind === "signs" ? FINAL.pages.map(allSigns) : [];
     expect(left).toHaveLength(right?.length ?? 0);
     for (const { surfaces } of formsOf(at(shotOf("question")))) {

@@ -9,9 +9,8 @@
  * the two forms, and `draw.ts` the picture.
  */
 import type { Drawing } from "../../math/drawing";
-import { clamp, smoother } from "../../math/motion";
 import { draw } from "./math/draw";
-import { asks, between, FEW, MOST, NEWEST, OF_MOST, SHOTS, type Shot, shotOf } from "./math/film";
+import { asks, FEW, FILM, LIST, MOST, NEWEST, OF_MOST, shotOf } from "./math/film";
 import { TALL, WIDE } from "./math/form";
 import { type Picked, questionOf } from "./math/pick";
 import {
@@ -70,20 +69,11 @@ const FEW_COUNTS = {
   withRow: new Set(asked.hash.found.map((id) => machineOf("hash", id))).size,
 };
 const CHANGED = {
-  alone: changedBy("ranges", false).length,
-  list: changedBy("ranges", true).length,
+  alone: changedBy(LIST.rule, false).length,
+  list: changedBy(LIST.rule, true).length,
 };
 
 const FREE = shotOf("free");
-
-function shotAt(at: number): Shot {
-  const place = clamp(at, 0, SHOTS.length - 1);
-  const [before, after] = [SHOTS[Math.floor(place)], SHOTS[Math.ceil(place)]];
-  if (before === undefined || after === undefined) {
-    throw new Error("The scene has no shots.");
-  }
-  return between(before, after, smoother(place - Math.floor(place)));
-}
 
 function answered(answer: number): WhoModel["answer"] {
   switch (answer) {
@@ -104,7 +94,7 @@ export function model({ shot, answer, rule, list, ...picked }: WhoParams): WhoMo
   const isFree = shot === FREE;
   const question = isFree ? questionOf(picked) : null;
   const [by, hasList] = [RULES[rule] ?? "ranges", list === 1];
-  const now = isFree ? asks(by, hasList, question) : shotAt(shot);
+  const now = isFree ? asks(by, hasList, question) : FILM.at(shot);
   return {
     drawing: draw(WIDE, now, question),
     tall: draw(TALL, now, question),

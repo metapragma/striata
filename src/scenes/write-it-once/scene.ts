@@ -18,7 +18,7 @@ const rest = (duration: number, caption: OnceBeat["caption"]): OnceBeat => ({ du
 const table = "Pilots and flights, in one table.";
 const cover = "Cover one base, and find it again.";
 const sameId = (m: OnceModel): string => `The next row is also pilot ${m.first.id}.`;
-const copy = (m: OnceModel): string => `It says ${m.first.base}. So this is a copy.`;
+const copy = "One pilot, one base. So it is a copy.";
 const coverAlone = (m: OnceModel): string => `Now cover the base of ${m.alone.name}.`;
 const noOther = (m: OnceModel): string => `No other row is pilot ${m.alone.id}.`;
 const noCopy = (m: OnceModel): string => `So this ${m.alone.base} is not a copy.`;
@@ -41,7 +41,7 @@ const leads = "The id leads back to the pilot.";
 const hasRow = (m: OnceModel): string => `Now ${m.missing.name} has a row, too.`;
 const back = (m: OnceModel): string => `${m.first.name} moves back. One change.`;
 const once = "Each pilot's base is written once.";
-const name = "This is called normalization.";
+const name = "Cutting like this is normalization.";
 
 /** The old number of changes is in the sentence only if the one table needed more than one. */
 const explore = ({ moved }: OnceModel): string =>

@@ -1,6 +1,6 @@
 ---
 section: Database System Concepts, 7th edition, section 2.6, pages 48 to 58
-scenes: [product-and-join, join-look-up]
+scenes: [product-and-join, join-look-up, rows-per-id]
 date: 2026-12-25
 ---
 
@@ -14,7 +14,7 @@ date: 2026-12-25
 | 2. Select | One flat table. Rows that fail go dim and stay visible | Indirect, measured | Not open |
 | 3. Project | The same table. Columns leave, then equal rows meet and become one. Then dots that fall onto one axis, as the reason | Table: argument (in one test, animated tables did not help). Dots: indirect, measured | Not open |
 | 4. Product | A flat grid, values at the edges, no heights | Argument and practice. The grid was not tested | Not open |
-| 5. Join | Lines for "who is the partner", grid for "which pairs pass". New: one box for each id | Lines and grid: indirect, measured. Boxes: argument, and one indirect, measured result that a third picture helps only a little | **Chosen: add the boxes.** The first scene shows a look-up (see the candidates) |
+| 5. Join | Lines for "who is the partner", grid for "which pairs pass". New: one box for each id | Lines and grid: indirect, measured. Boxes: argument, one indirect, measured result that a third picture helps only a little, and indirect results with children about arrays | **Chosen: add the boxes.** The first scene shows a look-up (see the candidates) |
 | 6. Set operators | Two lines on one shared axis | Indirect, measured: tests with 3 to 7 sets, not with two sets or the difference. One result against it | **Chosen: lines** |
 | 7. Rename and self-join | One table on both edges of the grid. The diagonal is a row with itself | Argument for the grid. The error is measured | **Chosen: grid** |
 | 8. Composition and equivalence | A tree of operators with the number of rows on each edge, and one pair that breaks | Argument and practice | Not open |
@@ -66,6 +66,17 @@ The data is our own.
 | 40 | OS1 | Fri |
 | 50 | KV3 | Tue |
 | 50 | KV4 | Fri |
+
+`speaks`, for idea 5, where `id` is the id of the pilot
+
+| language | id |
+| --- | --- |
+| Danish | 10 |
+| English | 10 |
+| Polish | 10 |
+| Spanish | 20 |
+| Spanish | 30 |
+| English | 50 |
 
 ### How to read this file
 
@@ -319,6 +330,59 @@ The same: the values in a kept pair. A row can be in no pair, one pair or many.
 the posts out of the draft. Add the boxes at the end, as the answer to "why 6 rows?".
 Two gaps in the draft scenes: show the join once without its condition (30 rows), and
 once with a condition that is not `=`.
+
+### The number of rows
+
+The scene `rows-per-id` shows the boxes. A second search was made for it on 2026-12-30.
+
+**What the search changed.** In `pilot`, each id stands one time. So no box has two rows
+on both sides, and "multiply" looks the same as "count the flights". The scene uses
+`speaks` and `flies`: id 10 stands 3 times in the one table and 2 times in the other one,
+so its box has 6 rows. The join has 3 × 2 + 1 × 1 + 1 × 0 + 0 × 1 + 1 × 2 = 9 rows out of
+36 pairs. A box with a 0 stays in the picture, because it answers what happens to an id
+without a partner.
+
+- Calculated: the sum over all ids of left × right, against a count of all pairs with equal
+  ids, for 20,000 random pairs of small tables: no difference. It is true for an inner join
+  with `=`. A full outer join adds one row for each row without a partner. A left or a right
+  outer join does this only for the rows of one table. A null id meets nothing.
+- Calculated: the sizes of the tables give only an upper limit. Tables with 5 and 6 rows can
+  give from 0 to 30 rows if ids repeat on both sides, and at most 6 rows if each id stands
+  one time in the first table.
+- Calculated with the data of the scene: after the join, each flight of id 10 stands 3
+  times, each flight of ids 20 and 50 stands one time, and the flight of id 40 is gone. So a
+  sum over the flights is wrong by a different factor for each id, and one division at the
+  end does not repair it. The scene shows one part of this: a count for id 10 gives 6 flights
+  and not 2.
+- Argument: draw each row as a point and each pair as a line. For `=`, each id that is on
+  both sides is one connected part, and in it every left row has a line to every right row
+  ([a paper about joins as graphs](https://microsoft.com/en-us/research/wp-content/uploads/2016/02/pebble.pdf),
+  part). Our own conclusion: a box is this part, drawn as a grid, so it is exact for `=`. For
+  `<` a connected part can miss some lines. Then a box shows pairs that are not in the join.
+- Practice: the R package
+  [joinspy](https://archive.linux.duke.edu/cran/web/packages/joinspy/vignettes/quickstart.html)
+  calculates the rows in this way, also with 2 × 3 = 6. Its only picture is two circles of
+  ids, and the circles do not show how often an id stands on a side (part).
+- Measured, indirect: a problem with all combinations of 4 flavours and 3 sizes was much
+  harder for 115 children than 3 lines of 7 chairs: 3, 13, 15 and 57% correct in Years 1 to 4,
+  against 13, 42, 73 and 93%
+  ([Outhred 1995](https://merga.net.au/wp-content/uploads/DOCS/common/Uploaded%20files/Annual%20Conference%20Proceedings/1995%20Annual%20Conference%20Proceedings/RP_Outhred_1995.pdf),
+  part). So "each with each" is not clear by itself. The source does not show that lines and
+  columns help: a problem with equal groups was as easy as the lines of chairs (54 and 53%
+  correct, see idea 4). Children, and no picture was compared.
+- Measured, indirect: 54 children of Grades 2 to 5 learned about area in three groups of 18.
+  The group that drew all rows and columns grew fastest. The group that only saw two sides
+  measured and then heard the area had no significant growth in understanding, but its
+  correct answers also rose, only more slowly
+  ([Cullen 2018](https://par.nsf.gov/servlets/purl/10122861), part). So a box shows its rows
+  and not only its size.
+- Measured, indirect, a warning: 6 of 10 pairs of children of age 8 to 9 had a problem to
+  connect a multiplication with the two sides of an array. None of the 7 pairs of age 10 to 11
+  had it. All were from upper ability classes, so the numbers are not general
+  ([report](https://durham-repository.worktribe.com/OutputFile/1530366), part). So the two
+  numbers in a box have the colors of its two sides.
+- No study was found in which learners say how many rows a join has, and none that measures
+  the double count after a join.
 
 ### Tested: a row as a point in space
 

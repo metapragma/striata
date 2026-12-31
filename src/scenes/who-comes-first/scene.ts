@@ -212,7 +212,7 @@ export const scene = defineScene<FirstParams, FirstModel>({
         rest(1.8, graph),
         go(0.6, "name", name),
         rest(3, name),
-        go(0.6, "luck", wrong),
+        go(0.6, "wrong", wrong),
         rest(2.6, wrong),
       ],
     },

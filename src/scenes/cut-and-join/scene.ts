@@ -49,7 +49,7 @@ const lossy = "Such a cut is called lossy.";
 
 const compare = "Compare the cut at the id.";
 const rule = "Two pilots never have the same id.";
-const always = (m: CutModel): string => `So the join gives the same ${m.good.rows} rows.`;
+const always = "The same rows always come back.";
 const lossless = "Such a cut is called lossless.";
 
 const explore = ({ picked }: CutModel): string => {

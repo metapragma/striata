@@ -16,8 +16,14 @@ export interface Film<Shot> {
   readonly names: readonly string[];
 }
 
-/** All shots have the same parts. Two shots cannot have the same name. */
-export function filmOf<Shot>(shots: readonly (readonly [name: string, shot: Shot])[]): Film<Shot> {
+/**
+ * All shots have the same parts. Two shots cannot have the same name. `between`: the
+ * picture between two shots, if it is not only a mix of their numbers.
+ */
+export function filmOf<Shot>(
+  shots: readonly (readonly [name: string, shot: Shot])[],
+  between: (before: Shot, after: Shot, k: number) => Shot = mixAll,
+): Film<Shot> {
   const names = shots.map(([name]) => name);
   const double = names.find((name, i) => names.indexOf(name) !== i);
   if (double !== undefined) {
@@ -38,7 +44,7 @@ export function filmOf<Shot>(shots: readonly (readonly [name: string, shot: Shot
       if (before === undefined || after === undefined) {
         throw new Error("The film has no shots.");
       }
-      return mixAll(before[1], after[1], smoother(place - Math.floor(place)));
+      return between(before[1], after[1], smoother(place - Math.floor(place)));
     },
   };
 }

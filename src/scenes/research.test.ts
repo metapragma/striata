@@ -103,6 +103,11 @@ describe("the research files", () => {
     const sceneIds = manifest.map((entry) => entry.id);
     expect(researchProblems(sceneIds, files)).toEqual([]);
   });
+
+  // One file for all sections makes a conflict in each open pull request after each merge.
+  it("are in the folder of their section, also the choices", () => {
+    expect(Object.keys(import.meta.glob("../../research/*.md"))).toEqual([]);
+  });
 });
 
 describe("the check of the research files", () => {

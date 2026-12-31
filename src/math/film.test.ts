@@ -32,6 +32,14 @@ describe("a film", () => {
     );
   });
 
+  test.prop([shots, between(0, 1)])("can have its own way between two shots", (all, k) => {
+    const way = (before: { size: number }, after: { size: number }, part: number) => ({
+      size: part < 0.5 ? before.size : after.size,
+    });
+    const sizes = all.map(({ size }) => ({ size }));
+    expect(filmOf(named(sizes), way).at(k)).toEqual(sizes[k < 0.5 ? 0 : 1]);
+  });
+
   test.prop([shots, between(0, 100)])("stays at its first and its last shot", (all, more) => {
     const film = filmOf(named(all));
     expect(film.at(-more)).toEqual(all[0]);
