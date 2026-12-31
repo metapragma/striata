@@ -405,6 +405,24 @@ describe("the picture", () => {
     }
   });
 
+  it("has arrows that end beside the hole, and not in it", () => {
+    let count = 0;
+    for (const p of [...SHOTS, ...CHOICES]) {
+      for (const { form, picture } of formsOf(p)) {
+        const holes = picture.surfaces.filter(
+          ({ tone, strength }) => tone === "hole" && strength > 0.5,
+        );
+        for (const { key, tip } of seen(p, form).arrows) {
+          for (const { outline } of holes) {
+            expect(isInside(tip, outline), `${form} ${JSON.stringify(p)} ${key}`).toBe(false);
+            count += 1;
+          }
+        }
+      }
+    }
+    expect(count).toBeGreaterThan(0);
+  });
+
   it("shows the steps out of the set of the person, or a run into the hole", () => {
     for (const p of CHOICES) {
       const hole: Point = [p.holeX, p.holeY];
@@ -734,9 +752,11 @@ describe("the picture", () => {
     }
     const [{ picture }] = formsOf(TRY);
     const labels = picture.areas.map(({ label }) => label);
-    expect(labels).toContain("Move the hole to the point 2 to the left and 1 down");
-    expect(labels).toContain("Move the hole to the point 1 up");
-    expect(labels).toContain("Move the hole to the point 3 to the right");
+    const labelAt = (x: number, y: number) =>
+      picture.areas.find(({ set }) => set.holeX === x && set.holeY === y)?.label;
+    expect(labelAt(-2, -1)).toBe("Move the hole to the point 2 to the left and 1 down");
+    expect(labelAt(0, 1)).toBe("Move the hole to the point 1 up");
+    expect(labelAt(3, 0)).toBe("Move the hole to the point 3 to the right");
     expect(new Set(labels).size).toBe(labels.length);
   });
 
