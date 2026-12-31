@@ -40,7 +40,7 @@ const SEAM = { solid: 0.3, clear: 0.06 } as const;
  */
 export function rowOf<Tone extends string>(
   key: string,
-  { row, gap, radius }: PagesForm,
+  { row, gap, radius }: Pick<PagesForm, "row" | "gap" | "radius">,
   [x, y]: Place,
   width: number,
   { at, of }: InPiece,

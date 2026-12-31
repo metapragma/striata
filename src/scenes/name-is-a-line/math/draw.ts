@@ -13,6 +13,7 @@ import {
 } from "../../../math/drawing";
 import { afterOther } from "../../../math/film";
 import { mixAll, smooth, within } from "../../../math/motion";
+import { startOfWay } from "../../../math/outline";
 import { drawTile, middleOf, type Tile } from "../../../math/tile";
 import { COUNTS, type Cut, NOTE_IDS, NOTES, type Shot } from "./film";
 import type { CardColumn, Form, RowColumn } from "./form";
@@ -81,27 +82,6 @@ export function roundWay(places: readonly Place[]): readonly Place[] {
   });
 }
 
-/** The first part of a way. */
-export function startOf(way: readonly Place[], part: number): readonly Place[] {
-  const lengths = way.slice(1).map(([x, y], i) => {
-    const [fromX, fromY] = way[i] ?? [x, y];
-    return Math.hypot(x - fromX, y - fromY);
-  });
-  let left = part * lengths.reduce((sum, length) => sum + length, 0);
-  const [first] = way;
-  const places: Place[] = first === undefined ? [] : [first];
-  lengths.forEach((length, i) => {
-    const [from, to] = [way[i], way[i + 1]];
-    if (left <= 0 || length === 0 || from === undefined || to === undefined) {
-      return;
-    }
-    const k = Math.min(1, left / length);
-    places.push([from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k]);
-    left -= length;
-  });
-  return places;
-}
-
 /** The way from the text of the shortcut to the name that it says. */
 function pathOf(form: Form, { part, strength }: Reach, lost: number) {
   const { from, lane, to } = form.path;
@@ -113,7 +93,7 @@ function pathOf(form: Form, { part, strength }: Reach, lost: number) {
   const way = roundWay([start, [from, lane], [to, lane], end]);
   const line: Line<Tone> = {
     key: "path",
-    points: startOf(way, part),
+    points: startOfWay(way, part),
     width: LINE,
     tone,
     strength,
