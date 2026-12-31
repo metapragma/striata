@@ -13,6 +13,7 @@ import {
   shifted,
   typeset,
 } from "./drawing";
+import { afterOther } from "./film";
 import { mix, smooth, within } from "./motion";
 import { roundedBox } from "./outline";
 
@@ -77,6 +78,35 @@ export function wordsOfWork<Tone extends string>(
           strength: smooth(within(1 - fits, 0.5, 1)) * smooth(within(right - left, 0, 1)),
         }),
       ];
+}
+
+/** The place of the short texts of a scene: the left end of the first line, on its baseline. */
+export interface NoteForm {
+  readonly at: Place;
+  readonly size: number;
+  /** The way to the second line. Null: the text stands on one line. */
+  readonly line: number | null;
+}
+
+/**
+ * The short texts of a scene, each with its lines. They all have the same place, so one goes
+ * before the next one comes. `strengths`: 1 for the text that shows now.
+ */
+export function notesOf<Tone extends string>(
+  { at, size, line }: NoteForm,
+  notes: Readonly<Record<string, readonly string[]>>,
+  strengths: Readonly<Record<string, number>>,
+  tone: Tone,
+): readonly Label<Tone>[] {
+  return Object.entries(notes).flatMap(([id, lines]) =>
+    (line === null ? [lines.join(" ")] : lines).map((words, i) =>
+      typeset<Tone>(`note ${id} ${i}`, shifted(at, 0, i * (line ?? 0)), words, tone, "note", {
+        anchor: "start",
+        size,
+        strength: afterOther(strengths[id] ?? 0),
+      }),
+    ),
+  );
 }
 
 /** The place of a row of pills: from the left end, at the height of their middle. */

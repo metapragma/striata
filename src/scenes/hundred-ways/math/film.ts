@@ -1,6 +1,6 @@
 /** The shots of the scene, in order. The timeline goes from shot to shot. */
 import { DEVICES, timeFor, timeWords } from "../../../math/disk/time";
-import { type Film, filmOf, lit } from "../../../math/film";
+import { filmFrom, lit } from "../../../math/film";
 import { askedOn, type Page, wayTo } from "./tree";
 
 /** The signs that fit on a page. A page with 99 signs has 100 parts. */
@@ -116,20 +116,10 @@ const START: Shot = {
   own: 0,
 };
 
-function filmFrom(start: Shot, changes: readonly (readonly [string, Partial<Shot>])[]): Film<Shot> {
-  let now = start;
-  return filmOf(
-    changes.map(([name, change]) => {
-      now = { ...now, notes: note(null), ...change };
-      return [name, now];
-    }),
-  );
-}
-
 /** The questions on the first pages of the way. */
 const askedOnFirst = (pages: number): number => askedOn(FULL_WAY.slice(0, pages));
 
-export const FILM = filmFrom(START, [
+export const FILM = filmFrom(START, { notes: note(null) }, [
   ["keys", {}],
   // The sign of a question comes in the middle of its time, and then one half gets bright.
   ["sign", { asked: 0.65 }],

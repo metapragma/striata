@@ -265,11 +265,13 @@ words, for example a row that a person can take away: then an empty place stays.
 `src/math/motion.ts` has the soft
 motions, and `mixAll` moves all places from one state of a picture to another.
 `src/math/film.ts` is for a scene that is a list of shots: `filmOf` gives the state
-of the picture between two shots, and the number of a shot.
+of the picture between two shots, and the number of a shot. With `filmFrom`, each
+shot is the one before it with a change.
 `src/math/parts.ts` has the parts of such a picture: a piece of a row, a jump over a
-row, a piece of work with a name in it, words in a pill with a click area, and the
-time on a clock. `src/math/range.ts` is for neighbours in a row that a person selects:
-`rangeAfter` gives the new range after a click.
+row, a piece of work with a name in it, words in a pill with a click area, the short
+texts below a picture, and the time on a clock.
+`src/math/range.ts` is for neighbours in a row that a person selects: `rangeAfter`
+gives the new range after a click.
 `src/math/cards.ts` is for things that have cards: a box from its corner, a text at a
 place in a box, and a line from a question to the card that must answer.
 `src/math/recovery/` has what the scenes about a crash share: a disk and its repair, a

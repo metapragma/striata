@@ -60,6 +60,24 @@ export function filmWith<Shot, Picture>(
   };
 }
 
+/**
+ * A film in which each shot is the one before it with a change. The parts in `again` do not
+ * stay: each shot starts with them again, for example a short text that belongs to one shot.
+ */
+export function filmFrom<Shot extends object>(
+  start: Shot,
+  again: Partial<Shot>,
+  changes: readonly (readonly [name: string, change: Partial<Shot>])[],
+): Film<Shot> {
+  let now = start;
+  return filmOf(
+    changes.map(([name, change]) => {
+      now = { ...now, ...again, ...change };
+      return [name, now];
+    }),
+  );
+}
+
 /** One value for each key. Many parts of a shot have this form. */
 export const forAll = <Key extends string | number, Value>(
   keys: readonly Key[],

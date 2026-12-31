@@ -3,12 +3,13 @@ import { describe, expect, it } from "vitest";
 import { expectClose } from "../test/approx";
 import { between } from "../test/arbitraries";
 import { boxOf } from "../test/picture";
-import { type Drawing, edgesOf } from "./drawing";
+import { type Drawing, edgesOf, wordsOf } from "./drawing";
 import {
   arcOf,
   areaOf,
   clockAt,
   inMiddle,
+  notesOf,
   type PillForm,
   piece,
   pillsOf,
@@ -139,6 +140,30 @@ describe("words in pills", () => {
       expect("pressed" in area).toBe(false);
       expect(areaOf(pill, {}, true).pressed).toBe(true);
     }
+  });
+});
+
+describe("the short texts", () => {
+  const notes = { a: ["One line."], b: ["The first line", "and the second one."] };
+  const at = [-80, 40] as const;
+
+  it("stand on one line, or each line has its own place", () => {
+    const saidIn = (line: number | null) =>
+      notesOf<Tone>({ at, size: 3, line }, notes, { a: 1, b: 1 }, "on").map(
+        (text) => [wordsOf(text), text.at[1]] as const,
+      );
+    const [one, both] = saidIn(null);
+    expect(saidIn(null)).toHaveLength(2);
+    expect(both?.[0]).toBe("The first line and the second one.");
+    expect(both?.[1]).toBe(one?.[1]);
+    const [, first, second] = saidIn(5);
+    expect([first?.[0], second?.[0]]).toEqual(notes.b);
+    expectClose(Number(second?.[1]), Number(first?.[1]) + 5);
+  });
+
+  test.prop([between(0, 1)])("never show at the same time", (k) => {
+    const texts = notesOf<Tone>({ at, size: 3, line: null }, notes, { a: k, b: 1 - k }, "on");
+    expect(texts.filter(({ strength }) => strength > 0).length).toBeLessThanOrEqual(1);
   });
 });
 

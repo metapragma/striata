@@ -1,6 +1,6 @@
 /** The shots of the scene, in order. The timeline goes from shot to shot. */
 import { DEVICES } from "../../../math/disk/time";
-import { type Film, filmOf } from "../../../math/film";
+import { filmFrom } from "../../../math/film";
 import type { Range } from "../../../math/range";
 import { blocksWith, LARGE, LIMIT, PERCENT } from "./large";
 import type { Key } from "./table";
@@ -104,23 +104,13 @@ const START: Shot = {
 
 type Change = Partial<Shot>;
 
-function filmFrom(start: Shot, changes: readonly (readonly [string, Change])[]): Film<Shot> {
-  let now = start;
-  return filmOf(
-    changes.map(([name, change]) => {
-      now = { ...now, notes: note(), ...change };
-      return [name, now];
-    }),
-  );
-}
-
 /** The names of the six shots in which a question reads one row after the other. */
 export const readsOf = (what: string): readonly string[] =>
   Array.from({ length: SIX }, (_, i) => `${what} ${i + 1}`);
 const reading = (what: string, readAfter: (rows: number) => Each): readonly [string, Change][] =>
   readsOf(what).map((shot, i) => [shot, { read: readAfter(i + 1), memory: 1 }]);
 
-export const FILM = filmFrom(START, [
+export const FILM = filmFrom(START, { notes: note() }, [
   ["file", {}],
   ["ids", { shows: only("id") }],
   ["4 to 9", { asks: only("id") }],

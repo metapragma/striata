@@ -2,7 +2,7 @@ import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
 import { expectClose } from "../test/approx";
 import { between, real } from "../test/arbitraries";
-import { afterOther, filmOf, filmWith, forAll, lit } from "./film";
+import { afterOther, filmFrom, filmOf, filmWith, forAll, lit } from "./film";
 
 const shot = fc.record({ size: real(50), inner: fc.record({ light: real(1) }) });
 const shots = fc.array(shot, { minLength: 2, maxLength: 6 });
@@ -59,6 +59,31 @@ describe("a film", () => {
     expect(() => filmOf([one]).numberOf("b")).toThrow('no shot "b"');
     expect(() => filmOf([]).at(0)).toThrow("no shots");
   });
+});
+
+describe("a film of changes", () => {
+  const start = { x: 0, y: 0, note: 0 };
+  const change = fc.record(
+    { x: fc.nat(9), y: fc.nat(9), note: fc.integer({ min: 1, max: 9 }) },
+    { requiredKeys: [] },
+  );
+
+  test.prop([fc.array(change, { minLength: 1, maxLength: 8 })])(
+    "keeps each change until the next one, but not the parts that start again",
+    (all) => {
+      const film = filmFrom(
+        start,
+        { note: 0 },
+        all.map((own, i) => [`${i}`, own] as const),
+      );
+      for (const i of all.keys()) {
+        // The last change of a part up to this shot, or its start.
+        const last = (part: "x" | "y") =>
+          all.slice(0, i + 1).findLast((own) => own[part] !== undefined)?.[part] ?? 0;
+        expect(film.at(i)).toEqual({ x: last("x"), y: last("y"), note: all[i]?.note ?? 0 });
+      }
+    },
+  );
 });
 
 describe("the small helpers for a shot", () => {

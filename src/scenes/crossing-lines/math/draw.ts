@@ -17,9 +17,9 @@ import {
 import { afterOther } from "../../../math/film";
 import { mix, smooth, unit, within } from "../../../math/motion";
 import { roundedBox } from "../../../math/outline";
-import { HALF } from "../../../math/parts";
+import { HALF, notesOf } from "../../../math/parts";
 import { type Range, rangeAfter } from "../../../math/range";
-import { ASKED, BILLS, type BillId, NOTE_IDS, NOTES, type Shot } from "./film";
+import { ASKED, BILLS, type BillId, NOTES, type Shot } from "./film";
 import type { Form } from "./form";
 import { byIndex, sortedFirst, WHOLE } from "./large";
 import {
@@ -612,19 +612,6 @@ function billsOf(form: Form, { shot }: Moment) {
   });
 }
 
-function notesOf(form: Form, { shot }: Moment): readonly Text[] {
-  const { y, size, line } = form.note;
-  return NOTE_IDS.flatMap((id) =>
-    (line === null ? [NOTES[id].join(" ")] : NOTES[id]).map((text, i) =>
-      typeset<Tone>(`note ${id} ${i}`, [-form.half, y + i * (line ?? 0)], text, "text", "note", {
-        anchor: "start",
-        size,
-        strength: afterOther(shot.notes[id]),
-      }),
-    ),
-  );
-}
-
 /**
  * In the last step, a click on an entry changes the range of the question. In the other index, it
  * asks for this entry alone.
@@ -679,7 +666,7 @@ export function draw(form: Form, moment: Moment): Drawing<Tone> {
     dots: [],
     labels: visible([
       ...[file, ...indexes, ...bills].flatMap(({ labels }) => labels),
-      ...notesOf(form, moment),
+      ...notesOf<Tone>(form.note, NOTES, moment.shot.notes, "text"),
     ]),
     areas: areasOf(form, places, moment),
   };
