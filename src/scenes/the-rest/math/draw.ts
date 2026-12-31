@@ -1,22 +1,21 @@
 /** The picture of a moment, in one of the two forms. */
-import { boxAt, cornersOf } from "../../../math/cards";
+import { cornersOf } from "../../../math/cards";
 import {
   type Area,
   type Drawing,
-  inkOn,
   type Label,
   type Line,
-  type Paint,
   type Part,
   type Place,
   type Surface,
   typeset,
   visible,
 } from "../../../math/drawing";
+import { emptyPlace, fieldTile, rowName, type TileWords, wordsAt } from "../../../math/fields";
 import { afterOther } from "../../../math/film";
 import { joined, type Layer } from "../../../math/layers";
 import { mix, smooth, unit, within } from "../../../math/motion";
-import { areaOf, HALF_WORD, inMiddle, noteLines, pillsOf } from "../../../math/parts";
+import { answerLines, areaOf, noteLines, pillsOf } from "../../../math/parts";
 import {
   FIRST_CALLS,
   FIRST_RULE,
@@ -83,83 +82,29 @@ const FRAME = 0.55;
 /** A new part comes when the parts that move have left its place. */
 const later = (progress: number): number => smooth(within(progress, 0.5, 1));
 
-type Words = readonly (readonly [words: string, size: number, strength: number])[];
-
 /** A place for a field, from its middle. A place without a tile is an absent field. */
-function place(form: Form, key: string, [x, y]: Place, width: number, strength: number): Parts {
-  const { height } = form;
-  return {
-    surfaces: [
-      boxAt<Tone>(key, [x - width / 2, y - height / 2], [width, height], 0.18 * height, "empty", {
-        light: 0,
-        strength,
-      }),
-    ],
-  };
-}
+const place = ({ height }: Form, key: string, at: Place, width: number, strength: number): Parts =>
+  emptyPlace(key, at, [width, height], strength);
 
-/** A tile with words. If it does not fit, it is bright. */
-function tile(
-  form: Form,
+/** A tile with words, from its middle. Without its own height, it is as high as one row. */
+const tile = (
+  { height: row }: Form,
   key: string,
-  [x, y]: Place,
+  at: Place,
   width: number,
-  tone: Tone,
-  words: Words,
+  tone: "set" | "kept" | "clash",
+  words: TileWords,
   {
-    light = 1,
-    strength = 1,
-    clash = 0,
-    height = form.height,
+    height = row,
+    ...how
   }: {
     readonly light?: number;
     readonly strength?: number;
     readonly clash?: number;
     readonly height?: number;
   },
-): Parts {
-  const box = (name: string, color: Tone, how: { light?: number; strength: number }) =>
-    boxAt<Tone>(
-      name,
-      [x - width / 2, y - height / 2],
-      [width, height],
-      0.18 * form.height,
-      color,
-      how,
-    );
-  const ink = inkOn(Math.max(light, clash));
-  return {
-    surfaces: [
-      box(key, tone, { light, strength }),
-      box(`${key} clash`, "clash", { strength: strength * clash }),
-    ],
-    lines: [],
-    labels: words.map(([text, size, seen]) =>
-      inMiddle<Tone>(`${key} ${text}`, [x, y], text, ink, size, { strength: strength * seen }),
-    ),
-  };
-}
+): Parts => fieldTile(key, at, [width, height], tone, words, { ...how, row });
 
-/** Words at a place, with no tile. Each part has its own line. */
-const said = (
-  key: string,
-  [x, y]: Place,
-  words: readonly string[],
-  size: number,
-  tone: Paint<Tone>,
-  strength: number,
-): Parts => ({
-  labels: words.map((line, i) =>
-    inMiddle<Tone>(
-      `${key} ${line}`,
-      [x, y + (i - (words.length - 1) / 2) * 1.1 * size],
-      line,
-      tone,
-      size,
-      { strength },
-    ),
-  ),
-});
 const NOT_KNOWN = ["not", "known"];
 
 /** The name of a row, at the left of its places. */
@@ -173,16 +118,7 @@ const nameOf = (
 ): readonly Label<Tone>[] =>
   names === null
     ? []
-    : [
-        typeset<Tone>(
-          `${key} name ${name}`,
-          [names, y + HALF_WORD * size.name],
-          name,
-          name === "id" ? "set" : "text",
-          "note",
-          { anchor: "end", size: size.name, strength },
-        ),
-      ];
+    : [rowName(key, [names, y], name, name === "id" ? "set" : "text", size.name, strength)];
 /** The names of the rows. The last row stands for all names that are not in the picture. */
 const ROW_NAMES: Readonly<Record<Name, string>> = {
   id: "id",
@@ -240,7 +176,7 @@ function drawType(form: Form, shot: Shot): Layer<Tone> {
   const shown = unit(exact + loose + rest);
   const reads = shot.reads * (1 - stack);
   const others = restOf(form, pair, stack);
-  const known = (word: Known): Words => [[word, size.type, 1]];
+  const known = (word: Known): TileWords => [[word, size.type, 1]];
   const both = (["in", "out"] as const).map((side) => {
     const x = pair[side];
     return joined<Tone>([
@@ -255,7 +191,14 @@ function drawType(form: Form, shot: Shot): Layer<Tone> {
               strength: exact,
             });
       }),
-      said(`type ${side} unknown`, [x, rows[2]], NOT_KNOWN, size.small, "text", afterOther(loose)),
+      wordsAt(
+        `type ${side} unknown`,
+        [x, rows[2]],
+        NOT_KNOWN,
+        size.small,
+        "text",
+        afterOther(loose),
+      ),
       tile(
         form,
         `type ${side} rest`,
@@ -272,7 +215,7 @@ function drawType(form: Form, shot: Shot): Layer<Tone> {
   });
   const parts = joined<Tone>([
     ...both,
-    said(
+    wordsAt(
       "type in id says",
       [pair.in, rows[0]],
       ["any type,", "or absent"],
@@ -384,7 +327,7 @@ function drawCall(form: Form, moment: Moment, call: 0 | 1): Layer<Tone> {
       const absent = (side: "in" | "out", x: number, how: number) =>
         joined<Tone>([
           place(form, `${key} ${side} ${name} place`, [x, y], width, how * (1 - stack)),
-          said(
+          wordsAt(
             `${key} ${side} ${name}`,
             [x, y],
             ["absent"],
@@ -408,12 +351,12 @@ function drawCall(form: Form, moment: Moment, call: 0 | 1): Layer<Tone> {
       ]);
     }
     const value = VALUES[name as Field];
-    const words = (shows: number): Words => [
+    const words = (shows: number): TileWords => [
       [value, size.value, afterOther(1 - types) * shows],
       [type, size.type, afterOther(types * (name === "id" ? 1 - stack : 1)) * shows],
       ...(name === "id" ? ([["int", size.type, afterOther(stack)]] as const) : []),
     ];
-    const tone: Tone = name === "id" ? "set" : "kept";
+    const tone = name === "id" ? "set" : "kept";
     const input = tile(form, `${key} in ${name}`, [pair.in, y], width, tone, words(1), {
       light: name === "id" ? light * stack : light,
       strength: inside,
@@ -498,7 +441,7 @@ function drawCall(form: Form, moment: Moment, call: 0 | 1): Layer<Tone> {
       ],
       { light, strength: result * later(done) },
     ),
-    said(
+    wordsAt(
       `${key} out unknown`,
       [pair.out, rows[2]],
       NOT_KNOWN,
@@ -623,7 +566,7 @@ export function draw(form: Form, moment: Moment): Drawing<Tone> {
       ),
       ...parts.labels,
       ...pills.map(({ text }) => text),
-      ...answerLines(form, shot),
+      ...answerLines<Tone>(form, ANSWER, "answer", afterOther(shot.answer)),
       ...NOTE_IDS.flatMap((id) =>
         noteLines<Tone>(`note ${id}`, form, NOTES[id], "text", afterOther(shot.notes[id])),
       ),
@@ -668,15 +611,4 @@ function fieldAreas(form: Form, calls: Moment["calls"], call: 0 | 1): readonly A
       set: { [FIELD_PARAMS[call][field]]: has[field] ? 0 : 1 },
     };
   });
-}
-
-/** The answer of the scene, at the place of the notes. */
-function answerLines({ half, note, answer }: Form, shot: Shot): readonly Label<Tone>[] {
-  return (note.line === null ? [ANSWER.join(" ")] : ANSWER).map((words, i) =>
-    typeset<Tone>(`answer ${i}`, [-half, note.y + i * (note.line ?? 0)], words, "answer", "value", {
-      size: answer,
-      anchor: "start",
-      strength: afterOther(shot.answer),
-    }),
-  );
 }

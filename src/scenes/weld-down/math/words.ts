@@ -1,14 +1,7 @@
 /** A type as text. The font of the picture has no arrow, so each arrow is a line. */
-import {
-  edgesOf,
-  type Label,
-  type Line,
-  type Paint,
-  type Place,
-  typeset,
-} from "../../../math/drawing";
+import { edgesOf, type Label, type Line, type Place, typeset } from "../../../math/drawing";
 import { afterOther } from "../../../math/film";
-import { HALF } from "../../../math/parts";
+import { arrowLine, HALF } from "../../../math/parts";
 import type { Shot } from "./film";
 import type { Form } from "./form";
 import { type Case, type Layout, widthOf } from "./layout";
@@ -16,25 +9,6 @@ import type { Tone } from "./tones";
 import { ARROW, type Choice, type Result, type Slot } from "./types";
 
 type Text = Label<Tone>;
-
-/** An arrow as a line: the shaft, and then the two sides of its head. */
-export function arrowLine(
-  key: string,
-  [left, y]: Place,
-  width: number,
-  tone: Paint<Tone>,
-  strength: number,
-): Line<Tone> {
-  const tip: Place = [left + width, y];
-  const side = (way: number): Place => [left + width * 0.66, y + way * width * 0.26];
-  return {
-    key,
-    points: [[left, y], tip, side(-1), tip, side(1)],
-    width: width * 0.085,
-    tone,
-    strength,
-  };
-}
 
 /** A piece of a type as text. An arrow is a line, because the font of the picture has none. */
 interface Piece {

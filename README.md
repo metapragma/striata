@@ -279,8 +279,11 @@ of the picture between two shots, and the number of a shot. With `shotsFrom`, a 
 names only what is new.
 `src/math/parts.ts` has the parts of such a picture: a piece of a row, a jump over a
 row, a piece of work with a name in it, words in a pill with a click area, the time on
-a clock, and the note at the bottom. `src/math/range.ts` is for neighbours in a row
-that a person selects: `rangeAfter` gives the new range after a click.
+a clock, the note at the bottom, the answer of the scene, and an arrow as a line.
+`src/math/fields.ts` draws a record type: one row for each name, with a tile for a
+field that is there and an empty place for a field that is absent.
+`src/math/range.ts` is for neighbours in a row that a person selects: `rangeAfter`
+gives the new range after a click.
 `src/math/pages/` has the parts of a picture with pages, tables and frames.
 `src/math/cards.ts` is for things that have cards: a box from its corner, a text at a
 place in a box, and a line from a question to the card that must answer.

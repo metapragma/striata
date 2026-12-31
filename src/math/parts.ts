@@ -9,6 +9,7 @@ import {
   edgesOf,
   LABEL_STYLES,
   type Label,
+  type Line,
   type Paint,
   type Place,
   shifted,
@@ -224,4 +225,42 @@ export function noteLines<Tone extends string>(
       strength,
     }),
   );
+}
+
+/** The answer of a scene: one sentence in the picture font, in cream, at the place of the notes. */
+export function answerLines<Tone extends string>(
+  { half, note: { y, line }, answer }: NoteForm & { readonly answer: number },
+  parts: readonly string[],
+  tone: Tone,
+  strength: number,
+): readonly Label<Tone>[] {
+  return (line === null ? [parts.join(" ")] : parts).map((words, i) =>
+    typeset<Tone>(`answer ${i}`, [-half, y + i * (line ?? 0)], words, tone, "value", {
+      anchor: "start",
+      size: answer,
+      strength,
+    }),
+  );
+}
+
+/**
+ * An arrow as a line, from its left end: the shaft, and then the two sides of its head. The picture font has
+ * no arrow.
+ */
+export function arrowLine<Tone extends string>(
+  key: string,
+  [left, y]: Place,
+  width: number,
+  tone: Paint<Tone>,
+  strength: number,
+): Line<Tone> {
+  const tip: Place = [left + width, y];
+  const side = (way: number): Place => [left + width * 0.66, y + way * width * 0.26];
+  return {
+    key,
+    points: [[left, y], tip, side(-1), tip, side(1)],
+    width: width * 0.085,
+    tone,
+    strength,
+  };
 }
