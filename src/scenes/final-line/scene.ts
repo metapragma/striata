@@ -65,22 +65,24 @@ const once = "Bo is final once three have it.";
 const newLeader = "Say C wins. It is leader 3.";
 const replaces = "Its list replaces the others.";
 const wereNot = "Eli, Lea and Max were not final.";
-const cutOff = "A was cut off. It thinks it leads.";
-const refused = "The others know 3, so they refuse.";
+const refused = "A is back, but 3 is newer than 2.";
 
-const exception = "An exception, in another story.";
-const onlySam = "E was leader 3. Only E has Sam.";
-const number4 = "A, once leader 2, is leader 4 now.";
-const sendsOld = "Now three have Bo. Still not final.";
-const again = "A is lost, and E is back again.";
+const another = "Another story: only two have Bo.";
+const leader3 = "A is lost. E is leader 3.";
+const writesSam = "E writes Sam. Then E is lost, too.";
+const leader4 = "A is back, and is leader 4 now.";
+const sendsOld = "It sends Bo. Now three have it.";
+const isFinal = "Is Bo final now?";
+const again = "A is lost again, and E is back.";
 const canWin = "3 is newer than 2, so E can win.";
-const goes = "Then E replaces Bo with Sam.";
-const goBack = "Back to leader 4: it adds a line.";
+const goes = "E replaces Bo. It was not final.";
+
+const ownLine = "Again. Leader 4 adds its own line.";
 const threeKim = "Three have Kim, with number 4.";
-const cannot = "4 is newer than 3. E cannot win.";
-const kim = "Kim is final, and all before it.";
+const cannot = "If A is lost now, E cannot win.";
+const kim = "Kim is final, and Bo with it.";
 const counts = "Leader 4 counts only lines with 4.";
-const older4 = "An older line must wait for one.";
+const olderWait = "Older lines wait for a new one.";
 const first = "Now back to the first story.";
 
 const explore = ({ own: result }: FinalModel): string => {
@@ -206,8 +208,7 @@ export const scene = defineScene<FinalParams, FinalModel>({
         ...show(0.6, "C leads", 1.7, newLeader),
         ...show(1.2, "C sends", 1.1, replaces),
         rest(2.1, wereNot),
-        ...show(0.7, "A is back", 1.9, cutOff),
-        ...show(0.7, "A is refused", 1.9, refused),
+        ...show(0.8, "A is refused", 1.7, refused),
       ],
     },
     {
@@ -215,20 +216,30 @@ export const scene = defineScene<FinalParams, FinalModel>({
       title: "A line of an older leader",
       controls: [],
       beats: [
-        ...show(0.9, "an old line", 1.6, exception),
-        ...show(0.6, "E wrote Sam", 1.7, onlySam),
-        ...show(0.6, "A is leader 4", 1.9, number4),
-        ...show(1, "it is on three", 1.5, sendsOld),
+        ...show(0.9, "another story", 1.7, another),
+        ...show(0.7, "E is leader 3", 1.3, leader3),
+        go(0.6, "E writes Sam", writesSam),
+        ...show(0.6, "both are lost", 1.1, writesSam),
+        ...show(0.7, "A is leader 4", 1.6, leader4),
+        ...show(1, "it is on three", 1.2, sendsOld),
+        rest(1.5, isFinal),
         ...show(0.7, "A is lost again", 1.5, again),
-        ...show(0.8, "E can win", 1.7, canWin),
-        ...show(1.2, "Bo is replaced", 1, goes),
-        go(0.8, "once more", goBack),
-        ...show(0.6, "its own line", 1, goBack),
-        ...show(1, "on three", 1.1, threeKim),
+        ...show(0.8, "E can win", 1.6, canWin),
+        ...show(1.2, "Bo is replaced", 1.2, goes),
+      ],
+    },
+    {
+      id: "own-line",
+      title: "When an older line is final",
+      controls: [],
+      beats: [
+        go(0.8, "once more", ownLine),
+        ...show(0.6, "its own line", 1.3, ownLine),
+        ...show(1, "on three", 1.2, threeKim),
         ...show(0.9, "E cannot win", 1.6, cannot),
-        ...show(0.8, "both are final", 1.7, kim),
+        ...show(0.8, "both are final", 1.5, kim),
         rest(2.2, counts),
-        rest(2.1, older4),
+        rest(2.1, olderWait),
         ...show(1, "free", 0.9, first),
       ],
     },
