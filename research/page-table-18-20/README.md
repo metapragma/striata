@@ -1,5 +1,5 @@
 ---
-section: Operating Systems, Three Easy Pieces, version 1.10, sections 18.2, 18.4, 19.1, 19.2, 19.6, 20.1, 20.3 and 23.2, pages 220 to 221, 223 to 224, 231 to 235, 241, 247 to 248, 251 to 258 and 300 to 302 of the PDF
+section: Operating Systems, Three Easy Pieces, version 1.10, sections 18.2, 18.4, 19.1 to 19.3, 19.6, 19.8, 20.1, 20.3 and 23.2 and the homework of chapter 19, pages 220 to 221, 223 to 224, 231 to 238, 241 to 243, 245 to 248, 251 to 258 and 300 to 302 of the PDF
 scenes: [few-pages-in-reach, empty-part-no-table]
 date: 2026-12-31
 ---
@@ -177,7 +177,10 @@ numbers or 56. The reason is visible at one moment: Tuesday starts at page 0, an
 list any more. The points in time show the same reason, but only after the axes are learned.
 
 Limits: the list of a real processor has tens of rows, for example 64, and often there is a second list with a
-thousand or more. Each number in our example would be much smaller than a page. On a real processor, the
+thousand or more. The manual of Intel has such a table for older processors: 64 rows for data and 1,024 in the
+second list for Haswell, and 64 and 1,536 for Broadwell
+([volume 2](https://cdrdv2-public.intel.com/930022/356477-051-optimization-reference-manual-vol2.pdf), tables
+1-5 and 1-7, read by a program as a summary). Each number in our example would be much smaller than a page. On a real processor, the
 time grows over a range of pages, on ours from about 2,000 to 3,000, and not at one page more. The jump in
 our example is so hard because the oldest row always leaves first. If a row by chance leaves, five weeks day
 by day need about 17 look-ups in place of 35. A look-up reads the table, and the row that it needs can be in
@@ -281,4 +284,10 @@ corrected in the scene.
 Two more readers, also programs, came for each scene. One reads the scene as a person who does not know
 the topic, and one reads the code.
 
-Not checked yet: the page numbers against the book. No person has tested the pictures.
+At the end, another program compared the two scenes with the pages of the PDF. No sentence of the scenes
+was wrong. The source line of the first scene now also has the section about who does the look-up, the
+section about programs with more pages than the list can reach, and the homework, which measures two lists.
+The book does not say as a sentence that the parts help most if the used pages are close. This is our own
+conclusion from the example.
+
+No person has done this comparison or tested the pictures.
