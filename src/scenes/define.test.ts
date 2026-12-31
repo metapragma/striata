@@ -540,6 +540,7 @@ describe("steps with beats", () => {
     "each step has the times of its beats, and the duration is the sum of all durations",
     (list) => {
       const scene = sceneOf(list);
+      const moments = momentsOf(list);
       expect(scene.steps).toHaveLength(list.length);
       let start = 0;
       list.forEach((shape, i) => {
@@ -547,7 +548,11 @@ describe("steps with beats", () => {
         expect(Object.keys(entry ?? {}).sort()).toEqual(["end", "id", "start", "title"]);
         expect(entry?.id).toBe(`step-${i}`);
         expect(entry?.title).toBe(shape.title);
-        expectClose(entry?.start ?? Number.NaN, start);
+        // The last step starts at its first beat with a control, but not if this beat asks something.
+        const free = moments.find(({ step, offered }) => step === i && offered.length > 0);
+        const isLast = i > 0 && i === list.length - 1;
+        const stop = isLast && free !== undefined && free.ask === null ? free.start : start;
+        expectClose(entry?.start ?? Number.NaN, stop);
         for (const beat of shape.beats) {
           start += beat.duration;
         }
