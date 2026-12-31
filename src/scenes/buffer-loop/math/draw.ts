@@ -1,5 +1,5 @@
 /** The picture of a moment, in one of the two forms. */
-import { boxAt, cornersOf } from "../../../math/cards";
+import { areaInRow, boxAt, boxInRow } from "../../../math/cards";
 import {
   type Area,
   type Drawing,
@@ -243,15 +243,12 @@ const inMemory = ({ now, stays }: Scene): number =>
     0,
   );
 
-const boxOfPlace = ({ places: { left, top, size, gap } }: Form, place: number) =>
-  [[left + (place - 1) * (size[0] + gap), top] as const, size] as const;
-
 /** The places of the memory as boxes. A box is bright when a block is in this place. */
 function drawPlaces(form: Form, scene: Scene) {
   const { places, own } = scene;
   const full = inMemory(scene);
   const surfaces = BLOCKS.flatMap((place) => {
-    const [at, size] = boxOfPlace(form, place);
+    const [at, size] = boxInRow(form.places, place);
     const isThere = Math.max(own, within(places, place - 1, place));
     const isFull = within(full, place - 1, place);
     return [
@@ -260,7 +257,7 @@ function drawPlaces(form: Form, scene: Scene) {
     ];
   });
   const count = Math.round(places);
-  const [[left, top], [, height]] = boxOfPlace(form, 1);
+  const [[left, top], [, height]] = boxInRow(form.places, 1);
   const label = typeset<Tone>(
     "places",
     [left - 1.6, top + height / 2 + HALF_WORD * form.small],
@@ -335,17 +332,13 @@ function areasOf(form: Form, { shot }: Moment): readonly Area[] {
   if (shot.own === 0) {
     return [];
   }
-  const { gap } = form.places;
-  return BLOCKS.map((place) => {
-    const [[left, top], [width, height]] = boxOfPlace(form, place);
-    return {
-      key: `place ${place}`,
-      corners: cornersOf([left - gap / 2, top - gap / 2], [width + gap, height + gap]),
-      label: `Give the memory ${place} ${place === 1 ? "place" : "places"}`,
-      tabStop: true,
-      set: { places: place },
-    };
-  });
+  return BLOCKS.map((place) => ({
+    key: `place ${place}`,
+    corners: areaInRow(form.places, place),
+    label: `Give the memory ${place} ${place === 1 ? "place" : "places"}`,
+    tabStop: true,
+    set: { places: place },
+  }));
 }
 
 export function draw(form: Form, moment: Moment): Drawing<Tone> {

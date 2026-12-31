@@ -35,7 +35,7 @@ export const NOTES = {
   mixed: "In a row, the neighbours are of different kinds.",
   shorter: "A large column then needs fewer blocks.",
   find: "Sale 7? 3 and 4 are 7, so its day is Tue.",
-  change: "6 places, not 4: a full block has no room for that.",
+  change: "6 places, not 4. In a full block, there is no room.",
   letters: "r: this user may read the file. w: may write.",
   list: "Cut down: each file has a list of its users.",
   real: "A real list leaves out the empty cells.",

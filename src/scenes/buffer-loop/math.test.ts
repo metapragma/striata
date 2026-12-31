@@ -811,7 +811,7 @@ describe("the captions", () => {
       "LRU keeps them: 6 reads.": "keeps",
       "Neither is good for all lists.": "neither",
       "The best rule knows the future.": "future",
-      "A real rule can only guess.": "future",
+      "Without a plan, a rule must guess.": "future",
       "Fewer places: LRU, MRU or FIFO?": "try",
     };
     expect(Object.fromEntries(restsOf(scene))).toEqual(
