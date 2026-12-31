@@ -142,7 +142,7 @@ export const scene = defineScene<FairParams, FairModel>({
         rest(2.8, reply),
         go(0.6, "last one", third, TOGETHER - 0.6),
         runs(1, TOGETHER, third),
-        rest(0.4, third),
+        rest(1, third),
         go(0.6, "exact", six),
         rest(3, six),
         go(0.6, "close", close, TOGETHER + 0.4),
