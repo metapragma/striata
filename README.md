@@ -30,24 +30,25 @@ All scenes have one look. See "The look" below.
 
 ## Commands
 
-Use Node 26 (see `.node-version`) and pnpm. Node 22 (22.12 or later) and
+Use Node 26 (see `.node-version`) and pnpm. Node 22 (22.18 or later) and
 Node 24 also work.
 The pnpm version is pinned in `package.json`.
 
-| Command           | What it does                                                      |
-| ----------------- | ----------------------------------------------------------------- |
-| `pnpm install`    | Installs the dependencies.                                        |
-| `pnpm dev`        | Starts the app with hot reload.                                   |
-| `pnpm build`      | Type check, then production build to `dist/`.                     |
-| `pnpm build:page` | The app with all scenes as one HTML file, `dist-page/index.html`. |
-| `pnpm lint`       | Biome: format, lint, and the import rules.                        |
-| `pnpm lint:fix`   | The same, and applies the safe fixes.                             |
-| `pnpm typecheck`  | TypeScript, all sub-projects.                                     |
-| `pnpm test`       | Unit and property tests (Vitest and fast-check).                  |
-| `pnpm test:deep`  | The same tests with 5000 random cases for each property.          |
-| `pnpm e2e`        | Builds the app, opens each scene in a browser, and checks it.     |
-| `pnpm check`      | All of the checks above.                                          |
-| `pnpm look <id>`  | Writes sheets with frames of one scene, and its sentences.        |
+| Command            | What it does                                                       |
+| ------------------ | ------------------------------------------------------------------ |
+| `pnpm install`     | Installs the dependencies.                                         |
+| `pnpm dev`         | Starts the app with hot reload.                                    |
+| `pnpm build`       | Type check, then production build to `dist/`.                      |
+| `pnpm build:page`  | The app with all scenes as one HTML file, `dist-page/index.html`.  |
+| `pnpm lint`        | Biome: format, lint, and the import rules.                         |
+| `pnpm lint:fix`    | The same, and applies the safe fixes.                              |
+| `pnpm typecheck`   | TypeScript, all sub-projects.                                      |
+| `pnpm test`        | Unit and property tests (Vitest and fast-check).                   |
+| `pnpm test:deep`   | The same tests with 5000 random cases for each property.           |
+| `pnpm e2e`         | Builds the app, opens each scene in a browser, and checks it.      |
+| `pnpm check`       | Format, types, and the tests that the change of your branch needs. |
+| `pnpm check --all` | The same with all tests. This takes a long time.                   |
+| `pnpm look <id>`   | Writes sheets with frames of one scene, and its sentences.         |
 
 Before the first `pnpm e2e`, run `pnpm exec playwright install chromium` one
 time. `pnpm e2e` writes one screenshot for each step of each scene to
@@ -59,9 +60,15 @@ The tests use Chromium. With `E2E_ENGINE=webkit`, they use WebKit, the engine of
 after `pnpm exec playwright install webkit`. GitHub runs both, so you do not need WebKit
 on your machine.
 
+The tests of all scenes take a long time, and most changes are in one scene. So
+`scripts/scope.ts` reads the imports and finds the scenes that a change can reach. `pnpm check`
+and a pull request on GitHub test only these scenes. After each merge, GitHub tests all scenes on
+`main`. `ONLY_SCENES="a b" pnpm e2e` lets the rules for every scene look only at the scenes
+`a` and `b`, and `ONLY_SCENES="a b" pnpm test` does the same.
+
 On GitHub, the tests run in parts at the same time, and each part takes a share of the
-scenes. The check with the name `check` is green only if every part is green. The parts
-are in `.github/workflows/ci.yml`.
+scenes. The check with the name `check` is green only if every part is green. The size of a
+part is in `scripts/parts.ts`.
 
 ## The idea
 

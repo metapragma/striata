@@ -1,6 +1,9 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
+// The scenes that the rules for every scene look at. See `scripts/scope.ts`.
+const { ONLY_SCENES } = process.env;
+
 export default defineConfig({
   plugins: [react()],
   resolve: {
@@ -14,7 +17,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
+    env: ONLY_SCENES === undefined ? {} : { VITE_ONLY_SCENES: ONLY_SCENES },
     setupFiles: ["./vitest.setup.ts"],
     // A test reads a condition in the style sheet of the page. Without this, the sheet is empty.
     css: { include: /base\.css/ },

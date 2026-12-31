@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@12.30.1",
   "engines": {
-    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+    "node": "^22.18.0 || ^24.0.0 || >=26.0.0"
   },
   "devEngines": {
     "packageManager": {
@@ -27,7 +27,7 @@
     "test:deep": "FC_NUM_RUNS=5000 vitest run",
     "e2e": "playwright test",
     "look": "node scripts/look.mjs",
-    "check": "pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run e2e"
+    "check": "node scripts/check.ts"
   },
   "dependencies": {
     "@fontsource-variable/hanken-grotesk": "^6.0.1",

@@ -62,8 +62,9 @@ the storyboard to the pull request, and the six points that make a scene ready.
 
 ## Before you finish
 
-Run `pnpm check`. Then look at the screenshots in `artifacts/screenshots/`:
-a test cannot tell you that a picture explains the concept.
+Run `pnpm check`. It runs the tests of the scenes that your change can reach.
+Then look at the screenshots in `artifacts/screenshots/`: a test cannot tell you
+that a picture explains the concept.
 
 If the machine has a Chromium already and must not download one, set
 `PW_CHROMIUM_PATH` to its path before `pnpm e2e`.

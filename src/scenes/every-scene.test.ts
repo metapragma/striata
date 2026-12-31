@@ -25,7 +25,10 @@ const LETTERS_A_SECOND = 20;
 /** A question of this length has one line on the start page of a computer, and two on a phone. */
 const LONGEST_QUESTION = 72;
 
-const scenes: readonly Scene[] = await Promise.all(manifest.map(loadScene));
+/** `ONLY_SCENES="a b"` names the scenes to look at, else all: see `scripts/scope.ts`. */
+const only = import.meta.env.VITE_ONLY_SCENES?.split(" ").filter((id: string) => id !== "");
+const listed = manifest.filter(({ id }) => only === undefined || only.includes(id));
+const scenes: readonly Scene[] = await Promise.all(listed.map(loadScene));
 
 /** The words and the controls of a scene at a moment, without the picture. */
 type Moment = { readonly t: number } & Pick<Frame, "caption" | "formula" | "controls" | "question">;
@@ -155,13 +158,18 @@ describe("the scene folders", () => {
     expect(manifest).toHaveLength(folders.size);
   });
 
+  it("have each scene that ONLY_SCENES names, so that a wrong name does not check nothing", () => {
+    const ids = manifest.map(({ id }) => id);
+    expect((only ?? []).filter((id: string) => !ids.includes(id))).toEqual([]);
+  });
+
   it("have different scene ids", () => {
     const ids = manifest.map(({ id }) => id);
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
   });
 });
 
-describe.each(manifest.map((entry) => [entry.id, entry] as const))(
+describe.each(listed.map((entry) => [entry.id, entry] as const))(
   "the listing of %s",
   (id, entry) => {
     it("asks the question of the scene in one short sentence", () => {
