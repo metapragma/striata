@@ -22,13 +22,14 @@ export const NOTES = {
   longest: ["The row that was not used", "for the longest time leaves."],
   fast: ["The list now changes too fast", "to show its numbers."],
   measured: [
-    "64 pages fit in the list: 4.7 ns for each read.",
-    "4,096 pages do not: about 13 ns. Measured on one machine.",
+    "The same data on 64 pages: 4.7 ns for each read.",
+    "On 4,096 pages: about 13 ns. Measured on one machine.",
   ],
   real: [
     "Real lists are longer, for example 64 rows,",
     "and often a second list with a thousand or more.",
   ],
+  again: ["Measured: the same data on 8 large pages,", "and each read needs 4.7 ns again."],
   price: ["Large pages have a price:", "a program that needs a little gets a whole page."],
   fits: ["All pages stay in the list,", "so the order is not important."],
   try: [
@@ -151,8 +152,11 @@ const SHOTS: readonly (readonly [name: string, change: Change])[] = [
   ["time", { focus: 0, notes: note("measured") }],
 
   ["two weeks", { run: RUNS.large, at: 0, large: 1 }],
-  ["room for all", { at: WEEKS, focus: 0, results: results("weeks", "days", "large") }],
-  ["large done", { at: ALL, focus: 0 }],
+  [
+    "room for all",
+    { at: WEEKS, focus: 0, results: results("weeks", "days", "large"), notes: note("again") },
+  ],
+  ["large done", { at: ALL, focus: 0, notes: note("again") }],
   ["four", { focus: 0, notes: note("price") }],
 
   ["ready", { run: RUNS.days, at: ALL, focus: 0, large: 0, results: results() }],
