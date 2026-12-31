@@ -8,7 +8,7 @@ export const listing: SceneListing = {
     book: "database-system-concepts",
     chapter: "18, sections 18.1.1 and 18.1.3",
     pages: [
-      [836, 836],
+      [836, 837],
       [841, 843],
     ],
   },

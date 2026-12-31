@@ -1,5 +1,5 @@
 ---
-section: Operating Systems, Three Easy Pieces, version 1.10, section 30.2 and appendix D, sections D.2 to D.5, PDF pages 388 to 392, 396 and 800 to 806
+section: Operating Systems, Three Easy Pieces, version 1.10, sections 30.2 and 30.3 and appendix D, sections D.2 to D.5, PDF pages 388 to 398 and 800 to 806
 scenes: [woken-not-served]
 date: 2026-12-31
 ---

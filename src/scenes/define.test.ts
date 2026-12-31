@@ -379,6 +379,20 @@ function momentsOf(list: readonly StepShape[]): Moment[] {
   return moments;
 }
 
+/**
+ * The moment to which a link to a step goes. It is the start of the step. In the last one of two
+ * or more steps, it is the first beat with a control, if this beat has no question.
+ */
+function stopOf(list: readonly StepShape[], step: number): number {
+  const beats = momentsOf(list).filter((moment) => moment.step === step);
+  const start = beats[0]?.start ?? Number.NaN;
+  if (step === 0 || step < list.length - 1) {
+    return start;
+  }
+  const free = beats.find(({ offered }) => offered.length > 0);
+  return free === undefined || free.ask !== null ? start : free.start;
+}
+
 const timeIn = (moment: Moment, part: number): number =>
   moment.start + part * (moment.end - moment.start);
 
@@ -547,7 +561,7 @@ describe("steps with beats", () => {
         expect(Object.keys(entry ?? {}).sort()).toEqual(["end", "id", "start", "title"]);
         expect(entry?.id).toBe(`step-${i}`);
         expect(entry?.title).toBe(shape.title);
-        expectClose(entry?.start ?? Number.NaN, start);
+        expectClose(entry?.start ?? Number.NaN, stopOf(list, i));
         for (const beat of shape.beats) {
           start += beat.duration;
         }
@@ -758,6 +772,13 @@ describe("the moment to which a link and the buttons go", () => {
 
   it("is the first moment with a control in the last step", () => {
     expect(startsOf([plain, { id: "try", beats }])).toEqual([0, 6]);
+    // A control in an earlier step does not count.
+    expect(
+      startsOf([
+        { ...plain, controls: ["x"] },
+        { id: "try", beats },
+      ]),
+    ).toEqual([0, 6]);
     const inPicture = { frame: "none", camera: "flat", caption: "picture" } as const;
     expect(startsOf([plain, { id: "try", beats }], inPicture)).toEqual([0, 6.25]);
   });
