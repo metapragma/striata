@@ -3,6 +3,7 @@ import { boxAt, cornersOf } from "../../../math/cards";
 import {
   type Area,
   type Drawing,
+  inkOn,
   type Label,
   type Paint,
   type Place,
@@ -39,13 +40,6 @@ const EDGE = 0.7;
 /** What the picture shows: a shot of the film, or in the last step the choice of the person. */
 const momentOf = (shot: Shot, choice: number): Shot =>
   shot.own < 1 ? shot : { ...shot, ...pictureFor(choice) };
-
-/** The ink on a surface on its way from quiet to bright. It changes fast, so it always stands out. */
-const inkFrom = (light: number): Paint<Tone> => ({
-  from: "text",
-  to: "dark",
-  k: within(light, 0.4, 0.6),
-});
 
 /** The upper left corner of a place. */
 const cornerOf = ({ cells }: Form, [day, drink, heat]: Address): Place => [
@@ -106,7 +100,7 @@ function drawPlace(form: Form, shot: Shot, address: Address, place: number) {
   if (side < 0) {
     return {
       surfaces: [boxOf(key, corner, "cups", 1, light)],
-      labels: [numberOf(key, middle, cupsAt(place), inkFrom(light), 1)],
+      labels: [numberOf(key, middle, cupsAt(place), inkOn(light), 1)],
       moving: [],
     };
   }
@@ -130,7 +124,7 @@ function drawPlace(form: Form, shot: Shot, address: Address, place: number) {
         isLast ? key : `${key} after ${i + 1}`,
         middle,
         soFar,
-        inkFrom(light),
+        inkOn(light),
         strength,
       );
     }),
