@@ -16,7 +16,7 @@ The chapter needs four scenes, and a fifth one for a different kind of rule.
 | 2. `cut-and-join` | 2. A cut must join back |
 | 3. `when-to-cut` | 3. A table cannot prove a rule. 4. When to cut |
 | 4. `price-of-a-cut` | 5. The price of a cut |
-| 5. `two-lists`, later | 6. Two lists |
+| 5. `two-lists` | 6. Two lists |
 
 | Idea | Recommended picture | Strength of the evidence | Choice |
 | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ The chapter needs four scenes, and a fifth one for a different kind of rule.
 | 3. A table cannot prove a rule | Two new rows that differ only in the id. One is allowed and one is refused | Practice, and indirect, measured results | Not open |
 | 4. When to cut | Two rows that are equal in some columns. What else must be equal melts, too | Calculated that it is exact. Argument that it is clear | **Chosen: two rows**, as recommended. The owner can still change it |
 | 5. The price of a cut | The look-up again: two rows of one trainee find the same base. Before it, the one table in which a teacher stands two times | Calculated that it is exact. Argument that it is clear | **Chosen: the look-up**, as recommended. The owner can still change it |
-| 6. Two lists | One box for each pilot, and the box must be full | Calculated that it is exact. Argument that it is clear | **Open: the box is new for this idea** |
+| 6. Two lists | One box for each pilot, and the box must be full | Calculated that it is exact. Argument that it is clear | **Chosen: one box for each pilot**, as recommended. The owner can still change it |
 
 **No study was found that compares two pictures of a bad cut, of a normal form, or of a
 multivalued dependency with learners.** One small study compared a diagram of the rules with
@@ -113,7 +113,27 @@ For the counts in idea 1, a second small table. The rule is: an advisor has one 
 | Ben | Sol | Physics |
 
 For idea 6: Ada flies the A320 and the B737, and speaks English and Norsk. That is 4 facts in
-4 rows. With the ATR it is 5 facts in 6 rows. After the split it is 5 facts in 5 rows.
+4 rows. With the ATR it is 5 facts in 6 rows. After the split it is 5 facts in 5 rows. This is the
+data of the sketch. The scene has one language more, and the languages have the color of the
+languages in the scene "Join: count the rows", so its two colors are the other way round:
+
+| Ada speaks | Ada flies |
+| --- | --- |
+| English | A320 |
+| Polish | B737 |
+| Danish | ATR |
+
+These two lists are 6 rows, and one table for both needs 9. For the other case, the lessons that
+Ada gives. For each plane, Ada chose one language:
+
+| language of the lesson | plane |
+| --- | --- |
+| English | A320 |
+| Polish | B737 |
+| Danish | ATR |
+
+A cut of this table into its two columns, each with the pilot, and a join give 9 rows. So 6 of them
+are false (calculated).
 
 ### How to read this file
 
@@ -400,8 +420,9 @@ longer disagree. This scene can wait until the first three are finished, and so 
 
 ## Idea 6: Two lists
 
-**Idea.** Two lists that have nothing to do with each other need two tables. In one table, each
-new value on one list costs as many rows as the other list has values.
+**Idea.** Two lists that have nothing to do with each other need two tables. A row of one table for
+both says: Ada speaks this language and flies this plane. So each language stands with each plane, and
+a new value on one list costs as many rows as the other list has values.
 
 **Structure.** Objects: a pilot, planes, languages. Operation: add a plane. The same: for each
 pilot, every plane stands with every language. No column decides another one, so the test of
@@ -409,10 +430,19 @@ idea 4 finds nothing. The book calls this a multivalued dependency, and the test
 normal form.
 
 **Usual errors.** In one course with 54 students, 43% reported trouble with this kind of
-dependency, 44% with functional dependencies, and 69% with normal forms. So
-the students did not report more trouble with this kind than with the others ([arXiv 1505.04033](https://arxiv.org/pdf/1505.04033), measured, part, students about
-themselves). No study was found that says what they get wrong. A risk that we see: a row with
-A320 and Norsk is read as "Ada speaks Norsk on the A320".
+dependency, about as many as with functional dependencies (44%), and fewer than with normal forms
+(69%). The seven other topics in the list had 2 to 22%. So this is one of the three hard topics, but
+the students did not report more trouble with it than with the other kind of rule ([arXiv
+1505.04033](https://arxiv.org/pdf/1505.04033), measured, part, students about themselves). No study
+was found that says what they get wrong. Two risks:
+
+- A row with A320 and Norsk is read as "Ada speaks Norsk on the A320". Two texts for practice warn
+  of this, too: the two words are only in the same row ([Kent](https://www.bkent.net/Doc/simple5.htm),
+  [Makhotkin](https://minimalmodeling.substack.com/p/historically-4nf-explanations-are), argument,
+  part).
+- "Then write fewer rows." Three rows can hold three languages and three planes. But then a pair looks
+  like a fact of its own, and nobody knows which pairs must be there. Kent calls this the main problem
+  (argument).
 
 **Candidates.**
 
@@ -421,7 +451,11 @@ A320 and Norsk is read as "Ada speaks Norsk on the A320".
 - The usual one: two rows above a line, and below the line the two rows that must also be
   there ([Harvey Mudd College](https://www.cs.hmc.edu/courses/2004/spring/cs133/mvds.pdf),
   practice, part). Passes for the question "what does the definition say?". With three
-  planes nobody sees that the rows are one block.
+  planes there are six rows, and the picture does not show that they are one block (argument).
+- Start with the two tables, and show the one table as the error. Makhotkin says that it is
+  confusing to start with one strange table and then to cut it (argument, no test with learners). Passes
+  for "why two tables?". But then the price of a new value has no picture, and a person who has such a
+  table does not see how to repair it.
 - The look-up of idea 2. Fails: a plane finds two languages, and a language finds two planes,
   but the cut is good. Two lines do not mean an error here.
 - One grid for all pilots together. Fails: it looks full of holes, although nothing is
@@ -430,12 +464,42 @@ A320 and Norsk is read as "Ada speaks Norsk on the A320".
 **Evidence.** Calculated: the table is the join of its two parts exactly when each box is full
 ([Fagin](https://www.comp.nus.edu.sg/~lingtw/papers/fagin.pdf), part, Theorem 1). Indirect: a
 report on interviews with 11 pupils says that not all of them saw one point in their grid as
-one pair
-([Tillema](https://scholarworks.indianapolis.iu.edu/server/api/core/bitstreams/43d57de8-bd21-42d3-aa4f-20914c7c7d42/content),
-part, no numbers). So each place must show its two values. The rest is argument.
+one pair ([Tillema](https://scholarworks.indianapolis.iu.edu/server/api/core/bitstreams/43d57de8-bd21-42d3-aa4f-20914c7c7d42/content),
+part, no numbers). So each place must show its two values. In a study of the tables of 40 organizations, 9 had this
+error ([Wu 1992](https://ftp.math.utah.edu/pub/tex/bib/idx/sigcse1990/24/1/19_23.html), measured, only
+the abstract). No source that we opened draws the box. The rest is argument.
 
 **Recommendation.** The box for each pilot. It is a different kind of rule, so it is a scene of
-its own, and it can come last or not at all. Two conditions. The scene says first that the two
-lists are independent: if Ada spoke Norsk only on the A320, the empty places would be true. And
-a pilot with planes and no language has no place in the box, which is the damage of idea 1
-again.
+its own, and it comes last. One condition: the scene says before its first question that the two
+lists are independent. If Ada spoke Norsk only on the A320, the empty places would be true.
+
+**What the scene adds** (2026-12-31). The box starts as rows of the usual table, so a place in the
+box is a row that the person saw before. After the cut, the names at the two edges are the two
+tables. The scene also shows the other case: Ada gives lessons, and Ada chose one language for each
+plane. Another pilot can choose another one. So the pilot and the plane together are the key, and
+this table is in fourth normal form already. An empty place is true here, and a cut and a join add
+six false rows. At the end the person writes the rows, and the picture shows each row that a join
+would add.
+
+The scene leaves out a pilot with planes and no language. This pilot has no place in the box, which is
+the damage of idea 1 again.
+
+With 3 languages and 3 planes there are 512 sets of rows for one pilot (calculated). In 50 of
+them a join adds nothing: 7 sets of languages, each with 7 sets of planes, and the empty table.
+
+**What the scene must not say.**
+
+- "Two lists in one table are always an error." It is only true if the lists are independent. The
+  lessons are the counterexample.
+- "No row is false today, so cut the table." 50 of the 512 sets look good. The rule decides, and
+  not the rows of today. So the sentence of the last step is about these rows only.
+- "An empty place is a mistake." It is one only if the lists are independent.
+- "Each plane has its own language", as a rule for all pilots. Then the plane alone decides the
+  language, and another cut is good: pilot and plane, and plane and language. The scene speaks only about
+  the choice of Ada.
+- "Two tables are the fourth normal form." A normal form belongs to each table. The one table of the
+  lessons has it, too.
+- "Each language must always stand with each plane." With empty cells or with fewer rows the pairs can
+  be avoided, but then nobody knows what a row means. If one of the two lists has at most one value, there
+  is no cross. And the pairs are made for each pilot alone.
+- "The cut saves space." With one language and one plane it needs two rows and not one.
