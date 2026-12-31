@@ -53,7 +53,7 @@ const done = "Then nothing waits: 2 comes out.";
 const each = "The same for 0, 1 and 3.";
 const cannot = "But nobody can try each n.";
 
-const parts = "A proof needs only two parts.";
+const parts = "This proof needs only two parts.";
 const start = "The start: 0 + 0 is 0.";
 const step = "The step: put one tile before n.";
 const left = "A tile comes out. n + 0 is left.";

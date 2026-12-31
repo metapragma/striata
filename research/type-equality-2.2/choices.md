@@ -1,4 +1,4 @@
-# Choices: Type equality, a covered number 2.2
+# Choices: Type equality, a number without a value 2.2
 
 | Date | Idea | Candidates | Choice | Reason |
 | --- | --- | --- | --- | --- |

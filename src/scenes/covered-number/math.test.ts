@@ -685,7 +685,7 @@ const STORY: readonly (readonly [caption: string, isTrue: (end: Seen) => readonl
   ["The same for 0, 1 and 3.", (end) => [end.answers.join() === "3,3", end.isAnswer]],
   ["But nobody can try each n.", (end) => [end.note === "There is no last number."]],
 
-  ["A proof needs only two parts.", (end) => [end.head === "n + 0", !end.isAnswer]],
+  ["This proof needs only two parts.", (end) => [end.head === "n + 0", !end.isAnswer]],
   ["The start: 0 + 0 is 0.", (end) => [end.head === "0 + 0", end.answers.join() === "0,0"]],
   ["The step: put one tile before n.", (end) => [end.first === "Xn", end.promised === "Xn"]],
   ["A tile comes out. n + 0 is left.", (end) => [end.result === "X(n + 0)", !end.isAnswer]],

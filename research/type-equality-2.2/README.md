@@ -4,7 +4,7 @@ scenes: [covered-number]
 date: 2026-12-31
 ---
 
-# Type equality, a covered number: how to draw the idea
+# Type equality, a number without a value: how to draw the idea
 
 **The question of the scene.** When does a compiler see that two types are the same?
 
@@ -78,17 +78,19 @@ number, for each value of n. What can be different: the form in which the work e
   count). One programmer asks why the compiler cannot solve it ([the
   question](https://kiwix.lema.org/stackoverflow.com_en_all_2023-11/questions/65773308/why-can-t-the-constraint-between-n-and-plus-n-0-be-solved),
   practice, one person).
-- "n + 0 is easy and 0 + n is hard", learned as a law, or the opposite. It depends on the way in which the addition is written ([a course with
-  Lean](https://www.ma.imperial.ac.uk/~buzzard/xena/formalising-mathematics-2024/Part_B/equality.html), practice).
+- "n + 0 is easy and 0 + n is hard", learned as a law, or the opposite. That people learn it so is our own guess. A course with Lean says that
+  it depends on the way in which the addition is written ([the
+  course](https://www.ma.imperial.ac.uk/~buzzard/xena/formalising-mathematics-2024/Part_B/equality.html), practice).
 - "The place of a value does not matter." 125 students saw code that looks at a value before it checks the bound. With one joined
-  condition, 35% saw that this fails ([the study](https://par.nsf.gov/servlets/purl/10223173), measured, part: a condition in the run, not a type).
+  condition, 35% saw that the code is wrong. With the right order, 91% judged the code correctly. For a given input, 46% saw the error ([the study](https://par.nsf.gov/servlets/purl/10223173), measured, part: a condition in the run, not a type).
 - "The cover hides one number." In a class of 16 children, 4 gave a fixed number for an amount that nobody told them ([the
   study](https://web.cortland.edu/andersmd/psy501/early.pdf), measured, part: children, no comparison group). So the scene gives n four different
   values.
-- "To try 0, 1, 2 and 3 is a proof." This error is smaller than people think. In a course with 38 students, 66% before the course and
-  82% after it said that such examples show only some cases ([the
-  study](https://eprints.soton.ac.uk/470599/1/IJMESTUnblindedITPStudentsBeliefsaboutProofFinalDraftMarch2022.pdf), measured, part: one of two
-  statements, and for the other one the number went down).
+- "To try 0, 1, 2 and 3 is a proof." In a course with 38 students, 63% to 76% before the course and 61% to 92% after it said that examples
+  with numbers show only some cases. These are four statements, and for one of them the number went down. A result against us: for
+  examples in a picture, only 3% to 24% said so before the course, and 5% to 34% after it ([the
+  study](https://eprints.soton.ac.uk/470599/1/IJMESTUnblindedITPStudentsBeliefsaboutProofFinalDraftMarch2022.pdf), measured, part: no
+  comparison group). So the scene says that nobody can try each n.
 - "The machine stops, so the types are different." This is our own guess.
 
 **Candidates.**
@@ -96,9 +98,10 @@ number, for each value of n. What can be different: the form in which the work e
 - Before the search: two machines side by side, with a pile and a covered pile. Fails: gravity gives a wrong order in 6 of 18 sums, and a cover
   with a height is right for one value of n only.
 - **A. Two rows of tiles, and a machine that looks at the front of one row** ([sketch](rows.svg)). Passes. Its weak points: a cover that
-  fades can look endless, so the scene opens it in the run. And a stop can look like a crash, so a note says that it is not an error.
-- B. A table with a row for each value of n ([sketch](table.svg)). Passes for the question "is it true for each n". Fails for the
-  question of the scene: all rows are the same, so a person asks why the compiler does not agree. The scene shows four values of n for a short
+  fades can look endless, so the scene opens it in the run. And a stop can look like a crash. So the sum that waits stands in the row of the result, and a note
+  says why the compiler refuses the code.
+- B. A table with a row for each value of n ([sketch](table.svg)). Passes for the question "is it the same for some values of n". Fails
+  for the question of the scene: in each row, both sides are the same, so a person asks why the compiler does not agree. The scene shows four values of n for a short
   time.
 - C. Two lines of text: 0 + b is b, and (1 more than a) + b is 1 more than (a + b). This is the usual form in books and papers. Fails as the
   first picture: a reader knows that a + b is b + a, and the lines look like laws for both directions. The stop is not visible, because
@@ -106,7 +109,7 @@ number, for each value of n. What can be different: the form in which the work e
 - D. A wire and a switch: 0 + n is a wire, and n + 0 needs a value for its switch. Fails as the main picture: a sum with the first number a
   needs a switches, and for n nobody knows how many.
 - E. The error message with two types. Fails: it shows the last moment, and it hides the reason. The book about Lean says that such messages are
-  hard to read ([the
+  not always easy to understand ([the
   chapter](https://lean-lang.org/functional_programming_in_lean/Programming-with-Dependent-Types/Pitfalls-of-Programming-with-Dependent-Types/),
   argument, part).
 - F. Two bars of the same length. Fails: it shows that both are equal, and then the compiler only looks wrong.
@@ -117,10 +120,13 @@ number, for each value of n. What can be different: the form in which the work e
 
 - We took 0, 1, 2, n, 1 + n and m for each side. These are 36 sums and 630 pairs of sums. 7 pairs are the same by calculation. 18 more are
   the same for each number, but not by calculation. 185 are never the same, and 420 only for some numbers.
-- TypeScript 7.1.2 draws the same line. We wrote an addition as a type that takes its first list apart. It accepted the same 7 pairs and
-  refused the other 623. A type `Join` that looks at its first list accepts `Join<[], T>` as `T` and refuses `Join<T, []>`. If the
-  type looks at its second list, the two change places. The spread that is built in, `[...T, ...[]]`, is accepted. So the note says "a type
-  Join that you write".
+- TypeScript 7.1.2 draws the same line if a number is a nested object, `{ more: N }`. We wrote an addition as a type that takes its first
+  number apart. It accepted the same 7 pairs and refused the other 623, in both directions.
+- With lists in TypeScript, the same 7 pairs are accepted in both directions, but 32 more in one direction. And no item comes out of
+  `Join<[X, ...T], []>` before the rest is known: all of it waits. So there, step 5 of the scene is not the same.
+- A type `Join` in TypeScript that takes its first list apart accepts `Join<[], T>` as `T` and refuses `Join<T, []>`. If it takes its second
+  list apart, the two change places. A `Join` with the spread that is built in, `[...A, ...B]`, is accepted in both orders. So the note
+  names the condition: "that takes the first list apart".
 - With a value for each letter, 576 of 576 sums run to the end.
 
 The rule is a decision of a language and not a law:
@@ -132,8 +138,9 @@ The rule is a decision of a language and not a law:
 - A compiler can get more rules. In Agda, a person can prove n + 0 = n one time and add it as a rule ([the
   manual](https://agda.readthedocs.io/en/latest/language/rewriting.html), practice). F* also asks a solver when it compares types ([the
   book](https://fstar-lang.org/tutorial/book/part2/part2_equality.html), practice, part).
-- Rust refuses both orders, and C++ accepts both (calculated, one version of each: rustc 1.100.1 and g++ 13.3). So "each language does
-  this" is wrong.
+- Rust and C++ do not have this question. Stable Rust does not allow a sum with n in a type. C++ compares the types only when n has a value.
+  Until then, it also accepts n + 1 as n (calculated, one version of each: rustc 1.100.1 and g++ 13.3). So "each language does this" is
+  wrong.
 
 The proof has a start and a step. The start is 0 + 0. In the step, one tile more stands in front of n: the tile goes out, and the same
 question is left. Lean has tools that find such proofs ([the
@@ -150,10 +157,12 @@ Measured, but indirect:
   go further, and not a proven problem of beginners.
 - 17 of 18 students could follow a recursion on a list step by step ([the
   paper](https://cs.brown.edu/people/sk/Publications/Papers/Published/tfk-eval-trace-rec-subst-nm/paper.pdf), measured, part: normal
-  programs, no unknown numbers). So single visible moves are a good form.
+  programs, no unknown numbers). So a person can follow such steps in a short example. In the same course, only 1 of 15 students wrote
+  all steps for a tree. This does not show that visible moves are better than another form.
 - Future teachers gave points from 1 to 6 for a proof with dots. With a real number of dots, the proof got 4.38 for conviction. With a special
   sign for "any number", it got 2.96 ([the paper](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7313546/), measured, part: they gave points, they
-  did not solve a task). So the scene starts with 2 + 1.
+  did not solve a task). The proof with letters got the most, 5.35. So this speaks for a real number before a sign for "any number", and
+  the scene starts with 2 + 1. It does not speak against candidate C.
 
 **Recommendation.** A, with four values of n in the place of the table. In A, the machine can do only two things, and these are the
 two rules of the addition. So a person can see why it stops: the fact that it needs is not there. The evidence is an argument and our own
@@ -170,6 +179,6 @@ proof with a start and a step, then the addition of Lean.
 - "0 + n is always the easy one." In Lean, n + 0 is.
 - "A name in the first number stops the machine at once." With 1 + n, one tile goes out first.
 - "No compiler can do it." Some can add a rule, and some ask a solver.
-- "TypeScript refuses it." Only for a type that a person writes. The spread that is built in is accepted.
+- "TypeScript refuses it." Only for a type that takes the first list apart. The spread that is built in is accepted.
 - "A person must write the proof by hand." A tool can find it.
 - "If the compiler says no, a proof helps." It helps only if both sides are the same for each number.

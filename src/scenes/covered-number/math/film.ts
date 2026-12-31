@@ -7,11 +7,11 @@ import { type Count, movesOf, resultOf, type Side, type Sum } from "./sum";
 
 /** The short texts below the picture, each in two parts. */
 export const NOTES = {
-  tiles: ["Each tile counts one item of a list.", "The type has only this count."],
+  tiles: ["Each tile counts one item of a list.", "The type has the count, not the items."],
   check: ["The compiler checks this", "before the program runs."],
-  name: ["The program is not running yet,", "so n has no value."],
+  name: ["n is an input, and the program", "is not running yet. So it has no value."],
   order: ["For example: the code joins a list", "with an empty list."],
-  script: ["A type Join that you write in TypeScript", "stops in the same way."],
+  script: ["A type Join in TypeScript that takes", "the first list apart stops, too."],
   refused: ["n was promised, so the compiler", "refuses the code."],
   last: ["There is no last number."],
   chain: ["From 0 to 1, from 1 to 2, and so on."],
