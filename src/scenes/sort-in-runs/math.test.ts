@@ -610,7 +610,7 @@ describe("the words", () => {
         ?.parts[0]?.tone;
       return typeof tone === "object" && tone.k > 0;
     });
-    expect(cream).toEqual(["reads", "writes", "3 times", "many", "try"]);
+    expect(cream).toEqual(["reads", "writes", "3 times", "many", "less jumps", "try"]);
   });
 
   it("say that a page is empty while its place in the memory is empty", () => {

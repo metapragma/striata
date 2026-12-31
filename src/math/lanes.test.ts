@@ -3,8 +3,21 @@ import { describe, expect, it } from "vitest";
 import { expectClose } from "../test/approx";
 import { between } from "../test/arbitraries";
 import { lettersOf } from "../test/picture";
-import type { Surface } from "./drawing";
-import { bandOf, barAt, EMPTY, fallOf, inLayers, nextOf, numberAt, rowAt, xOf } from "./lanes";
+import { edgesOf, type Surface, wordsOf } from "./drawing";
+import {
+  bandBehind,
+  bandOf,
+  barAt,
+  countAt,
+  EMPTY,
+  fallOf,
+  inLayers,
+  nextOf,
+  notesAt,
+  numberAt,
+  rowAt,
+  xOf,
+} from "./lanes";
 
 const form = fc.record({ left: between(-80, 0), step: between(1, 8) });
 const number = fc.integer({ min: 1, max: 24 });
@@ -52,6 +65,56 @@ describe("a line of numbers", () => {
       expect(bar.bottom - bar.top).toBeLessThan(2.5);
     },
   );
+});
+
+describe("the band, the count and the notes", () => {
+  test.prop([form, number, between(-40, 40), between(1, 60)])(
+    "have the band around the place of one number, and only a little wider",
+    (f, n, top, height) => {
+      const band = sidesOf(bandBehind(f, n, [top, top + height], "empty", 1));
+      const row = sidesOf(rowAt("row", f, n, top, 5, "row"));
+      expect(band.left).toBeLessThan(row.left);
+      expect(band.right).toBeGreaterThan(row.right);
+      expect(band.right - band.left).toBeLessThan(f.step + 1);
+      expectClose(band.top, top, 1e-9);
+      expectClose(band.bottom, top + height, 1e-9);
+    },
+  );
+
+  test.prop([fc.nat(5000), between(4, 9)])(
+    "have the words after the large number, and not on it",
+    (n, large) => {
+      const at = [-38, 40] as const;
+      const [first, words] = countAt(
+        "count",
+        at,
+        [n, "pages read"],
+        { large, small: 3 },
+        { large: "text", small: "text" },
+        1,
+      );
+      if (first === undefined || words === undefined) {
+        throw new Error("A part is missing.");
+      }
+      expect([wordsOf(first), wordsOf(words)]).toEqual([`${n}`, "pages read"]);
+      const [, end] = edgesOf(first);
+      const [start] = edgesOf(words);
+      expect(start).toBeGreaterThan(end);
+      expect(start - end).toBeLessThan(3);
+    },
+  );
+
+  test.prop([between(0, 1)])("have only one note at a time", (k) => {
+    const notes = [
+      ["a", "One.", 1 - k],
+      ["b", "Two.", k],
+    ] as const;
+    const there = notesAt(notes, [-38, 48], 3, "text").filter(({ strength }) => strength > 0);
+    expect(there.length).toBeLessThanOrEqual(1);
+    if (k === 0 || k === 1) {
+      expect(there.map(wordsOf)).toEqual([k === 0 ? "One." : "Two."]);
+    }
+  });
 });
 
 describe("the layers", () => {

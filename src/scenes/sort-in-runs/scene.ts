@@ -189,7 +189,9 @@ export const scene = defineScene<SortParams, SortModel>({
         go(0.4, "3 times", thrice),
         rest(2.2, thrice),
         go(0.4, "many", many),
-        rest(3, many),
+        rest(2.8, many),
+        go(0.4, "less jumps", many),
+        rest(2.8, many),
       ],
     },
     {

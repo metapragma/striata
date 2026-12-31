@@ -221,10 +221,18 @@ export function jumpsOf(
   let before = at(0);
   for (let i = 1; i <= last * STEPS; i++) {
     const now = at(i / STEPS);
+    // Many parts change in the same step, and all of them look at the same moments in it.
+    const inside = new Map<number, Moment>();
+    const between = (a: Moment, b: Moment): Moment => {
+      const place = (a.place + b.place) / 2;
+      const middle = inside.get(place) ?? at(place);
+      inside.set(place, middle);
+      return middle;
+    };
     for (const key of new Set([...before.strengths.keys(), ...now.strengths.keys()])) {
       let [low, high] = [before, now];
       for (let k = 0; k < 8 && changeOf(key, low, high) > JUMP; k++) {
-        const middle = at((low.place + high.place) / 2);
+        const middle = between(low, high);
         [low, high] =
           changeOf(key, low, middle) > changeOf(key, middle, high) ? [low, middle] : [middle, high];
       }

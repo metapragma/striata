@@ -11,5 +11,5 @@ export const listing: SceneListing = {
   },
   first: ["pay-for-the-jump"],
   place: 70,
-  seconds: 106,
+  seconds: 109,
 };
