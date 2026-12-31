@@ -78,6 +78,9 @@ const oneOf = (words: readonly string[]): string => {
 const possible = (p: ModulesParams): readonly Row[] =>
   rowsOf(p).filter(([module]) => p.module === FILE || p.module === module);
 
+const isTable = ({ shot }: ModulesParams): boolean =>
+  shot >= shotOf("table") && shot <= shotOf("names");
+
 /** What a person can read in a picture at rest. A part that is almost gone does not count. */
 function readIn(picture: Drawing<string>) {
   const shows = ({ strength }: { readonly strength: number }) => strength > 0.5;
@@ -110,7 +113,14 @@ function readIn(picture: Drawing<string>) {
     .filter(({ key }, i, all) => all.findIndex((one) => one.key === key) === i);
   const halves = (["type", "value"] as const).flatMap((half) =>
     surfaces.some(({ key }) => key === `function ${half}`)
-      ? [{ half, box: boxOf(picture, `function ${half}`), words: inside(`function ${half}`) }]
+      ? [
+          {
+            half,
+            box: boxOf(picture, `function ${half}`),
+            words: inside(`function ${half}`),
+            isQuiet: strengthOf(picture, `function ${half}`) < 0.8,
+          },
+        ]
       : [],
   );
   const [upper, lower] = halves;
@@ -223,9 +233,7 @@ describe("the lines", () => {
   it("stay in their half, but for the line from the file and the line of the pivot", () => {
     const up = SHOTS.map((p) => picturesOf(p).map((picture) => linesUp(readIn(picture)).length));
     FILM.names.forEach((name, i) => {
-      const goesUp = ["up", "no answer", "refused", "dependent", "pivot", "back", "try"].includes(
-        name,
-      );
+      const goesUp = i >= shotOf("module from file") && !["table", "names"].includes(name);
       expect(up[i], name).toEqual(goesUp ? [1, 1] : [0, 0]);
     });
     for (const p of CHOICES) {
@@ -233,6 +241,40 @@ describe("the lines", () => {
         expect(linesUp(readIn(picture)), nameOf(p)).toHaveLength(p.module === FILE ? 1 : 0);
       }
     }
+  });
+
+  it("come from the file only if the file is read", () => {
+    const fromFile = (p: ModulesParams) =>
+      picturesOf(p).map((picture) =>
+        readIn(picture)
+          .lines.filter(({ key }) => key.startsWith("file"))
+          .map(({ key }) => key)
+          .join(),
+      );
+    for (const p of CHOICES) {
+      const both = "file to value,file to type";
+      expect(fromFile(p), nameOf(p)).toEqual(p.module === FILE ? [both, both] : ["", ""]);
+    }
+    for (const p of SHOTS) {
+      const hasFile = p.shot >= shotOf("file") && !isTable(p);
+      expect(readIn(model(p).drawing).file !== undefined, nameOf(p)).toBe(hasFile);
+      expect(fromFile(p).every((lines) => (lines !== "") === hasFile)).toBe(true);
+    }
+  });
+
+  it("join the rows of the table with the counts and with the names that a person writes", () => {
+    const keys = (name: string) =>
+      picturesOf({ ...REST, shot: shotOf(name) }).map((picture) =>
+        readIn(picture)
+          .lines.map(({ key }) => key)
+          .sort()
+          .join(),
+      );
+    expect(keys("table")).toEqual(["", ""]);
+    const pivot = "all rows,in value,out value,row to column";
+    expect(keys("pivot")).toEqual([pivot, pivot]);
+    const names = "all rows,in value,out type,out value";
+    expect(keys("names")).toEqual([names, names]);
   });
 
   it("go up in the color of a value, and else have the color of their half", () => {
@@ -276,8 +318,7 @@ describe("the lines", () => {
         }
         // A half with a result has a line to it. A line comes in if the half uses its input.
         const has = (key: string) => lines.some((line) => line.key === key);
-        const isTable = tiles.some((tile) => tile.key === "size");
-        for (const { half } of isTable ? [] : halves) {
+        for (const { half } of isTable(p) ? [] : halves) {
           const works = readIn(picture)[half === "type" ? "newType" : "newValue"] !== "";
           const asks = FILM.at(p.shot).after.asks;
           expect(has(`out ${half}`), nameOf(p)).toBe(works || asks);
@@ -320,6 +361,11 @@ describe("the picture", () => {
         expect(text?.set).toEqual(p.module === 1 ? { text: 1 - p.text } : { module: 1 });
         expect(file?.set).toEqual({ module: FILE });
         expect([list?.set, asText?.set]).toEqual([{ fn: 0 }, { fn: 1 }]);
+        // A function that is selected has the color of the function.
+        const pills = picture.surfaces.filter(({ key }) => /^function (?!type|value)/.test(key));
+        expect(pills.map(({ tone }) => tone)).toEqual(
+          BITS.map((fn) => (fn === p.fn ? "function" : "place")),
+        );
         expect(file?.pressed).toBe(p.module === FILE);
         expect([list?.pressed, asText?.pressed]).toEqual([p.fn === 0, p.fn === 1]);
         // The words for a person who does not see the picture.
@@ -333,6 +379,25 @@ describe("the picture", () => {
     }
     for (const p of FILM_AT.filter(({ shot }) => shot < LAST)) {
       expect(picturesOf(p).flatMap(({ areas }) => areas)).toEqual([]);
+    }
+    for (const { surfaces } of SHOTS.filter(({ shot }) => shot < LAST).flatMap(picturesOf)) {
+      expect(surfaces.filter(({ key }) => /^function (?!type|value)/.test(key))).toEqual([]);
+    }
+  });
+
+  it("makes room for the second module before it comes", () => {
+    const start = shotOf("module from file") - 1;
+    for (let k = 0; k <= 100; k++) {
+      for (const picture of picturesOf({ ...REST, shot: start + k / 100 })) {
+        for (const half of ["type", "value"]) {
+          if (strengthOf(picture, `other ${half} place`) > 0.02) {
+            const [other, own] = [`other ${half}`, `own ${half}`].map((key) =>
+              boxOf(picture, `${key} place`),
+            );
+            expect(other?.right, `${half} at ${k}`).toBeLessThan(own?.left ?? 0);
+          }
+        }
+      }
     }
   });
 
@@ -427,6 +492,9 @@ describe("the picture", () => {
           const end = after.tiles.find(({ key }) => key === `new ${half}`);
           expect(way.at(-1)?.to, name).toBeCloseTo(end?.box.right ?? Number.NaN, 0);
           expect(way.every(({ x }, i) => i === 0 || x >= (way[i - 1]?.x ?? x))).toBe(true);
+          // The tile is smaller in the function, so a person can read the name behind it.
+          const wide = way.map((one) => one.to - one.from);
+          expect(Math.min(...wide), name).toBeLessThan((wide.at(-1) ?? 0) * 0.8);
           // The word changes in the box of the function.
           const box = after.halves[0]?.box;
           for (const { x, word } of way) {
@@ -499,6 +567,23 @@ describe("the picture", () => {
       const [first, last] = [boxOf(picture, "row 0"), boxOf(picture, `row ${rows.length - 1}`)];
       expect(start).toBeCloseTo((last.top + last.bottom) / 2, 6);
       expect(end).toBeCloseTo((first.top + first.bottom) / 2, 6);
+      expect(points.every(([x]) => x > first.right - 0.01)).toBe(true);
+    }
+    // A head is a value at its start and a type at its end. Its column is empty until it is there.
+    for (let k = 0; k <= 100; k++) {
+      for (const picture of picturesOf({ ...REST, shot: shotOf("pivot") - 1 + k / 100 })) {
+        const lifts = (picture.moving?.surfaces ?? []).filter(({ key }) => key === "lift S type");
+        const [lift] = lifts;
+        if (k > 30 && k < 40) {
+          expect(lift).toBeUndefined();
+        }
+        if (k > 80 && k < 95) {
+          expect([lift?.tone, lift?.strength]).toEqual(["type", 1]);
+        }
+        if (lift !== undefined && strengthOf(picture, "column S") > 0) {
+          expect(boxOf(picture, "lift S").left).toBeCloseTo(boxOf(picture, "column S").left, 1);
+        }
+      }
     }
     // On the way, each head starts on its own row.
     for (const picture of picturesOf({ ...REST, shot: shotOf("pivot") - 0.759 })) {
@@ -594,7 +679,7 @@ const STORY: readonly (readonly [caption: string, isTrue: (end: Seen) => readonl
     "Only the lower half changes.",
     (end) => [end.types === "int", end.newType === "int[]", end.bright === "9 [9]"],
   ],
-  ["Now the type is text.", (end) => [end.types === "text", end.values === "“hi”"]],
+  ["Now the module is text and “hi”.", (end) => [end.types === "text", end.values === "“hi”"]],
   [
     "Now both halves change.",
     (end) => [
@@ -604,7 +689,7 @@ const STORY: readonly (readonly [caption: string, isTrue: (end: Seen) => readonl
     ],
   ],
   [
-    "No line goes from value to type.",
+    "Here no line goes up to a type.",
     (end) => [
       end.lines.length === 4,
       end.lines.every(({ width }) => width > 1),
@@ -619,7 +704,12 @@ const STORY: readonly (readonly [caption: string, isTrue: (end: Seen) => readonl
   ["Then we know it only in the run.", (end) => [end.values === OPEN, end.newValue === OPEN]],
   [
     "But we know the type now: text[].",
-    (end) => [end.newType === "text[]", end.values === OPEN, end.bright === "text text[]"],
+    (end) => [
+      end.newType === "text[]",
+      end.values === OPEN,
+      end.bright === "text text[]",
+      end.tiles.some(({ tone, word }) => tone === "answer" && word === "text[]"),
+    ],
   ],
   [
     "So we can cut the function here.",
@@ -632,6 +722,7 @@ const STORY: readonly (readonly [caption: string, isTrue: (end: Seen) => readonl
     "The compiler uses the upper half.",
     (end) => [
       end.names[0] === "before the run list of",
+      end.halves.map(({ isQuiet }) => isQuiet).join() === "false,true",
       end.bright === "text text[]",
       end.newValue === OPEN,
     ],
@@ -640,6 +731,7 @@ const STORY: readonly (readonly [caption: string, isTrue: (end: Seen) => readonl
     "The program runs the lower half.",
     (end) => [
       end.names[1] === "in the run list of",
+      end.halves.map(({ isQuiet }) => isQuiet).join() === "true,false",
       end.bright === "“hi” [“hi”] file",
       end.newType === "text[]",
     ],
@@ -684,8 +776,17 @@ const STORY: readonly (readonly [caption: string, isTrue: (end: Seen) => readonl
     "The compiler cannot pick one.",
     (end) => [end.newType === OPEN, end.names[0] === "before the run list of"],
   ],
-  ["Some languages refuse this line.", (end) => [linesUp(end).length === 1]],
-  ["Other languages allow it.", (end) => [linesUp(end).length === 1]],
+  [
+    "Some languages refuse this line.",
+    (end) => [linesUp(end).length === 1, linesUp(end).every(({ strength }) => strength < 0.5)],
+  ],
+  [
+    "Other languages allow it.",
+    (end) => [
+      linesUp(end).length === 1,
+      linesUp(end).every(({ strength, width }) => strength === 1 && width > 1),
+    ],
+  ],
 
   ["A table has two halves, too.", (end) => [end.types === "size", end.values === "S L S"]],
   [
@@ -706,6 +807,33 @@ const STORY: readonly (readonly [caption: string, isTrue: (end: Seen) => readonl
   ["int[] or text[]: the run decides.", (end) => [end.newType === OPEN]],
 ];
 
+/** The notes below the picture, with the sentence that they belong to. */
+const NOTES: Readonly<Record<string, string>> = {
+  "A module has a type and a value.":
+    "A module is a package of code. This one holds one type and one value of it.",
+  "One run gives int[].": "Now the type, too, is known only in the run.",
+  "The next run gives text[].": "Now the type, too, is known only in the run.",
+  "Here no line goes up to a type.":
+    "Another function can have a line down: a value may use a type.",
+  "The compiler uses the upper half.":
+    "The compiler checks the code here. It cannot check the file.",
+  "The program runs the lower half.":
+    "TypeScript checks the types. Then it removes them, and the values run.",
+  "What is the type before the run?": "The program can start again tomorrow, with another file.",
+  "Only the run decides it.": "The program can start again tomorrow, with another file.",
+  "Some languages refuse this line.":
+    "Standard ML and Rust do. TypeScript can say: one of the two types.",
+  "Other languages allow it.":
+    "That is a dependent type. Then the compiler must also calculate with values.",
+  "A table has two halves, too.": "Many databases must know the columns before they read the rows.",
+  "A pivot makes columns from rows.":
+    "Many databases must know the columns before they read the rows.",
+  "So you write the column names.":
+    "This is so in PostgreSQL and SQL Server. DuckDB can read the rows first.",
+  "int[] or text[]: the run decides.":
+    "Click the file, a module, or “as text”. Click a module again to change its value.",
+};
+
 describe("the words", () => {
   it("are the sentences of the story, and each one is true for its picture", () => {
     const ends = new Map<string, number>();
@@ -719,6 +847,9 @@ describe("the words", () => {
         const checks = isTrue(seen);
         const where = `${caption} | ${seen.newType} | ${seen.newValue} | ${seen.bright}`;
         expect(checks, where).toEqual(checks.map(() => true));
+        expect(caption === "Now change the picture." || seen.note === (NOTES[caption] ?? "")).toBe(
+          true,
+        );
       }
     }
   });

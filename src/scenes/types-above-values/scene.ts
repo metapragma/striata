@@ -25,9 +25,9 @@ const values = "From the value 7, it makes [7].";
 
 const nine = "Now the value is 9.";
 const lower = "Only the lower half changes.";
-const text = "Now the type is text.";
+const text = "Now the module is text and “hi”.";
 const both = "Now both halves change.";
-const rule = "No line goes from value to type.";
+const rule = "Here no line goes up to a type.";
 
 const file = "The value can come from a file.";
 const late = "Then we know it only in the run.";
@@ -85,7 +85,7 @@ export const scene = defineScene<ModulesParams, ModulesModel>({
         label: "What is the type of the result, before the run?",
         min: 1,
         max: 3,
-        options: ["text[]", "int[]", "Nobody knows it yet"],
+        options: ["text[]", "int[]", "One of the two, not known yet"],
       },
     },
     module: { initial: FILE, snap: true, control: { kind: "direct", min: 0, max: FILE } },

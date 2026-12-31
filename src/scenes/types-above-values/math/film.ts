@@ -11,16 +11,17 @@ export const HALVES = ["type", "value"] as const satisfies readonly Half[];
 
 /** The short texts below the picture, each in two parts. */
 export const NOTES = {
-  module: ["A module is a package of code.", "This one is very small."],
-  down: ["But a value may use a type:", "a line down is fine."],
+  module: ["A module is a package of code. This one", "holds one type and one value of it."],
+  down: ["Another function can have a line down:", "a value may use a type."],
   compiler: ["The compiler checks the code here.", "It cannot check the file."],
   erased: ["TypeScript checks the types.", "Then it removes them, and the values run."],
   open: ["The program can start again tomorrow,", "with another file."],
+  late: ["Now the type, too, is known", "only in the run."],
   refused: ["Standard ML and Rust do. TypeScript", "can say: one of the two types."],
   dependent: ["That is a dependent type. Then the compiler", "must also calculate with values."],
   columns: ["Many databases must know the columns", "before they read the rows."],
   names: ["This is so in PostgreSQL and SQL Server.", "DuckDB can read the rows first."],
-  own: ["Click “as text”, the file, or a module.", "A second click changes its value."],
+  own: ["Click the file, a module, or “as text”.", "Click a module again to change its value."],
 } as const satisfies Record<string, readonly string[]>;
 export type NoteId = keyof typeof NOTES;
 
@@ -55,10 +56,13 @@ export interface Shot {
   readonly done: readonly Half[];
   /** The scene asks for the result. So its places are empty. */
   readonly asks: boolean;
-  /** What the file says: the value, or which module goes in. "apart": it is there, but nobody reads it. */
+  /**
+   * What the file says: the value, or which module goes in. Then a line goes up from it to the types. "apart": it
+   * is there, but nobody reads it.
+   */
   readonly file: "no" | "apart" | "value" | "module";
-  /** The line from the file up to the type shows. */
-  readonly up: boolean;
+  /** A language refuses the line that goes up. So this line is weak. */
+  readonly refuses: boolean;
   readonly cut: boolean;
   /** The run has picked the module. So the upper half, too, works only in the run. */
   readonly late: boolean;
@@ -89,7 +93,7 @@ const START: Shot = {
   done: [],
   asks: false,
   file: "no",
-  up: false,
+  refuses: false,
   cut: false,
   late: false,
   works: null,
@@ -101,7 +105,15 @@ const START: Shot = {
   free: false,
 };
 /** These parts are there for one shot only. */
-const ONCE = { late: false, works: null, bright: [], answer: false, runs: [], note: null } as const;
+const ONCE = {
+  refuses: false,
+  late: false,
+  works: null,
+  bright: [],
+  answer: false,
+  runs: [],
+  note: null,
+} as const;
 
 const SHOTS = shotsFrom<Shot>(START, ONCE, [
   ["module", { bright: ["own type", "own value"], note: "module" }],
@@ -150,6 +162,7 @@ const SHOTS = shotsFrom<Shot>(START, ONCE, [
       late: true,
       runs: HALVES,
       bright: ["other type", "other value", "new type", "new value"],
+      note: "late",
     },
   ],
   [
@@ -160,11 +173,12 @@ const SHOTS = shotsFrom<Shot>(START, ONCE, [
       late: true,
       runs: HALVES,
       bright: ["own type", "own value", "new type", "new value"],
+      note: "late",
     },
   ],
-  ["up", { module: null, known: false, up: true, bright: ["file", "way"] }],
+  ["up", { module: null, known: false, bright: ["file", "way"] }],
   ["no answer", { works: "type", bright: ["way"] }],
-  ["refused", { bright: ["way"], note: "refused" }],
+  ["refused", { refuses: true, note: "refused" }],
   ["dependent", { bright: ["way"], note: "dependent" }],
 
   ["table", { cut: false, table: "rows", bright: ["size", "rows"], note: "columns" }],
@@ -197,9 +211,8 @@ export const shotFor = (shot: Shot, { module, values, fn }: Own): Shot => ({
   module,
   values,
   fn,
-  known: module !== null,
+  known: true,
   file: module === null ? "module" : "apart",
-  up: module === null,
   bright:
     module === null
       ? ["file"]

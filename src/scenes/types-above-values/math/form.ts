@@ -60,7 +60,7 @@ export const WIDE: Form = {
   half: -CAPTION[0],
   rows: { type: { top: -16, height: 17 }, value: { top: 7, height: 17 } },
   line: 4,
-  cut: 4,
+  cut: 3,
   input: { left: -76, width: 30 },
   result: { left: 46, width: 30 },
   between: 1,
@@ -77,7 +77,7 @@ export const WIDE: Form = {
   wire: { width: 0.9, bright: 1.6, gap: 3 },
   moving: { size: [22, 12], word: 7 },
   table: { step: 7.4, height: 6.4, word: 5, join: 4 },
-  pills: { at: [-25, 39.4], height: 8.2, room: 4, gap: 3, size: 5.6 },
+  pills: { at: [-25, 38], height: 7.6, room: 4, gap: 3, size: 5.6 },
   note: { y: 47.6, size: NOTE, line: null },
 };
 

@@ -340,7 +340,8 @@ function drawLanes(form: Form, moment: Moment): Parts {
   const { gap, width: thin, bright } = form.wire;
   const width = mix(thin, bright, brightIn(moment, "lanes"));
   // The line that goes up is alone while the scene talks about it.
-  const alone = mix(1, 0.35, brightIn(moment, "way"));
+  const talks = brightIn(moment, "way") + share(moment, ({ refuses }) => refuses);
+  const alone = mix(1, WEAK, talks);
   return {
     lines: HALVES.flatMap((half) => {
       const y = middleOf(form, moment, half);
@@ -378,7 +379,7 @@ function drawRun(form: Form, moment: Moment, half: Half): Parts {
   const edge = x < middle ? start : end;
   // The tile is small in the function, and has the size of its place at both ends.
   const inside =
-    1 - smooth(within(Math.abs(x - middle), form.box.width / 4, Math.abs(centerOf(edge) - middle)));
+    1 - smooth(within(Math.abs(x - middle), form.box.width / 2, Math.abs(centerOf(edge) - middle)));
   const [width, height] = [
     mix(edge.width, size[0], inside),
     mix(form.rows[half].height, size[1], inside),
@@ -411,6 +412,9 @@ function wayUp(side: number, x: number, turn: number, from: number, to: number):
   return [[side, from], ...corner(from, true), ...corner(to, false), [side, to]];
 }
 
+/** The strength of a line that waits, or that a language refuses. */
+const WEAK = 0.35;
+
 /** The file, and the lines from it: to the values, and up to the types. */
 function drawFile(form: Form, moment: Moment): Parts {
   const { before, after, k } = moment;
@@ -433,6 +437,7 @@ function drawFile(form: Form, moment: Moment): Parts {
       strength: part > 0 ? strength * there : 0,
     };
   };
+  const toType = line("file to type", "type", (shot) => shot.file === "module", up);
   return {
     surfaces: [
       boxAt<Tone>("file", [input.left, top], [input.width, file.height], ROUND, "value", {
@@ -442,7 +447,16 @@ function drawFile(form: Form, moment: Moment): Parts {
     ],
     lines: [
       line("file to value", "value", reads, thick.width),
-      line("file to type", "type", (shot) => shot.up, up),
+      {
+        ...toType,
+        strength:
+          toType.strength *
+          mix(
+            1,
+            WEAK,
+            share(moment, (shot) => shot.refuses),
+          ),
+      },
     ],
     labels: [
       inMiddle<Tone>(
@@ -593,7 +607,7 @@ const pills = (form: Form, moment: Moment) =>
     "function",
     FUNCTIONS.map(({ name }) => name),
     share(moment, ({ free }) => free),
-    { on: "text", off: "muted" },
+    { on: "text", off: "text" },
     (i) => i === moment.after.fn,
   );
 
