@@ -23,7 +23,7 @@ const length = "Its type has the length: 2 + 1.";
 const promise = "The code promises a list of 3.";
 const looks = "To add, look at the first one.";
 const tile = "A tile? It comes out. Look again.";
-const whole = "Empty? The second comes out.";
+const whole = "Empty? Take the second length.";
 const three = "3 came out, and 3 was promised.";
 
 const name = "Now a length is only a name: n.";
@@ -48,18 +48,20 @@ const nobody = "A tile or empty? Nobody knows.";
 const stays = "So n + 0 stays as it is.";
 const refused = "The compiler cannot see it is n.";
 
-const value = "In the run, n has a value: 2.";
+const value = "Suppose it runs with n = 2.";
 const done = "Then nothing waits: 2 comes out.";
 const each = "The same for 0, 1 and 3.";
 const cannot = "But nobody can try each n.";
 
-const parts = "This proof needs only two parts.";
+const parts = "Here, a proof needs two parts.";
 const start = "The start: 0 + 0 is 0.";
 const step = "The step: put one tile before n.";
 const left = "A tile comes out. n + 0 is left.";
-const same = "If n fits, then 1 + n fits, too.";
+const say = "Say that n + 0 is n for this n.";
+const same = "Then it is true for 1 + n, too.";
 const all = "So it is true for each n.";
 const tool = "A person or a tool must prove it.";
+const passes = "With the proof, the code passes.";
 
 const lean = "Lean looks at the second one.";
 const leanDone = "In Lean, n + 0 is n at once.";
@@ -190,12 +192,16 @@ export const scene = defineScene<SumParams, SumModel>({
         go(0.6, "step look", left),
         go(1.6, "step out", left),
         rest(1.4, left),
-        go(1, "if", same),
-        rest(2.4, same),
+        go(1, "say", say),
+        rest(1.6, say),
+        go(0.8, "if", same),
+        rest(1.8, same),
         go(0.4, "true", all),
         rest(2.4, all),
         go(0.4, "proof", tool),
-        rest(3.2, tool),
+        rest(2.6, tool),
+        go(0.4, "passes", passes),
+        rest(2, passes),
       ],
     },
     {

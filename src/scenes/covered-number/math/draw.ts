@@ -12,7 +12,7 @@ import {
   visible,
 } from "../../../math/drawing";
 import { afterOther, inTurn, shareOf } from "../../../math/film";
-import { joined, type Layer } from "../../../math/layers";
+import { joined, type Layer, lineAround } from "../../../math/layers";
 import { mix, smooth, smoother, within } from "../../../math/motion";
 import {
   areaOf,
@@ -232,20 +232,30 @@ function drawPieces(form: Form, moment: Moment): { readonly still: Parts; readon
   return { still: joined<Tone>(still), moving: joined<Tone>(moving) };
 }
 
+/** The upper left corner and the size of the place of a row. */
+const placeOf = (
+  { rows, edge, tile }: Form,
+  id: RowId,
+): readonly [corner: Place, size: readonly [width: number, height: number]] => [
+  [rows[id].left - edge, rows[id].top - edge],
+  [rows[id].width + 2 * edge, tile.size[1] + 2 * edge],
+];
+
 /** The place of each row: a flat box without tiles. */
 function drawPlaces(form: Form, moment: Moment): Parts {
-  const { rows, edge, tile } = form;
+  const { edge, tile } = form;
   const below = shareOf(moment, (shot) => shot.below);
+  const free = shareOf(moment, (shot) => shot.free);
+  const round = tile.round + edge;
   return {
     surfaces: ROWS.map((id) =>
-      boxAt<Tone>(
-        `place ${id}`,
-        [rows[id].left - edge, rows[id].top - edge],
-        [rows[id].width + 2 * edge, tile.size[1] + 2 * edge],
-        tile.round + edge,
-        "place",
-        { strength: id === "result" || id === "promised" ? below : 1 },
-      ),
+      boxAt<Tone>(`place ${id}`, ...placeOf(form, id), round, "place", {
+        strength: id === "result" || id === "promised" ? below : 1,
+      }),
+    ),
+    // A person can click on the two rows above, so they have the thin edge of a choice.
+    lines: SIDES.map((side) =>
+      lineAround<Tone>(`place ${side} edge`, ...placeOf(form, side), 0.22, "muted", free, round),
     ),
   };
 }
@@ -261,6 +271,7 @@ const wordsOn = (
     .map(([words, strength]) => draw(words, strength));
 
 const NAMES = { result: "comes out", promised: "promised" } as const;
+const RESULTS = ["result", "promised"] as const;
 
 /** The number of a result in words, if the result is done. The number n is a word in the row already. */
 function doneWords(shot: Shot, id: "result" | "promised"): string {
@@ -269,9 +280,20 @@ function doneWords(shot: Shot, id: "result" | "promised"): string {
   return cover || (id === "result" && !out.whole) ? "" : `${tiles}`;
 }
 
-/** The numbers and the small names of the rows. */
+/** How many parts of the two results are the same, from the left. */
+function pairsIn(shot: Shot): number {
+  const [out, promised] = [outIn(shot), promisedOf(shot.sum)];
+  const isSame = out.tiles === promised.tiles && out.cover && promised.cover;
+  return shot.compares ? Math.min(out.tiles, promised.tiles) + (isSame ? 1 : 0) : 0;
+}
+
+/** How strong a line shows. It comes with the things that come, and it goes with the things that go. */
+const lineIn = ({ before, after, k }: Moment, isThere: (shot: Shot) => boolean): number =>
+  inTurn(isThere(before), isThere(after), k).find(([is]) => is)?.[1] ?? 0;
+
+/** The numbers and the small names of the rows, and the line between two numbers 0. */
 function drawWords(form: Form, moment: Moment): Parts {
-  const { rows, head, names, tile, half } = form;
+  const { rows, head, names, tile, half, line } = form;
   const below = shareOf(moment, (shot) => shot.below);
   const small = (
     id: RowId,
@@ -300,33 +322,28 @@ function drawWords(form: Form, moment: Moment): Parts {
       small(side, [x, head.y], names.lengths[i === 0 ? 0 : 1], "start", 1),
     ];
   });
-  const results = (["result", "promised"] as const).flatMap((id) => {
-    const { left, top } = rows[id];
-    const isBeside = names.below === "beside";
+  const isBeside = names.below === "beside";
+  const equal = { from: "text", to: "answer", k: shareOf(moment, areEqual) } as const;
+  const results = RESULTS.map((id) => {
+    const { left, top, width } = rows[id];
     const y = isBeside ? top + tile.size[1] / 2 + HALF * names.number : top - names.up;
-    const end = left + rows[id].width;
     const name = isBeside
       ? small(id, [-half, y], NAMES[id], "start", below)
-      : small(id, [end, y], NAMES[id], "end", below);
-    // The number stands before the row, or before the name above the row.
-    const right = isBeside ? left - 2 * form.edge - 1.4 : edgesOf(name)[0] - names.gap;
-    return [
-      name,
-      ...wordsOn(
-        moment,
-        (shot) => doneWords(shot, id),
-        (words, strength) =>
-          typeset<Tone>(
-            `number ${id} ${words}`,
-            [right, y],
-            words,
-            { from: "text", to: "answer", k: shareOf(moment, areEqual) },
-            "value",
-            { anchor: "end", size: names.number, strength: strength * below },
-          ),
-      ),
-    ];
+      : small(id, [left + width, y], NAMES[id], "end", below);
+    return { id, y, name };
   });
+  // Both numbers stand before the rows, or before the names above the rows.
+  const right = isBeside
+    ? rows.result.left - 2 * form.edge - 1.4
+    : Math.min(...results.map(({ name }) => edgesOf(name)[0])) - names.gap;
+  const numberAt = (id: RowId, y: number, words: string, strength: number): Label<Tone> =>
+    typeset<Tone>(`number ${id} ${words}`, [right, y], words, equal, "value", {
+      anchor: "end",
+      size: names.number,
+      strength: strength * below,
+    });
+  const middle = (edgesOf(numberAt("result", 0, "0", 1))[0] + right) / 2;
+  const [upper, lower] = results.map(({ y }) => y) as [number, number];
   return {
     labels: [
       ...above,
@@ -334,7 +351,27 @@ function drawWords(form: Form, moment: Moment): Parts {
         size: head.size,
         strength: shareOf(moment, ({ plus }) => plus),
       }),
-      ...results,
+      ...results.flatMap(({ id, y, name }) => [
+        name,
+        ...wordsOn(
+          moment,
+          (shot) => doneWords(shot, id),
+          (words, strength) => numberAt(id, y, words, strength),
+        ),
+      ]),
+    ],
+    // Two empty rows are the same, too. The line joins their numbers, 0 and 0.
+    lines: [
+      {
+        key: "equal zeros",
+        points: [
+          [middle, upper + line.gap],
+          [middle, lower - 2 * HALF * names.number - line.gap],
+        ],
+        width: line.width,
+        tone: "text",
+        strength: lineIn(moment, (shot) => areEqual(shot) && pairsIn(shot) === 0),
+      },
     ],
   };
 }
@@ -395,16 +432,10 @@ function drawMachine(form: Form, moment: Moment): Parts {
   };
 }
 
-/** A line between two equal parts of the two results. Two empty rows have one line, at the place of a first tile. */
+/** A line between two equal parts of the two results. */
 function drawLines(form: Form, moment: Moment): Parts {
   const { rows, tile, line } = form;
   const { before, after } = moment;
-  const pairsIn = (shot: Shot): number => {
-    const [out, promised] = [outIn(shot), promisedOf(shot.sum)];
-    const isSame = out.tiles === promised.tiles && out.cover && promised.cover;
-    const pairs = Math.min(out.tiles, promised.tiles) + (isSame ? 1 : 0);
-    return shot.compares ? Math.max(pairs, areEqual(shot) ? 1 : 0) : 0;
-  };
   const count = Math.max(pairsIn(before), pairsIn(after));
   return {
     lines: Array.from({ length: count }, (_, i) => {
@@ -417,7 +448,7 @@ function drawLines(form: Form, moment: Moment): Parts {
         ] as const,
         width: line.width,
         tone: "text" as const,
-        strength: shareOf(moment, (shot) => i < pairsIn(shot)),
+        strength: lineIn(moment, (shot) => i < pairsIn(shot)),
       };
     }),
   };
@@ -464,7 +495,6 @@ export const OWN = { cover: 1, looks: 0 } as const;
 
 /** A click on a row gives it one more tile. After the last one, it is empty again. */
 function areasOf(form: Form, moment: Moment): readonly Area[] {
-  const { rows, edge, tile } = form;
   const { sum } = moment.after;
   const { covers, looks } = pillsIn(form, moment);
   return [
@@ -472,10 +502,7 @@ function areasOf(form: Form, moment: Moment): readonly Area[] {
       const next = sum[side].tiles === MOST ? 0 : sum[side].tiles + 1;
       return {
         key: `row ${side}`,
-        corners: cornersOf(
-          [rows[side].left - edge, rows[side].top - edge],
-          [rows[side].width + 2 * edge, tile.size[1] + 2 * edge],
-        ),
+        corners: cornersOf(...placeOf(form, side)),
         label: `The ${side} length has the tiles ${sum[side].tiles}. Change them to ${next}`,
         tabStop: true,
         set: { [side]: next },

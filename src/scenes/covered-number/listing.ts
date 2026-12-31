@@ -15,5 +15,5 @@ export const listing: SceneListing = {
   },
   first: ["one-in-each-column"],
   place: 42,
-  seconds: 116,
+  seconds: 119,
 };

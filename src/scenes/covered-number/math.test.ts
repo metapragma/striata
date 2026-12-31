@@ -311,9 +311,11 @@ const BY_HAND: readonly (readonly [
   ["step", "1 + n + 0", "Xn   Xn", ""],
   ["step look", "1 + n + 0", "Xn   Xn", "a tile"],
   ["step out", "1 + n + 0", "-n  X(n + 0) Xn", "not known"],
+  ["say", "1 + n + 0", "-n  Xn Xn", ""],
   ["if", "1 + n + 0", "-n  Xn Xn", "", "same"],
   ["true", "1 + n + 0", "-n  Xn Xn", "", "same"],
   ["proof", "1 + n + 0", "-n  Xn Xn", "", "same"],
+  ["passes", "1 + n + 0", "-n  Xn Xn", "", "same"],
 
   ["Lean", "n + 0", "n   n", "empty"],
   ["Lean end", "n + 0", "_  n n", "empty", "same"],
@@ -376,12 +378,16 @@ const NOTES_BY_HAND = {
   promise: "The compiler checks",
   name: "n is an input",
   "n first": "For example",
-  waits: "A type Join",
+  waits: "In TypeScript",
   "not n": "n was promised",
   "each n": "There is no last",
+  "two parts": "We want to prove",
+  say: "The step can use",
+  if: "The step can use",
   true: "From 0 to 1",
-  proof: "Lean and Agda",
-  Lean: "Agda, Rocq",
+  proof: "Agda is a language",
+  passes: "The code must use",
+  Lean: "Lean has proofs, too",
   back: "Click a length",
 } as const satisfies Record<string, string>;
 
@@ -479,6 +485,12 @@ describe("the picture", () => {
             expect(found[side]).toBeCloseTo(place[side], 6);
           }
         });
+        // A row with a click area has the same thin edge as a choice.
+        const edges = picture.lines.filter(({ key }) => key.endsWith(" edge"));
+        expect(edges.map(({ key }) => key)).toEqual(
+          expect.arrayContaining(["place first edge", "place second edge"]),
+        );
+        expect(new Set(edges.map(({ width, tone }) => `${width} ${tone}`)).size).toBe(1);
         expect(pills.map(({ set }) => set)).toEqual([
           { cover: 0 },
           { cover: 1 },
@@ -505,6 +517,10 @@ describe("the picture", () => {
     }
     for (const p of FILM_AT.filter(({ shot }) => shot < LAST)) {
       expect(picturesOf(p).flatMap(({ areas }) => areas)).toEqual([]);
+      if (p.shot < LAST - 1) {
+        const lines = picturesOf(p).flatMap((picture) => picture.lines);
+        expect(lines.filter(({ key }) => key.endsWith(" edge"))).toEqual([]);
+      }
     }
   });
 
@@ -517,9 +533,24 @@ describe("the picture", () => {
         const pairs = rows.promised.filter(
           (one, i) => one.sign === rows.result[i]?.sign && compares,
         );
-        // Two empty rows are the same, too: 0 is 0.
+        // Two empty rows are the same, too. The line joins their numbers, 0 and 0.
         const isEmpty = rows.promised.length === 0 && rows.result.length === 0 && compares;
         expect(lines, where).toHaveLength(isEmpty ? 1 : pairs.length);
+        if (isEmpty) {
+          const zeros = ["number result 0", "number promised 0"].map((key) => {
+            const label = labelsOf(picture).find((one) => one.key === key);
+            const [left, right] = label === undefined ? [Number.NaN, Number.NaN] : edgesOf(label);
+            const [middle, half] = [label?.at[1] ?? Number.NaN, 0.3 * (label?.size ?? 0)];
+            return { left, right, top: middle - half, bottom: middle + half };
+          });
+          const [[x, from] = [], [last, to] = []] = lines[0]?.points ?? [];
+          expect(x, where).toBe(last);
+          for (const { left, right } of zeros) {
+            expect((left + right) / 2, where).toBeCloseTo(x ?? Number.NaN, 1);
+          }
+          expect(from, where).toBeGreaterThan(zeros[0]?.bottom ?? Number.NaN);
+          expect(to, where).toBeLessThan(zeros[1]?.top ?? Number.NaN);
+        }
         rows.result.forEach(({ box }, i) => {
           expect(box.left, where).toBeCloseTo(rows.promised[i]?.box.left ?? Number.NaN, 6);
         });
@@ -540,6 +571,38 @@ describe("the picture", () => {
             expect((from + to) / 2, where).toBeCloseTo(upper?.[0] ?? Number.NaN, 1);
           }
         });
+      }
+    }
+  });
+
+  it("has no line without the two things that it joins", () => {
+    for (const p of FILM_AT) {
+      for (const picture of picturesOf(p)) {
+        const numbers = labelsOf(picture)
+          .filter(({ key }) => /^number (result|promised) 0$/.test(key))
+          .map((label) => ({ strength: label.strength, at: edgesOf(label), y: label.at[1] }));
+        const things = [...picture.surfaces, ...(picture.moving?.surfaces ?? [])]
+          .filter(({ key }) => !/^(place|machine)|answer$/.test(key))
+          .map(({ key, strength }) => ({ strength, box: boxOf(picture, key) }))
+          .map(({ strength, box }) => ({
+            strength,
+            at: [box.left, box.right],
+            y: (box.top + box.bottom) / 2,
+          }));
+        for (const { key, points, strength } of picture.lines) {
+          if (!key.startsWith("equal")) {
+            continue;
+          }
+          for (const [x, y] of points) {
+            // A thing that leaves its row is a little away while the line goes.
+            const near = (key === "equal zeros" ? numbers : things).filter(
+              ({ at: [from = 0, to = 0], y: middle }) =>
+                from < x && x < to && Math.abs(middle - y) < 16,
+            );
+            const most = Math.max(0, ...near.map((one) => one.strength));
+            expect(strength, `${key} at ${p.shot}`).toBeLessThanOrEqual(most + 1e-6);
+          }
+        }
       }
     }
   });
@@ -587,6 +650,7 @@ describe("the picture", () => {
         for (const k of [0.2, 0.4, 0.55]) {
           expect(boxOf(at(k), key).left).toBeCloseTo(start.left, 6);
           expect(boxOf(at(k), "machine").left).toBeCloseTo(boxOf(at(0), "machine").left, 6);
+          expect(readIn(at(k)).sees).toBe("a tile");
         }
         expect(boxOf(at(0.75), key).top).toBeCloseTo(end.top, 6);
         expect(boxOf(at(1), "machine").left).toBeGreaterThan(boxOf(at(0), "machine").left + 5);
@@ -769,7 +833,7 @@ const STORY: readonly (readonly [caption: string, isTrue: (end: Seen) => readonl
   ["The code promises a list of 3.", (end) => [end.promised === "XXX", end.result === ""]],
   ["To add, look at the first one.", (end) => [end.sees === "a tile", end.first === "XX"]],
   ["A tile? It comes out. Look again.", (end) => [end.result === "XX", end.sees === "empty"]],
-  ["Empty? The second comes out.", (end) => [end.second === "-", end.result === "XXX"]],
+  ["Empty? Take the second length.", (end) => [end.second === "-", end.result === "XXX"]],
   ["3 came out, and 3 was promised.", (end) => [end.answers.join() === "3,3", end.isAnswer]],
 
   ["Now a length is only a name: n.", (end) => [end.second === "n", end.promised === "n"]],
@@ -793,18 +857,20 @@ const STORY: readonly (readonly [caption: string, isTrue: (end: Seen) => readonl
     ],
   ],
 
-  ["In the run, n has a value: 2.", (end) => [end.head === "2 + 0", end.first === "XX"]],
+  ["Suppose it runs with n = 2.", (end) => [end.head === "2 + 0", end.first === "XX"]],
   ["Then nothing waits: 2 comes out.", (end) => [end.answers.join() === "2,2", end.isAnswer]],
   ["The same for 0, 1 and 3.", (end) => [end.answers.join() === "3,3", end.isAnswer]],
   ["But nobody can try each n.", (end) => [end.note === "There is no last number."]],
 
-  ["This proof needs only two parts.", (end) => [end.head === "n + 0", !end.isAnswer]],
+  ["Here, a proof needs two parts.", (end) => [end.head === "n + 0", !end.isAnswer]],
   ["The start: 0 + 0 is 0.", (end) => [end.head === "0 + 0", end.answers.join() === "0,0"]],
   ["The step: put one tile before n.", (end) => [end.first === "Xn", end.promised === "Xn"]],
   ["A tile comes out. n + 0 is left.", (end) => [end.result === "X(n + 0)", !end.isAnswer]],
-  ["If n fits, then 1 + n fits, too.", (end) => [end.result === "Xn", end.isAnswer]],
+  ["Say that n + 0 is n for this n.", (end) => [end.result === "Xn", !end.isAnswer]],
+  ["Then it is true for 1 + n, too.", (end) => [end.result === "Xn", end.isAnswer]],
   ["So it is true for each n.", (end) => [end.note === "From 0 to 1, from 1 to 2, and so on."]],
   ["A person or a tool must prove it.", (end) => [end.note.includes("checks each proof")]],
+  ["With the proof, the code passes.", (end) => [end.isAnswer, end.promised === "Xn"]],
 
   ["Lean looks at the second one.", (end) => [end.head === "n + 0", end.sees === "empty"]],
   ["In Lean, n + 0 is n at once.", (end) => [end.result === "n", end.isAnswer]],
