@@ -2,7 +2,7 @@ import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
 import { expectClose } from "../test/approx";
 import { between, real } from "../test/arbitraries";
-import { afterOther, filmOf, filmWith, forAll, lit } from "./film";
+import { afterOther, filmOf, filmWith, forAll, lit, shotsFrom } from "./film";
 
 const shot = fc.record({ size: real(50), inner: fc.record({ light: real(1) }) });
 const shots = fc.array(shot, { minLength: 2, maxLength: 6 });
@@ -51,6 +51,19 @@ describe("a film", () => {
     const film = filmOf(named(all));
     expect(film.at(-more)).toEqual(all[0]);
     expect(film.at(all.length - 1 + more)).toEqual(all.at(-1));
+  });
+
+  it("keeps what a shot does not name, but not the parts that are there one time", () => {
+    const shots = shotsFrom({ a: 0, b: 0, note: 0 }, { note: 0 }, [
+      ["first", { a: 1, note: 1 }],
+      ["second", { b: 2 }],
+      ["third", { a: 3, note: 2 }],
+    ]);
+    expect(shots).toEqual([
+      ["first", { a: 1, b: 0, note: 1 }],
+      ["second", { a: 1, b: 2, note: 0 }],
+      ["third", { a: 3, b: 2, note: 2 }],
+    ]);
   });
 
   it("does not take two shots with one name, and says when a name is not there", () => {
