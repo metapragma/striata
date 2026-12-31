@@ -1,5 +1,5 @@
 ---
-section: Database System Concepts, 7th edition, sections 15.5.4 and 15.5.5 (pages 708 to 715), 15.6.3 (from page 720), 22.3 and 22.4.1 (pages 1043 to 1050) and 10.3 (pages 483 to 489)
+section: Database System Concepts, 7th edition, sections 15.5.4 and 15.5.5 (pages 708 to 716), 15.6.3 (pages 720 to 722), 22.3 and 22.4.1 (pages 1043 to 1050) and 10.3 (pages 483 to 489)
 scenes: [same-id-same-box, one-walk]
 date: 2026-12-30
 ---

@@ -1,5 +1,5 @@
 ---
-section: Database System Concepts, 7th edition, section 18.8.3, pages 875 to 877
+section: Database System Concepts, 7th edition, section 18.8.3, pages 875 to 879
 scenes: [write-skew]
 date: 2026-12-31
 ---
