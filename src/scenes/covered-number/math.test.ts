@@ -368,6 +368,17 @@ describe("the shots", () => {
     expect(at("start")).toEqual(both("0 / "));
     expect(at("start end")).toEqual(both("0 0 / 0 0"));
     expect(at("not n")).toEqual(both(" / "));
+    // On a phone, the numbers stand before the names, in one column.
+    const { tall } = model({ ...REST, shot: shotOf("three") });
+    const endsOf = (key: string) => {
+      const found = labelsOf(tall).find((one) => one.key === key);
+      return found === undefined ? [Number.NaN, Number.NaN] : edgesOf(found);
+    };
+    const [upper, lower] = [endsOf("number result 3"), endsOf("number promised 3")];
+    expect(upper).toEqual(lower);
+    for (const name of ["name result", "name promised"]) {
+      expect((endsOf(name)[0] ?? 0) - (upper[1] ?? 0)).toBeGreaterThan(1.5);
+    }
   });
 });
 
