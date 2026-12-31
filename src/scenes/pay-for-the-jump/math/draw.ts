@@ -24,7 +24,7 @@ import {
 import { afterOther } from "../../../math/film";
 import { mix, smooth, unit } from "../../../math/motion";
 import { roundedBox } from "../../../math/outline";
-import { HALF } from "../../../math/parts";
+import { arcOf, HALF } from "../../../math/parts";
 import { BLOCKS, CUTS, type Cuts, piecesAfter, twentyOf } from "./file";
 import { LONG, NOTE_IDS, NOTES, type NoteId, type Shot, SLOTS, type SlotId } from "./film";
 import type { Form } from "./form";
@@ -227,7 +227,7 @@ function diskOf(form: Form, { shot, row, apart, cuts }: Moment) {
     const { from } = (isApart ? reads[i] : reads[0]) ?? { from: 0 };
     const done = open === 0 ? 0 : unit((elapsed - (from - DEVICES.disk.jump)) / DEVICES.disk.jump);
     if (done > 0) {
-      const points = arc(before, [middle, top], jump, done);
+      const points = arcOf(before, middle, jump, done);
       lines.push({
         key: `jump ${i + 1}`,
         points,
@@ -246,17 +246,6 @@ function diskOf(form: Form, { shot, row, apart, cuts }: Moment) {
     { key: "head", at: head, radius: 1.1, tone: "text", strength: strength * reading * arcs },
   ];
   return { surfaces, labels, lines, dots, lefts, block };
-}
-
-/** The first part of an arc from one place to another. A short arc is lower. */
-function arc([x, y]: Place, [end]: Place, high: number, done: number): readonly Place[] {
-  const parts = 32;
-  const height = Math.min(high, 0.75 * (end - x));
-  return Array.from({ length: parts + 1 }, (_, i): Place => {
-    // Half of an ellipse, so a long way has a flat top.
-    const turn = Math.PI * (i / parts) * done;
-    return [mix(x, end, (1 - Math.cos(turn)) / 2), y - height * Math.sin(turn)];
-  });
 }
 
 export function draw(form: Form, moment: Moment): Drawing<Tone> {
