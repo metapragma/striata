@@ -35,7 +35,7 @@ function endsOf({ graph, stages, right: { a, b, c } }: Case) {
   if (result.kind !== "fits") {
     return null;
   }
-  // If a letter is still open, it is in one block with Z. So it has the name Z in both types.
+  // If a letter is still unknown, it is in one block with Z. So it has the name Z in both types.
   const { X, Y, Z } = result.types;
   const [x, y, z] = [X ?? "Z", Y ?? "Z", Z ?? "Z"];
   const of = (choice: Choice): string => (choice === "Z" ? z : wordFor(choice));

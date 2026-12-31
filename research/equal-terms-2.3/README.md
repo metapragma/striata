@@ -1,5 +1,5 @@
 ---
-section: Advanced Topics in Types and Programming Languages, section 2.3 and sections 6.1 to 6.3 (pages 55 to 56, 224 to 228)
+section: Advanced Topics in Types and Programming Languages, sections 2.1 and 2.3 and sections 6.1 to 6.3 (pages 45 to 46, 55 to 56, 224 to 228)
 scenes: [same-end]
 date: 2026-12-31
 ---
@@ -12,7 +12,8 @@ calculation stops, and if all orders of the steps come to the same end.
 
 This is one small idea, so one maker did the three parts of the research, with one limit for all of them.
 Programs opened the pages and gave quotes. The conditions of the idea come from notes that another reader made
-with the book. The sentences of the scene are not compared with the pages yet.
+with the book. Later, another reader compared the sentences of the scene with the
+pages 45 to 46, 55 to 56 and 224 to 228, and found no error.
 
 ## Result
 

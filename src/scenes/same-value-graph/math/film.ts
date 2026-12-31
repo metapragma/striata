@@ -19,7 +19,7 @@ export const SUMS: Order = [1, 0, 2, 3, 4];
 
 /** The short texts below the picture, each in two parts. */
 export const NOTES = {
-  start: ["Each line changes one register.", "The registers start with 1, 9 and 0."],
+  start: ["A register holds one number.", "The registers start with 1, 9 and 0."],
   run: ["Each line makes a box. Its wires show", "the values that the line reads."],
   equal: ["All three registers end with", "the same numbers in both orders."],
   zero: ["0 × 2 is 0. So the first test", "could not see the swap."],

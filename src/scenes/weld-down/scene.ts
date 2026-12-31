@@ -73,9 +73,9 @@ const explore = ({ result: end }: WeldModel): string => {
     case "fits": {
       const { X, Y } = end.types;
       if (X === null && Y === null) {
-        return "X and Y are the same open type.";
+        return "X is Y. Both are still unknown.";
       }
-      return `${X === null ? "X is still open" : `X is ${X}`}, and ${Y === null ? "Y is still open" : `Y is ${Y}`}.`;
+      return `${X === null ? "X is still unknown" : `X is ${X}`}, and ${Y === null ? "Y is still unknown" : `Y is ${Y}`}.`;
     }
   }
 };
