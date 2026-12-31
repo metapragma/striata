@@ -263,14 +263,14 @@ describe("the short text", () => {
   it.each([
     ["file", ""],
     ["goes", "The film is 1000 times slower than the disk."],
-    ["wait", "Thousands of other blocks lie between two pieces."],
+    ["wait", "Millions of other blocks lie between two pieces."],
     ["runs", "The film is now 100 times slower than the disk."],
-    ["jumps", "The arm must move, and the disk must turn. 4 ms is an average."],
+    ["jumps", "The arm must move, and the disk must turn. 4 ms is the average of a fast disk."],
     ["40", "A block has 4 KB, so a piece of 40 blocks has 160 KB."],
     ["3960", "A piece now has 16 MB."],
     ["devices", "Nothing moves in an SSD. Here, a jump is only a wait."],
     ["ssd", "Each bar has its own scale now."],
-    ["together", "Then most of the wait goes away. Each bar has its own scale now."],
+    ["together", "With many requests at once, the waits overlap. Each bar has its own scale now."],
     ["memory", "Each bar has its own scale now."],
   ])("of the shot %s is: %s", (shot, words) => {
     expect(noteAt(at(shot))).toEqual(both(words));
@@ -283,7 +283,7 @@ describe("the short text", () => {
       both(
         "On this SSD, a jump costs as much as 9 blocks. With many requests at once, it is much less.",
       ),
-      both("In memory, a jump costs less than a block. So the place is not so important."),
+      both("In memory, a jump costs less than a block. For whole blocks, the place counts little."),
     ]);
   });
 });

@@ -1,6 +1,6 @@
 /** The shots of the scene, in order. The timeline goes from shot to shot. */
 import { DEVICES, type Device, timeFor } from "../../../math/disk/time";
-import { type Film, filmOf } from "../../../math/film";
+import { type Film, filmOf, lit } from "../../../math/film";
 import { BLOCKS, twentyOf } from "./file";
 
 /** The bars of the scene. Each of them has its own place in the film. */
@@ -31,14 +31,17 @@ const KB = 4;
 /** The short texts. In the tall form, each of them can have two lines. */
 export const NOTES = {
   slow: ["The film is 1000 times slower than the disk."],
-  far: ["Thousands of other blocks lie between two pieces."],
+  far: ["Millions of other blocks lie between two pieces."],
   faster: ["The film is now 100 times slower than the disk."],
-  arm: ["The arm must move, and the disk must turn.", `${disk.jump} ms is an average.`],
+  arm: [
+    "The arm must move, and the disk must turn.",
+    `${disk.jump} ms is the average of a fast disk.`,
+  ],
   size: [`A block has ${KB} KB, so a piece of ${LONG[0]} blocks has ${KB * LONG[0]} KB.`],
   megabytes: [`A piece now has ${Math.round((KB * LONG[2] * 1024) / 1e6)} MB.`],
   wait: ["Nothing moves in an SSD.", "Here, a jump is only a wait."],
   scale: ["Each bar has its own scale now."],
-  together: ["Then most of the wait goes away.", "Each bar has its own scale now."],
+  together: ["With many requests at once, the waits overlap.", "Each bar has its own scale now."],
   onDisk: [
     `On this disk, a jump costs as much as ${RATIO} blocks.`,
     "On a modern disk, it is hundreds.",
@@ -47,7 +50,10 @@ export const NOTES = {
     `On this SSD, a jump costs as much as ${ratioOf(ssd)} blocks.`,
     "With many requests at once, it is much less.",
   ],
-  inMemory: ["In memory, a jump costs less than a block.", "So the place is not so important."],
+  inMemory: [
+    "In memory, a jump costs less than a block.",
+    "For whole blocks, the place counts little.",
+  ],
 } as const;
 export type NoteId = keyof typeof NOTES;
 export const NOTE_IDS = Object.keys(NOTES) as readonly NoteId[];
@@ -70,11 +76,7 @@ export interface Shot {
   readonly notes: Readonly<Record<NoteId, number>>;
 }
 
-const all = <Key extends string>(keys: readonly Key[], shown: readonly Key[]) =>
-  Object.fromEntries(keys.map((key) => [key, shown.includes(key) ? 1 : 0])) as Readonly<
-    Record<Key, number>
-  >;
-const note = (...shown: readonly NoteId[]) => all(NOTE_IDS, shown);
+const note = (...shown: readonly NoteId[]) => lit(NOTE_IDS, shown);
 
 const log = (value: number): number => Math.log10(value);
 
