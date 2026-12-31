@@ -6,7 +6,7 @@ export const listing: SceneListing = {
   question: "What can a copy say when it cannot reach the others?",
   source: {
     book: "database-system-concepts",
-    chapter: "23, section 23.6.1, and section 10.2.5",
+    chapter: "23, sections 23.4.3 and 23.6, and section 10.2.5",
     pages: [
       [481, 482],
       [1125, 1125],

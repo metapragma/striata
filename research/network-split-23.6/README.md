@@ -1,5 +1,5 @@
 ---
-section: Database System Concepts, 7th edition, sections 10.2.5 and 23.6.1, pages 481 to 482, 1125 and 1133 to 1136
+section: Database System Concepts, 7th edition, sections 10.2.5, 23.4.3 and 23.6, pages 481 to 482, 1125 and 1133 to 1136
 scenes: [network-split]
 date: 2026-12-31
 ---
@@ -32,7 +32,9 @@ What the research changed:
   the cut comes and nobody chooses it.
 - "No answer" is not only an error message. To wait without an end is the same choice ([Brewer
   2012](https://www.infoq.com/articles/cap-twelve-years-later-How-the-Rules-Have-Changed), argument,
-  part).
+  part). In the proof, "available" means that each request to a working machine gets an answer ([Gilbert
+  and Lynch 2002](https://www.cs.princeton.edu/courses/archive/spring22/cos418/papers/cap.pdf), part).
+  The book does not say this.
 - The side of the writer can also pay. If a cut leaves the writer on the small side and the rule asks for
   more than half, then the write is refused, and the old value is still the right one. At the end, the
   person can make this case.
