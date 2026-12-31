@@ -1,5 +1,5 @@
 ---
-section: Database System Concepts, 7th edition, sections 17.8 and 18.9.1, pages 821 to 823 and 880 to 881
+section: Database System Concepts, 7th edition, sections 17.8, 17.9.3, 18.4.3, 18.8.3 and 18.9.1, pages 821 to 822, 826, 859 and 879 to 881
 scenes: [what-a-level-lets-in]
 date: 2026-12-31
 ---
@@ -55,6 +55,7 @@ After this, Ben takes the open change back, and the mug costs 17 again. So nobod
 - The sources were read with a tool that gives text and quotes, not the pictures of a page. "(part)" means that only a part was read.
 - An "open change" is a value that another transaction wrote and did not commit. To read it is a "dirty read". To see a changed value in a second look is a "non-repeatable read", and to see
   a new row is a "phantom".
+- The statements of the scene were compared with these pages of the book. The book does not say what PostgreSQL does at repeatable read, and not which level it uses if nobody chooses. For this, the source is the manual of PostgreSQL.
 - "Calculated" means that a small program of ours counted the cases.
 
 ## Idea 1: Each weaker level may let in one more kind of change
