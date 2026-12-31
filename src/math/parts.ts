@@ -18,6 +18,8 @@ import { roundedBox } from "./outline";
 
 /** Half of the height of the digits and of the large letters, for the size 1: a text with this baseline is in the middle. */
 export const HALF = 0.327;
+/** The same for a word in small letters in the text font: half of the height of the small and the large letters together. */
+export const HALF_WORD = 0.35;
 
 /** The words on the clock of a scene: 2 is 9:02. */
 export const clockAt = (time: number): string => `9:0${time}`;
@@ -139,3 +141,27 @@ export const areaOf = (
   set,
   ...(pressed === undefined ? {} : { pressed }),
 });
+
+/** The left edge of a picture, and its note: the first baseline, and the way to the next line. */
+export interface NoteForm {
+  /** Half of the width of the picture. */
+  readonly half: number;
+  readonly note: { readonly y: number; readonly size: number; readonly line: number | null };
+}
+
+/** Text at the bottom of the picture, from its left edge. If `line` is null, all parts are on one line. */
+export function noteLines<Tone extends string>(
+  key: string,
+  { half, note: { y, size, line } }: NoteForm,
+  parts: readonly string[],
+  tone: Tone,
+  strength: number,
+): readonly Label<Tone>[] {
+  return (line === null ? [parts.join(" ")] : parts).map((text, i) =>
+    typeset<Tone>(`${key} ${i}`, [-half, y + i * (line ?? 0)], text, tone, "note", {
+      anchor: "start",
+      size,
+      strength,
+    }),
+  );
+}

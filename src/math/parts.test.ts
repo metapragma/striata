@@ -3,12 +3,13 @@ import { describe, expect, it } from "vitest";
 import { expectClose } from "../test/approx";
 import { between } from "../test/arbitraries";
 import { boxOf } from "../test/picture";
-import { type Drawing, edgesOf } from "./drawing";
+import { type Drawing, edgesOf, wordsOf } from "./drawing";
 import {
   arcOf,
   areaOf,
   clockAt,
   inMiddle,
+  noteLines,
   type PillForm,
   piece,
   pillsOf,
@@ -151,5 +152,19 @@ describe("the small helpers", () => {
     const [, y] = inMiddle<Tone>("a", [0, 10], "80", "on", size).at;
     expect(y).toBeGreaterThan(10);
     expect(y).toBeLessThan(10 + size / 2);
+  });
+});
+
+describe("the note at the bottom", () => {
+  it("has one line, or one line for each part", () => {
+    const parts = ["One.", "Two."];
+    expect(
+      noteLines("note", { half: 40, note: { y: 45, size: 3, line: null } }, parts, "a", 1).map(
+        wordsOf,
+      ),
+    ).toEqual(["One. Two."]);
+    const tall = noteLines("note", { half: 40, note: { y: 45, size: 3, line: 4 } }, parts, "a", 1);
+    expect(tall.map(wordsOf)).toEqual(parts);
+    expect(tall[1]?.at[1]).toBeGreaterThan(tall[0]?.at[1] ?? 0);
   });
 });
