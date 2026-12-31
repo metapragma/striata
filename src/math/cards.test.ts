@@ -2,17 +2,7 @@ import { fc, test } from "@fast-check/vitest";
 import { describe, expect } from "vitest";
 import { expectClose } from "../test/approx";
 import { between, real } from "../test/arbitraries";
-import {
-  AWAY,
-  afterOther,
-  boxAt,
-  cornersOf,
-  reachBetween,
-  spot,
-  THERE,
-  textIn,
-  wire,
-} from "./cards";
+import { AWAY, boxAt, cornersOf, reachBetween, spot, THERE, textIn, wire } from "./cards";
 import { edgesOf } from "./drawing";
 
 const places = fc.tuple(real(80), real(50));
@@ -85,12 +75,5 @@ describe("a text in a box", () => {
     expectClose(left + 100, at[0] + 2 + 100);
     const [, right] = edgesOf(textIn("b", at, width, spot(2, 7, "value", 5, "end"), "8", "tone"));
     expectClose(right + 100, at[0] + width - 2 + 100);
-  });
-});
-
-describe("a text at the place of another one", () => {
-  test.prop([parts])("does not show before the other one is away", (k) => {
-    expect(Math.min(afterOther(k), afterOther(1 - k))).toBe(0);
-    expect(afterOther(1)).toBe(1);
   });
 });

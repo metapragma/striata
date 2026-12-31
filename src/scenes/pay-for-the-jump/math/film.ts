@@ -1,6 +1,6 @@
 /** The shots of the scene, in order. The timeline goes from shot to shot. */
 import { DEVICES, type Device, timeFor } from "../../../math/disk/time";
-import { type Film, filmOf } from "../../../math/film";
+import { type Film, filmOf, lit } from "../../../math/film";
 import { BLOCKS, twentyOf } from "./file";
 
 /** The bars of the scene. Each of them has its own place in the film. */
@@ -76,11 +76,7 @@ export interface Shot {
   readonly notes: Readonly<Record<NoteId, number>>;
 }
 
-const all = <Key extends string>(keys: readonly Key[], shown: readonly Key[]) =>
-  Object.fromEntries(keys.map((key) => [key, shown.includes(key) ? 1 : 0])) as Readonly<
-    Record<Key, number>
-  >;
-const note = (...shown: readonly NoteId[]) => all(NOTE_IDS, shown);
+const note = (...shown: readonly NoteId[]) => lit(NOTE_IDS, shown);
 
 const log = (value: number): number => Math.log10(value);
 
