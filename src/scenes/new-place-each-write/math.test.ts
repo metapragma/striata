@@ -666,7 +666,7 @@ describe("the words", () => {
     expect(costs(at("One new word, four pages written."), "place")).toBe(
       "4 pages written 1 block emptied",
     );
-    expect(NOTES.read.join(" ")).toBe("The SSD must also read the four pages first.");
+    expect(NOTES.read.join(" ")).toBe("The SSD also reads the four pages first.");
     expect(costs(at("One new word, one page written."), "new")).toBe(
       "1 page written 0 blocks emptied",
     );
