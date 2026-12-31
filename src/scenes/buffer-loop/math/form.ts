@@ -1,4 +1,5 @@
 /** The places and the sizes of the two forms of the picture. */
+import type { BoxRow } from "../../../math/cards";
 import { CAPTION, LABEL_STYLES } from "../../../math/drawing";
 
 export interface Form {
@@ -21,12 +22,7 @@ export interface Form {
   readonly now: number;
   readonly count: { readonly y: number; readonly size: number };
   /** The places of the memory: small boxes in a row, with their name before them. */
-  readonly places: {
-    readonly left: number;
-    readonly top: number;
-    readonly size: readonly [width: number, height: number];
-    readonly gap: number;
-  };
+  readonly places: BoxRow;
   readonly note: number;
 }
 
