@@ -101,6 +101,15 @@ export interface Turning {
 
 const still = (number: number): Turning => ({ from: number, to: number, k: 1 });
 
+/** The number that shows now, and its strength. */
+export function numberNow(value: number | Turning): readonly [number: number, strength: number] {
+  const { from, to, k } = typeof value === "number" ? still(value) : value;
+  if (from === to) {
+    return [to, 1];
+  }
+  return k >= 0.5 ? [to, smooth(within(k, 0.55, 1))] : [from, 1 - smooth(within(k, 0, 0.45))];
+}
+
 export function pageCard(
   key: string,
   at: Place,
@@ -109,12 +118,8 @@ export function pageCard(
   value: number | Turning,
   { light, strength }: Look,
 ): Piece {
-  const { from, to, k } = typeof value === "number" ? still(value) : value;
   const ink = inkOn(light);
-  const [number, shows] =
-    from === to || k >= 0.5
-      ? [to, from === to ? 1 : smooth(within(k, 0.55, 1))]
-      : [from, 1 - smooth(within(k, 0, 0.45))];
+  const [number, shows] = numberNow(value);
   return {
     surfaces: [
       {
@@ -153,6 +158,7 @@ export interface LineForm {
 const nameAt = ({ width, pad }: LineForm): number => pad - width / 2;
 const wordsAt = ({ width, pad }: LineForm): number => width / 2 - pad;
 
+/** A line with an empty name has its words in the middle. */
 export function logLine(
   key: string,
   at: Place,
@@ -161,6 +167,7 @@ export function logLine(
   { light, strength }: Look,
 ): Piece {
   const ink = inkOn(light);
+  const isNamed = name !== "";
   return {
     surfaces: [
       {
@@ -172,17 +179,17 @@ export function logLine(
       },
     ],
     labels: [
-      ...(name === ""
-        ? []
-        : [
+      ...(isNamed
+        ? [
             centered(`${key} name`, shifted(at, nameAt(form), 0), name, ink, "note", {
               anchor: "start",
               size: form.nameSize,
               strength: strength * namedAt(form.nameSize),
             }),
-          ]),
-      centered(`${key} words`, shifted(at, wordsAt(form), 0), words, ink, "value", {
-        anchor: "end",
+          ]
+        : []),
+      centered(`${key} words`, shifted(at, isNamed ? wordsAt(form) : 0, 0), words, ink, "value", {
+        anchor: isNamed ? "end" : "middle",
         size: form.size,
         strength,
       }),
@@ -196,7 +203,11 @@ export function emptyLine(
   at: Place,
   form: LineForm,
   strength: number,
-  words: { readonly text: string; readonly size: number } | null = null,
+  words: {
+    readonly text: string;
+    readonly size: number;
+    readonly tone?: Paint<Tone>;
+  } | null = null,
 ): Piece {
   return {
     surfaces: [
@@ -212,7 +223,7 @@ export function emptyLine(
       words === null
         ? []
         : [
-            centered(`${key} words`, at, words.text, "muted", "note", {
+            centered(`${key} words`, at, words.text, words.tone ?? "muted", "note", {
               size: words.size,
               strength,
             }),

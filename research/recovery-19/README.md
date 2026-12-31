@@ -273,8 +273,8 @@ method, and it shows the opposite of our surprise.
   counts a line only when it is on the disk.
 - Argument, from the two books: the write of the last line must be one step. The chapter about file systems says
   that a disk writes 512 bytes completely or not at all. SQLite does not count on this by default
-  ([SQLite](https://www.sqlite.org/atomiccommit.html), practice, part). The scene says it in one sentence and has
-  no picture for it.
+  ([SQLite](https://www.sqlite.org/atomiccommit.html), practice, part). The scene shows half of
+  the last line, and the result stays old.
 
 **Recommendation.** The two disks as the question, and then every crash place. The reason is the structure: the
 result is a class of the whole list, and the picture shows each class as one surface with one edge. At the end,
