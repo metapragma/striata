@@ -136,7 +136,7 @@ export const scene = defineScene<WeldParams, WeldModel>({
         go(0.5, "given", gets),
         rest(1.8, gets),
         go(0.6, "equal", equal),
-        rest(2, equal),
+        rest(3.6, equal),
       ],
     },
     {
@@ -208,6 +208,8 @@ export const scene = defineScene<WeldParams, WeldModel>({
         rest(2, ring),
         go(0.5, "endless", endless),
         rest(3.4, endless),
+        go(0.5, "refused", endless),
+        rest(1.8, endless),
       ],
     },
     {

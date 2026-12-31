@@ -22,10 +22,12 @@ export const NOTES = {
   unknown: ["X and Y stand for types. A compiler", "often does not know them at the start."],
   same: ["Y is one type. So it is here only once,", "and each use is a line to it."],
   known: ["int is a type that we know: whole numbers.", "Z is one more unknown type."],
+  subtypes: ["There are no subtypes here.", "With subtypes, less than equal is enough."],
   frame: ["Types that touch in one frame are equal."],
   name: ["This way to make two types equal", "has the name unification."],
   error: ["The compiler then says that the types", "do not match."],
   endless: ["Z would be Z → Z. This would be", "(Z → Z) → (Z → Z), and so on."],
+  refused: ["So most compilers refuse it."],
   own: ["Click a type at the upper right", "to change it."],
 } as const satisfies Record<string, readonly string[]>;
 export type NoteId = keyof typeof NOTES;
@@ -87,7 +89,7 @@ export const FILM = filmOf<Shot>(
 
     ["right", { ...only("first"), ...RIGHT, ...note("known") }],
     ["given", ALL],
-    ["equal", { ...bright("left top", "right top"), ...signs(0) }],
+    ["equal", { ...bright("left top", "right top"), ...signs(0), ...note("subtypes") }],
 
     ["tops", { joined: 1, ...note("frame") }],
     ["equal inputs", { ...bright("left input", "right input"), ...signs(1) }],
@@ -116,6 +118,7 @@ export const FILM = filmOf<Shot>(
     ["Y is a function", { joined: 5 }],
     ["ring", { answer: 1 }],
     ["endless", note("endless")],
+    ["refused", note("refused")],
 
     ["apart for you", APART],
     ["first again", { ...again("first"), ...ALL }],
