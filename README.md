@@ -252,7 +252,8 @@ code of its own. The parts are:
   gives the tone of the words on a surface. `alongWay` bends a text with a strip.
   With `dot` the dot of an i shows the color of an object, in the styles with the
   picture font.
-- `areas`: places for a click.
+- `areas`: places for a click. A second click on an area with `pressed` takes the
+  choice back, and a click on an area with `startsAgain` takes back all of its values.
 - `moving`: parts that go over the other parts.
 
 The color of a line, a dot or a text can be between two tones: `{ from, to, k }`.
@@ -268,6 +269,8 @@ of the picture between two shots, and the number of a shot.
 work with a name in it, words in a pill with a click area, and the time on a clock.
 `src/math/cards.ts` is for things that have cards: a box from its corner, a text at a
 place in a box, and a line from a question to the card that must answer.
+`src/math/recovery/` has what the scenes about a crash share: a disk and its repair, a
+page, a line of the log, and a button.
 `outsideOf` in `src/test/picture.ts` finds the parts that leave the picture. Use it
 in the test of each flat scene.
 
