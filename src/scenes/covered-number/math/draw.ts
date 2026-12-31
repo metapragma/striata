@@ -432,14 +432,15 @@ function drawMachine(form: Form, moment: Moment): Parts {
   };
 }
 
-/** A line between two equal parts of the two results. */
+/** A line between two equal parts of the two results. Two empty rows have one line, at the place of a first tile. */
 function drawLines(form: Form, moment: Moment): Parts {
   const { rows, tile, line } = form;
   const { before, after } = moment;
   const pairsIn = (shot: Shot): number => {
     const [out, promised] = [outIn(shot), promisedOf(shot.sum)];
     const isSame = out.tiles === promised.tiles && out.cover && promised.cover;
-    return shot.compares ? Math.min(out.tiles, promised.tiles) + (isSame ? 1 : 0) : 0;
+    const pairs = Math.min(out.tiles, promised.tiles) + (isSame ? 1 : 0);
+    return shot.compares ? Math.max(pairs, areEqual(shot) ? 1 : 0) : 0;
   };
   const count = Math.max(pairsIn(before), pairsIn(after));
   return {
@@ -477,7 +478,7 @@ function pillsIn(form: Form, moment: Moment) {
     );
   return {
     covers: row("cover", ["no n", "n is first", "n is second"], (i) => i === Math.max(cover, 0)),
-    looks: row("looks", ["looks at first", "looks at second"], (i) => SIDES[i] === sum.looks),
+    looks: row("looks", ["look at first", "look at second"], (i) => SIDES[i] === sum.looks),
   };
 }
 

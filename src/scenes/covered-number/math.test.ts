@@ -373,6 +373,11 @@ describe("the picture", () => {
         expect(seen.result, where).toBe(
           out.replaceAll("x", "X").replace(/\(.*\)/, waits ? rest : ""),
         );
+        // Lean writes n + 1 for a tile and then n. The picture says so if a person can see it.
+        const isLean = looks === "second" && p.cover > 0 && p.first + p.second > 0;
+        expect(seen.note.startsWith(isLean ? "Lean writes n + 1" : "Click a length"), where).toBe(
+          true,
+        );
         const tiles = "X".repeat(p.first + p.second);
         expect(seen.promised, where).toBe(`${tiles}${p.cover > 0 ? "n" : ""}`);
         expect(seen.sees, where).toBe(waits ? "not known" : "empty");
@@ -399,7 +404,7 @@ describe("the picture", () => {
         looks: p.looks,
       }).caption;
       expect(last).toBe(
-        waits ? "It is true, but it needs a proof." : `The compiler sees it: ${total}.`,
+        waits ? "Equal, but this needs a proof." : `The compiler sees it: ${total}.`,
       );
     }
     expect(CHOICES).toHaveLength(54);
@@ -439,8 +444,8 @@ describe("the picture", () => {
           "no n",
           "n is first",
           "n is second",
-          "looks at first",
-          "looks at second",
+          "look at first",
+          "look at second",
         ]);
         // The choice of the person is filled. It is a switch if the scene does not make it alone.
         const filled = picture.surfaces.filter(({ key }) => /^(cover|looks) \d$/.test(key));
@@ -466,7 +471,9 @@ describe("the picture", () => {
         const pairs = rows.promised.filter(
           (one, i) => one.sign === rows.result[i]?.sign && compares,
         );
-        expect(lines, where).toHaveLength(pairs.length);
+        // Two empty rows are the same, too: 0 is 0.
+        const isEmpty = rows.promised.length === 0 && rows.result.length === 0 && compares;
+        expect(lines, where).toHaveLength(isEmpty ? 1 : pairs.length);
         rows.result.forEach(({ box }, i) => {
           expect(box.left, where).toBeCloseTo(rows.promised[i]?.box.left ?? Number.NaN, 6);
         });
@@ -648,13 +655,13 @@ const STORY: readonly (readonly [caption: string, isTrue: (end: Seen) => readonl
   ["Its type has the length: 2 + 1.", (end) => [end.head === "2 + 1"]],
   ["The code promises a list of 3.", (end) => [end.promised === "XXX", end.result === ""]],
   ["To add, look at the first one.", (end) => [end.sees === "a tile", end.first === "XX"]],
-  ["A tile? It goes out. Look again.", (end) => [end.result === "XX", end.sees === "empty"]],
-  ["Empty? The second goes out.", (end) => [end.second === "-", end.result === "XXX"]],
+  ["A tile? It comes out. Look again.", (end) => [end.result === "XX", end.sees === "empty"]],
+  ["Empty? The second comes out.", (end) => [end.second === "-", end.result === "XXX"]],
   ["3 came out, and 3 was promised.", (end) => [end.answers.join() === "3,3", end.isAnswer]],
 
   ["Now a length is only a name: n.", (end) => [end.second === "n", end.promised === "n"]],
   ["0 + n: the first one is empty.", (end) => [end.head === "0 + n", end.sees === "empty"]],
-  ["So n goes out whole, unopened.", (end) => [end.second === "_", end.result === "n"]],
+  ["So n comes out whole, unopened.", (end) => [end.second === "_", end.result === "n"]],
   ["0 + n is n. The compiler agrees.", (end) => [end.isAnswer, end.lines.length === 1]],
 
   ["Now n is the first one: n + 0.", (end) => [end.head === "n + 0", end.first === "n"]],
@@ -663,8 +670,9 @@ const STORY: readonly (readonly [caption: string, isTrue: (end: Seen) => readonl
   ["A tile or empty? Nobody knows.", (end) => [end.sees === "not known", end.result === ""]],
   ["So n + 0 stays as it is.", (end) => [end.result === "(n + 0)"]],
   [
-    "For the compiler, this is not n.",
+    "The compiler cannot see it is n.",
     (end) => [
+      end.note.includes("refuses"),
       end.result === "(n + 0)",
       end.promised === "n",
       !end.isAnswer,
@@ -674,24 +682,24 @@ const STORY: readonly (readonly [caption: string, isTrue: (end: Seen) => readonl
 
   ["In the run, n has a value: 2.", (end) => [end.head === "2 + 0", end.first === "XX"]],
   ["Then nothing waits: 2 comes out.", (end) => [end.answers.join() === "2,2", end.isAnswer]],
-  ["The same for 0, 1, 3 and each n.", (end) => [end.answers.join() === "3,3", end.isAnswer]],
+  ["The same for 0, 1 and 3.", (end) => [end.answers.join() === "3,3", end.isAnswer]],
   ["But nobody can try each n.", (end) => [end.note === "There is no last number."]],
 
   ["A proof needs only two parts.", (end) => [end.head === "n + 0", !end.isAnswer]],
   ["The start: 0 + 0 is 0.", (end) => [end.head === "0 + 0", end.answers.join() === "0,0"]],
   ["The step: put one tile before n.", (end) => [end.first === "Xn", end.promised === "Xn"]],
-  ["The tile goes out. n + 0 is left.", (end) => [end.result === "X(n + 0)", !end.isAnswer]],
-  ["If n + 0 is n, this fits, too.", (end) => [end.result === "Xn", end.isAnswer]],
+  ["A tile comes out. n + 0 is left.", (end) => [end.result === "X(n + 0)", !end.isAnswer]],
+  ["If n fits, then 1 + n fits, too.", (end) => [end.result === "Xn", end.isAnswer]],
   ["So it is true for each n.", (end) => [end.note === "From 0 to 1, from 1 to 2, and so on."]],
-  ["A person or a tool must prove it.", (end) => [end.note.includes("does not search for it")]],
+  ["A person or a tool must prove it.", (end) => [end.note.includes("checks each proof")]],
 
   ["Lean looks at the second one.", (end) => [end.head === "n + 0", end.sees === "empty"]],
-  ["There, n + 0 is n at once.", (end) => [end.result === "n", end.isAnswer]],
+  ["In Lean, n + 0 is n at once.", (end) => [end.result === "n", end.isAnswer]],
   [
-    "But there, 0 + n has to wait.",
+    "But in Lean, 0 + n has to wait.",
     (end) => [end.head === "0 + n", end.result === "(0 + n)", !end.isAnswer],
   ],
-  ["It is true, but it needs a proof.", (end) => [end.result === "(n + 2)", !end.isAnswer]],
+  ["Equal, but this needs a proof.", (end) => [end.result === "(n + 2)", !end.isAnswer]],
 ];
 
 describe("the sentences", () => {

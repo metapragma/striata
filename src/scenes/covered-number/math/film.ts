@@ -11,13 +11,14 @@ export const NOTES = {
   check: ["The compiler checks this", "before the program runs."],
   name: ["The program is not running yet,", "so n has no value."],
   order: ["For example: the code joins a list", "with an empty list."],
-  same: ["This is not an error. The sum that waits", "is a result, too."],
   script: ["A type Join that you write in TypeScript", "stops in the same way."],
+  refused: ["n was promised, so the compiler", "refuses the code."],
   last: ["There is no last number."],
   chain: ["From 0 to 1, from 1 to 2, and so on."],
-  tool: ["In Lean and Agda, the compiler checks", "the proof. It does not search for it."],
+  tool: ["Lean and Agda are languages with proofs.", "There, the compiler checks each proof."],
   others: ["Agda, Rocq and Idris look at the first one."],
-  own: ["Click a row of tiles to change it."],
+  own: ["Click a length at the top to change it."],
+  words: ["Lean writes n + 1 for a tile and then n."],
 } as const satisfies Record<string, readonly string[]>;
 export type NoteId = keyof typeof NOTES;
 
@@ -88,8 +89,8 @@ const SHOTS = shotsFrom<Shot>(START, ONCE, [
   ["n first", { ...NEW, sum: sum(n(), known(0)), note: "order" }],
   ["ask", {}],
   ["not known", { machine: true }],
-  ["waits", { waits: "sum", note: "same" }],
-  ["not n", { compares: true, note: "script" }],
+  ["waits", { waits: "sum", note: "script" }],
+  ["not n", { compares: true, note: "refused" }],
 
   ["value", { ...NEW, sum: sum(known(2), known(0)), opens: true, bright: ["first"] }],
   ["run 1", { machine: true, moves: 1, bright: ["first"] }],
@@ -127,6 +128,10 @@ export interface Moment {
 }
 export const FILM = filmWith<Shot, Moment>(SHOTS, (before, after, k) => ({ before, after, k }));
 
+/** In this sum, a number has some tiles and then n, and the words have the order of Lean: n + 1. */
+const isInOrderOfLean = ({ first, second, looks }: Sum): boolean =>
+  looks === "second" && (first.cover || second.cover) && first.tiles + second.tiles > 0;
+
 /** The shot for the sum of the person: the machine has done all that it can do. */
 export const shotFor = (shot: Shot, own: Sum): Shot => ({
   ...shot,
@@ -135,4 +140,5 @@ export const shotFor = (shot: Shot, own: Sum): Shot => ({
   machine: true,
   waits: resultOf(own).behind === "sum" ? "sum" : "no",
   compares: true,
+  note: isInOrderOfLean(own) ? "words" : shot.note,
 });

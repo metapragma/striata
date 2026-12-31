@@ -2,7 +2,7 @@ import type { SceneListing } from "../define";
 
 export const listing: SceneListing = {
   id: "covered-number",
-  title: "Type equality: a covered number",
+  title: "Type equality: a number without a value",
   question: "When does a compiler see that two types are the same?",
   source: {
     book: "advanced-types",

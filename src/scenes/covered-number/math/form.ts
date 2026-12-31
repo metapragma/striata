@@ -64,16 +64,16 @@ const NOTE = LABEL_STYLES.note.size;
 export const WIDE: Form = {
   half: -CAPTION[0],
   rows: {
-    first: { left: -47, top: -17, width: 51 },
-    second: { left: 16, top: -17, width: 51 },
-    result: { left: -47, top: 7.4, width: 114 },
-    promised: { left: -47, top: 24, width: 114 },
+    first: { left: -47, top: -18.6, width: 51 },
+    second: { left: 16, top: -18.6, width: 51 },
+    result: { left: -47, top: 5.8, width: 114 },
+    promised: { left: -47, top: 22.4, width: 114 },
   },
   tile: { step: 10.6, size: [9.8, 10.6], round: 2.2 },
   edge: 1.3,
   cover: { width: 29, fades: 11, word: 7.6 },
   waits: { word: 7, room: 4 },
-  head: { y: -21, size: 8.4, plus: 10 },
+  head: { y: -22.6, size: 8.4, plus: 10 },
   names: {
     lengths: ["first length", "second length"],
     gap: 2.4,
@@ -85,8 +85,8 @@ export const WIDE: Form = {
   machine: { edge: 1.5, down: 1.8, height: 8.6, word: 5.4, room: 3 },
   line: { width: 0.5, gap: 1.2 },
   pills: {
-    cover: { at: [-81.8, 41.4], height: 7, room: 3.2, gap: 2, size: 4.8 },
-    looks: { at: [8, 41.4], height: 7, room: 3.2, gap: 2, size: 4.8 },
+    cover: { at: [-81.8, 39.8], height: 7, room: 3.2, gap: 2, size: 4.8 },
+    looks: { at: [8, 39.8], height: 7, room: 3.2, gap: 2, size: 4.8 },
   },
   note: { y: 48.4, size: NOTE, line: null },
 };

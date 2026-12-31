@@ -22,13 +22,13 @@ const join = "join puts two lists together.";
 const length = "Its type has the length: 2 + 1.";
 const promise = "The code promises a list of 3.";
 const looks = "To add, look at the first one.";
-const tile = "A tile? It goes out. Look again.";
-const whole = "Empty? The second goes out.";
+const tile = "A tile? It comes out. Look again.";
+const whole = "Empty? The second comes out.";
 const three = "3 came out, and 3 was promised.";
 
 const name = "Now a length is only a name: n.";
 const zero = "0 + n: the first one is empty.";
-const unopened = "So n goes out whole, unopened.";
+const unopened = "So n comes out whole, unopened.";
 const agrees = "0 + n is n. The compiler agrees.";
 
 const other = "Now n is the first one: n + 0.";
@@ -46,28 +46,28 @@ const reply = ({ guess }: SumModel): string => {
 };
 const nobody = "A tile or empty? Nobody knows.";
 const stays = "So n + 0 stays as it is.";
-const refused = "For the compiler, this is not n.";
+const refused = "The compiler cannot see it is n.";
 
 const value = "In the run, n has a value: 2.";
 const done = "Then nothing waits: 2 comes out.";
-const each = "The same for 0, 1, 3 and each n.";
+const each = "The same for 0, 1 and 3.";
 const cannot = "But nobody can try each n.";
 
 const parts = "A proof needs only two parts.";
 const start = "The start: 0 + 0 is 0.";
 const step = "The step: put one tile before n.";
-const left = "The tile goes out. n + 0 is left.";
-const same = "If n + 0 is n, this fits, too.";
+const left = "A tile comes out. n + 0 is left.";
+const same = "If n fits, then 1 + n fits, too.";
 const all = "So it is true for each n.";
 const tool = "A person or a tool must prove it.";
 
 const lean = "Lean looks at the second one.";
-const leanDone = "There, n + 0 is n at once.";
-const leanWaits = "But there, 0 + n has to wait.";
+const leanDone = "In Lean, n + 0 is n at once.";
+const leanWaits = "But in Lean, 0 + n has to wait.";
 
 const now = "Now change the picture.";
 const explore = ({ fits, total }: SumModel): string =>
-  fits ? `The compiler sees it: ${total}.` : "It is true, but it needs a proof.";
+  fits ? `The compiler sees it: ${total}.` : "Equal, but this needs a proof.";
 
 /**
  * A length in a type is a row of tiles, and a length without a value is a cover with the name n. The addition looks
@@ -86,7 +86,7 @@ export const scene = defineScene<SumParams, SumModel>({
         label: "What comes out for n + 0?",
         min: 1,
         max: 3,
-        options: ["n, as before", "0", "Nothing: the sum has to wait"],
+        options: ["n, as before", "0", "n + 0: the sum has to wait"],
       },
     },
     first: { initial: 0, snap: true, control: { kind: "direct", min: 0, max: MOST } },
