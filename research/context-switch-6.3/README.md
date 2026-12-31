@@ -1,5 +1,5 @@
 ---
-section: Operating Systems, Three Easy Pieces, version 1.10, section 6.3 (second half), sections 4.1, 4.5, 15.5 and 23.2, PDF pages 51 to 52, 56 to 58, 86 to 89, 180 and 300
+section: Operating Systems, Three Easy Pieces, version 1.10, section 6.2 (the new kernel stack), section 6.3 (second half), sections 4.1, 4.5, 15.5 and 23.2, PDF pages 51 to 52, 56 to 58, 82 to 84, 86 to 89, 180 and 300
 scenes: [in-as-a-out-as-b]
 date: 2026-12-31
 ---
@@ -108,7 +108,8 @@ A step to another pile changes what the next "take" gives, and nothing else in t
   ([University of Alaska](https://www.cs.uaf.edu/2015/fall/cs301/lecture/11_16_thread_user.html)).
 - Practice: kernels keep the notes at different places. In the slides of Virginia, both are on the kernel stack. In xv6 for RISC-V, both are outside of it: one in a page for the trap
   ([the xv6 book, 4.2](https://xv6-guide.github.io/xv6-riscv-book/Ch4.S2.html)), and one in the record of the process. The function then uses the restored return address and the
-  restored stack ([the xv6 book, 7.2](https://xv6-guide.github.io/xv6-riscv-book/Ch7.S2.html)). The scene draws the first way. The result is the same.
+  restored stack ([the xv6 book, 7.2](https://xv6-guide.github.io/xv6-riscv-book/Ch7.S2.html)). The book also keeps the registers that the switch saves in the record of the process, and not on the stack
+  (PDF pages 57 and 87 to 89). The scene draws the first way. The result is the same.
 - Practice: that kernel never goes straight from one process to the next one. In between it runs a scheduler with an own stack ([MIT](https://pdos.csail.mit.edu/6.1810/2024/lec/l-threads.txt)). A small system from Oxford has no scheduler process, but its kernel runs on a stack of its own
   ([Oxford](https://spivey.oriel.ox.ac.uk/digisys-x/Lecture_14)). Another teaching kernel goes straight: one thread calls `switch_threads()`, and another thread starts to run ([Pintos at Berkeley](https://cs162.org/static/proj/pintos-docs/docs/threads/understanding-threads/)).
   The scene goes straight, and a note says that others do not.
