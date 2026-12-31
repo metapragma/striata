@@ -1,8 +1,9 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
-import type { Drawing, Label, Place } from "../../math/drawing";
+import type { Drawing, Label } from "../../math/drawing";
 import { wordsOf } from "../../math/drawing";
 import { between } from "../../test/arbitraries";
+import { areasOnAreas, boundsOf } from "../../test/area";
 import { captionsOf, restsOf } from "../../test/film";
 import {
   boxOf,
@@ -139,15 +140,6 @@ function placesIn(picture: Picture): readonly number[] {
 /** The names with a row in cream. */
 const creamRows = (picture: Picture): readonly string[] =>
   NAMES.filter((name) => strengthOf(picture, `row ${name} answer`) === 1);
-const boundsOf = (places: readonly Place[]) => {
-  const [xs, ys] = [places.map(([x]) => x), places.map(([, y]) => y)];
-  return {
-    left: Math.min(...xs),
-    right: Math.max(...xs),
-    top: Math.min(...ys),
-    bottom: Math.max(...ys),
-  };
-};
 
 const film = between(0, shotOf("try")).map((shot) => ({ ...START, shot }));
 const mine = fc.constantFrom(...everyWay).map(([asks, gone]) => own(asks, gone));
@@ -535,14 +527,7 @@ describe("the clicks", () => {
           expect(row.top).toBeGreaterThan(box.top);
           expect(row.bottom).toBeLessThan(box.bottom);
         }
-        for (const [i, a] of boxes.entries()) {
-          for (const b of boxes.slice(i + 1)) {
-            const over =
-              Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1e-9 &&
-              Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1e-9;
-            expect(over).toBe(false);
-          }
-        }
+        expect(areasOnAreas(picture.areas)).toEqual([]);
       }
     }
     for (const name of FILM.names.filter((one) => one !== "try")) {

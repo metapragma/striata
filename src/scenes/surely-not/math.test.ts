@@ -1,8 +1,9 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
-import type { Drawing, Label, Line, Place, Surface } from "../../math/drawing";
+import type { Drawing, Label, Line, Surface } from "../../math/drawing";
 import { wordsOf } from "../../math/drawing";
 import { between } from "../../test/arbitraries";
+import { boundsOf } from "../../test/area";
 import { captionsOf, restsOf } from "../../test/film";
 import {
   boxOf,
@@ -167,15 +168,6 @@ const fullIn = (picture: Picture): readonly number[] =>
   picture.surfaces
     .filter(({ key, strength }) => key.startsWith("full ") && strength === 1)
     .map(({ key }) => Number(key.slice(5)));
-const boundsOf = (places: readonly Place[]) => {
-  const [xs, ys] = [places.map(([x]) => x), places.map(([, y]) => y)];
-  return {
-    left: Math.min(...xs),
-    right: Math.max(...xs),
-    top: Math.min(...ys),
-    bottom: Math.max(...ys),
-  };
-};
 const middleOf = (part: Surface<Tone> | Line<Tone>): number => {
   const { left, right } = boundsOf("outline" in part ? part.outline : part.points);
   return (left + right) / 2;
