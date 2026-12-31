@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 366 96" width="1830" height="480"><rect width="366" height="96" fill="#2f0d17"/><text x="8" y="13" font-size="5.4" text-anchor="start" font-family="Newsreader, serif" xml:space="preserve"><tspan fill="#f4e7dd">The type says nothing about the block</tspan></text>
+<rect x="8" y="22" width="44" height="50" rx="5" fill="none" stroke="#f1916b" stroke-width="0.8"/>
+<text x="12" y="31" font-size="5" text-anchor="start" font-family="Hanken Grotesk, sans-serif" xml:space="preserve"><tspan fill="#f1916b">block m</tspan></text>
+<rect x="19" y="42" width="22" height="20" rx="3" fill="#f1916b"/>
+<text x="30" y="55.4" font-size="9" text-anchor="middle" font-family="Newsreader, serif" xml:space="preserve"><tspan fill="#280a13">7</tspan></text>
+<rect x="66" y="34" width="52" height="16" rx="3" fill="#8fc4ca"/>
+<text x="92.0" y="44.2" font-size="5.6" text-anchor="middle" font-family="Newsreader, serif" xml:space="preserve"><tspan fill="#280a13">f = x =&gt; x + *p</tspan></text>
+<path d="M 66 44 L 41.6 51" stroke="#f4e7dd" stroke-width="0.6"/><circle cx="41.6" cy="51" r="1.3" fill="#f4e7dd"/>
+<text x="66" y="60" font-size="4.8" text-anchor="start" font-family="Hanken Grotesk, sans-serif" xml:space="preserve"><tspan fill="#f4e7dd">number → number</tspan></text>
+<text x="8" y="86" font-size="5.2" text-anchor="start" font-family="Newsreader, serif" xml:space="preserve"><tspan fill="#f4e7dd">The check sees no reason to refuse it.</tspan></text>
+<text x="128" y="13" font-size="5.4" text-anchor="start" font-family="Newsreader, serif" xml:space="preserve"><tspan fill="#f4e7dd">The block ends, and f still leads into it</tspan></text>
+<rect x="128" y="22" width="44" height="50" rx="5" fill="none" stroke="#411a25" stroke-width="0.8"/>
+<text x="132" y="31" font-size="5" text-anchor="start" font-family="Hanken Grotesk, sans-serif" xml:space="preserve"><tspan fill="#ba9a9b">block m</tspan></text>
+<rect x="139" y="42" width="22" height="20" rx="3" fill="#411a25"/>
+<text x="150" y="55.4" font-size="6" text-anchor="middle" font-family="Newsreader, serif" xml:space="preserve"><tspan fill="#f4e7dd">empty</tspan></text>
+<rect x="186" y="34" width="52" height="16" rx="3" fill="#8fc4ca"/>
+<text x="212.0" y="44.2" font-size="5.6" text-anchor="middle" font-family="Newsreader, serif" xml:space="preserve"><tspan fill="#280a13">f = x =&gt; x + *p</tspan></text>
+<path d="M 186 44 L 161.6 51" stroke="#f4e7dd" stroke-width="0.6"/><circle cx="161.6" cy="51" r="1.3" fill="#f4e7dd"/>
+<text x="186" y="60" font-size="4.8" text-anchor="start" font-family="Hanken Grotesk, sans-serif" xml:space="preserve"><tspan fill="#f4e7dd">number → number</tspan></text>
+<text x="186" y="68" font-size="4.8" text-anchor="start" font-family="Hanken Grotesk, sans-serif" xml:space="preserve"><tspan fill="#f4e7dd">f(1) goes wrong</tspan></text>
+<text x="128" y="86" font-size="5.2" text-anchor="start" font-family="Newsreader, serif" xml:space="preserve"><tspan fill="#f4e7dd">The type did not say that f reads the block.</tspan></text>
+<text x="248" y="13" font-size="5.4" text-anchor="start" font-family="Newsreader, serif" xml:space="preserve"><tspan fill="#f4e7dd">An effect on the arrow names the block</tspan></text>
+<rect x="248" y="22" width="44" height="50" rx="5" fill="none" stroke="#f1916b" stroke-width="0.8"/>
+<text x="252" y="31" font-size="5" text-anchor="start" font-family="Hanken Grotesk, sans-serif" xml:space="preserve"><tspan fill="#f1916b">block m</tspan></text>
+<rect x="259" y="42" width="22" height="20" rx="3" fill="#f1916b"/>
+<text x="270" y="55.4" font-size="9" text-anchor="middle" font-family="Newsreader, serif" xml:space="preserve"><tspan fill="#280a13">7</tspan></text>
+<rect x="306" y="34" width="52" height="16" rx="3" fill="#8fc4ca"/>
+<text x="332.0" y="44.2" font-size="5.6" text-anchor="middle" font-family="Newsreader, serif" xml:space="preserve"><tspan fill="#280a13">f = x =&gt; x + *p</tspan></text>
+<path d="M 306 44 L 281.6 51" stroke="#f4e7dd" stroke-width="0.6"/><circle cx="281.6" cy="51" r="1.3" fill="#f4e7dd"/>
+<text x="306" y="60" font-size="4.8" text-anchor="start" font-family="Hanken Grotesk, sans-serif" xml:space="preserve"><tspan fill="#f4e7dd">number → number</tspan></text>
+<text x="306" y="68" font-size="4.8" text-anchor="start" font-family="Hanken Grotesk, sans-serif" xml:space="preserve"><tspan fill="#f1916b">reads m</tspan></text>
+<text x="248" y="86" font-size="5.2" text-anchor="start" font-family="Newsreader, serif" xml:space="preserve"><tspan fill="#f1916b">m</tspan><tspan fill="#f4e7dd"> is in the type, so f may not leave.</tspan></text></svg>
