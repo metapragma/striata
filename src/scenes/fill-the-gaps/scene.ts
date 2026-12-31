@@ -54,7 +54,7 @@ const error = "No type equals both: a type error.";
 
 const explore = ({ isFirst, clashes, isOpen }: GapsModel): string => {
   if (isFirst) {
-    return "Repair it: click “absent” at the left.";
+    return "Repair it: add the city at the left.";
   }
   if (clashes > 0) {
     return `Type error: ${clashes === 1 ? "one field is" : "two fields are"} missing.`;

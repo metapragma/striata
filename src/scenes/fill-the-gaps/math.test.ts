@@ -592,14 +592,14 @@ describe("the picture", () => {
 
   it("has the notes and the answer at their shots", () => {
     const expected: Readonly<Record<string, string>> = {
-      equal: "This is so in languages with such rests. TypeScript asks less: x must only fit both.",
+      equal: "This is so in PureScript, for example. TypeScript asks less: x must only fit both.",
       id: "“?” stands for all other fields. Nobody knows them yet.",
       merged: "TypeScript needs no T here. You write { id: number } & { city: string }.",
       used: "This record has no more fields.",
       closed: "A person can write such a type by hand.",
       "id again": "At the left, all others are absent. So S has no others, too.",
       error: "TypeScript gives no error here: there, x can have more fields.",
-      try: "A click adds a field or a rest, or takes it away. The field that the code reads stays.",
+      try: "Click to add or remove a field or a rest. nextId still reads the id, and loud the city.",
     };
     for (const p of SHOTS) {
       for (const { picture } of formsOf(p)) {
@@ -1037,7 +1037,7 @@ describe("the words", () => {
   });
 
   it("say what the types of the person are together", () => {
-    expect(captionAt({})).toBe("Repair it: click “absent” at the left.");
+    expect(captionAt({})).toBe("Repair it: add the city at the left.");
     for (const { p, types } of CHOICES) {
       if (JSON.stringify(types) === JSON.stringify(CLOSED)) {
         continue;

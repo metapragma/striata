@@ -5,7 +5,7 @@ import { type Both, FIELDS, type Field, fill, type RecordType, SIDES, type Side 
 /** The parts of a note. On a phone, each part has its own line. */
 export const NOTES = {
   languages: [
-    "This is so in languages with such rests.",
+    "This is so in PureScript, for example.",
     "TypeScript asks less: x must only fit both.",
   ],
   unknown: ["“?” stands for all other fields.", "Nobody knows them yet."],
@@ -15,8 +15,8 @@ export const NOTES = {
   only: ["At the left, all others are absent.", "So S has no others, too."],
   permits: ["TypeScript gives no error here:", "there, x can have more fields."],
   own: [
-    "A click adds a field or a rest, or takes it",
-    "away. The field that the code reads stays.",
+    "Click to add or remove a field or a rest.",
+    "nextId still reads the id, and loud the city.",
   ],
 } as const;
 export type NoteId = keyof typeof NOTES;
