@@ -332,7 +332,7 @@ describe("the picture", () => {
           (onPage(picture, past) ?? "abort") === action ? "safe" : "not safe",
         );
         expect(marksIn(picture)).toEqual(marks);
-        // "If it wrote commit, that is wrong." and "That is not safe in two pasts."
+        // "If it wrote commit, that is wrong." and "Wrong if it wrote abort or nothing."
         expect(marks.filter((mark) => mark === "not safe")).toHaveLength(wrong);
       }
     }
@@ -357,7 +357,7 @@ describe("the picture", () => {
       // "Two are lost. One still knows." The three that are left are a majority, too.
       expect(words.filter((word) => word === "?")).toHaveLength(DESKS.length - majority);
       expect(words.filter((word) => word === "commit")).toHaveLength(1);
-      // "They write it on three again." The two others that are left had an empty line before.
+      // "The living desks write it again." The two others that are left had an empty line before.
       const again = rowsOf("three again").map((one) => one.words);
       for (const now of again) {
         expect(now.filter((word) => word === "commit")).toHaveLength(majority);

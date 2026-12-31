@@ -53,15 +53,15 @@ const reply = ({ act }: NobodyModel): string => {
 };
 
 const wrote = "One desk. What did it write before?";
-const nothing = "Perhaps nothing: it can still abort.";
+const nothing = "Perhaps nothing: then it will abort.";
 const commit = "Perhaps commit, and told nobody.";
-const abort = "Perhaps abort. It can do that alone.";
+const abort = "Perhaps abort, if a yes came late.";
 const same = "To them, these pasts look the same.";
 
 const abortNow = "So abort now?";
 const breaksOne = "If it wrote commit, that is wrong.";
 const commitNow = "So commit now?";
-const breaksTwo = "That is not safe in two pasts.";
+const breaksTwo = "Wrong if it wrote abort or nothing.";
 const wait = "No action is safe. They must wait.";
 const locks = "Their data stays locked for others.";
 const back = "They wait until the desk is back.";
@@ -77,7 +77,7 @@ const time = "One desk: when must they wait?";
 const direction = "Time goes from left to right.";
 const before = "Lost early: one has not promised.";
 const after = "Lost late: one has the result.";
-const between = "Lost between: nobody alive knows.";
+const between = "All promised, nobody alive knows.";
 const explore = ({ own }: NobodyModel): string => {
   switch (own) {
     case "abort":
@@ -91,11 +91,11 @@ const explore = ({ own }: NobodyModel): string => {
   }
 };
 
-const group = "The cure: let five be the desk.";
-const enough = "More than half write it: enough.";
+const group = "The cure: five desks, not one.";
+const enough = "On more than half, it is final.";
 const twoLost = "Two are lost. One still knows.";
-const again = "They write it on three again.";
-const goOn = "With three left, the trip goes on.";
+const again = "The living desks write it again.";
+const goOn = "With three desks, the trip goes on.";
 
 /**
  * Why three healthy machines must wait for one that is lost. What they have written
@@ -178,7 +178,7 @@ export const scene = defineScene<NobodyParams, NobodyModel>({
         ...show(0.8, "abort now", 0.6, abortNow),
         ...show(0.8, "abort, tested", 1.8, breaksOne),
         ...show(0.8, "commit now", 0.6, commitNow),
-        ...show(0.8, "commit, tested", 1.6, breaksTwo),
+        ...show(0.8, "commit, tested", 2.1, breaksTwo),
         ...show(0.9, "wait", 1.8, wait),
         ...show(0.6, "locks", 1.8, locks),
         go(1.2, "the desk is back", back),
