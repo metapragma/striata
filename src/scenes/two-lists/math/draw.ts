@@ -1,17 +1,11 @@
 /** The picture of a shot, in one of the two forms. */
 import { cornersOf } from "../../../math/cards";
-import {
-  type Area,
-  type Drawing,
-  type Label,
-  type Surface,
-  visible,
-  written,
-} from "../../../math/drawing";
+import { type Area, type Drawing, type Surface, visible, written } from "../../../math/drawing";
 import { afterOther } from "../../../math/film";
-import { mix, mixAll, smooth, within } from "../../../math/motion";
+import { joined, type Layer } from "../../../math/layers";
+import { mixAll, smooth, within } from "../../../math/motion";
 import { heads } from "../../../math/table";
-import { drawTile, type Look, outlineOf } from "../../../math/tile";
+import { bySide, drawTile, type Look, outlineOf } from "../../../math/tile";
 import type { Pair as PairShot, Shot } from "./film";
 import type { Cell, Form, Half, Part } from "./form";
 import { LANGUAGES, maskOf, NUMBERS, PILOT, PLANES, pairOf } from "./pairs";
@@ -22,14 +16,8 @@ const LISTS: Readonly<Record<Half, readonly string[]>> = { language: LANGUAGES, 
 /** The names of the two tables after the cut. */
 const NAMES: Readonly<Record<Half, string>> = { language: "speaks", plane: "flies" };
 
-interface Parts {
-  readonly surfaces: readonly Surface<Tone>[];
-  readonly labels: readonly Label<Tone>[];
-}
-const together = (all: readonly Parts[]): Parts => ({
-  surfaces: all.flatMap(({ surfaces }) => surfaces),
-  labels: all.flatMap(({ labels }) => labels),
-});
+/** The scene has no lines. */
+type Parts = Pick<Layer<Tone>, "surfaces" | "labels">;
 
 /** A tile with its one word. */
 const partOf = (key: string, cell: Cell, word: string, look: Look<Tone>): Parts =>
@@ -42,26 +30,15 @@ const emptyAt = (key: string, cell: Cell, strength: number): Surface<Tone> => ({
   strength,
 });
 
-/** To the side first, and then up or down. So no part of a list goes over the next one. */
-const bySide = (from: Cell, to: Cell, way: number): Cell => {
-  const [aside, up] = [smooth(within(way, 0, 0.5)), smooth(within(way, 0.5, 1))];
-  const cell = mixAll(from, to, aside);
-  return {
-    ...cell,
-    at: [cell.at[0], mix(from.at[1], to.at[1], up)],
-    size: [cell.size[0], mix(from.size[1], to.size[1], up)],
-  };
-};
-
 /** `rows`: the rows that the person has. Then each place of the box is a click area. */
 export function draw(form: Form, shot: Shot, rows: readonly number[] | null): Drawing<Tone> {
   const pilots = pilotsOf(form, shot);
   const names = namesOf(form, shot);
-  const halves = together(NUMBERS.map((number) => halvesOf(form, shot, number)));
+  const halves = joined<Tone>(NUMBERS.map((number) => halvesOf(form, shot, number)));
   // On the way to the edges, the halves go under the names. So a name is whole all the time.
   const isMoving = shot.out > 0 && shot.out < 1;
   const over: readonly Parts[] = isMoving ? [names] : [];
-  const under = together(isMoving ? [pilots, halves] : [pilots, names, halves]);
+  const under = joined<Tone>(isMoving ? [pilots, halves] : [pilots, names, halves]);
   const count = afterOther(shot.answer);
   const number = Math.round(shot.number);
   const word = `${shot.onlyFalse > 0.5 ? "false " : ""}${number === 1 ? "row" : "rows"}`;
@@ -102,7 +79,7 @@ function namesOf(form: Form, shot: Shot): Parts {
   const inBox = smooth(within(shot.box, 0.6, 1));
   // The names stand in their lists before the pilots come.
   const atEdge = 1 - within(shot.lists, 0, 0.85);
-  return together(
+  return joined<Tone>(
     HALVES.flatMap((half) =>
       LISTS[half].map((word, i) => {
         const { there, light } = nameIn(shot, half, i);
@@ -134,7 +111,7 @@ function halvesOf(form: Form, shot: Shot, number: number): Parts {
   const pair = pairIn(shot, number);
   // Many halves with the same word go to one name. Only the first one keeps its word.
   const before = NUMBERS.filter((other) => other < number && pairIn(shot, other).there > 0);
-  return together(
+  return joined<Tone>(
     HALVES.map((half) => {
       const value = places[half];
       const isFirst = !before.some((other) => pairOf(other)[half] === value);
@@ -198,7 +175,7 @@ function pilotsOf(form: Form, shot: Shot): Parts {
       strength: smooth(nameIn(shot, half, i).there) * smooth(within(shot.lists, 0.85, 1)),
     })),
   );
-  return together(
+  return joined<Tone>(
     [corner, ...inRows, ...inLists].map(({ key, cell, strength }) =>
       partOf(key, cell, PILOT, { tone: "pilot", light: 0, strength }),
     ),

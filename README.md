@@ -125,7 +125,7 @@ button "Pause".
 
 A parameter with `snap: true` is a whole number with a discrete meaning, such as
 an index or a switch. It does not move smoothly. It has its new value for the
-whole beat.
+whole beat. A link with another number gives the nearest whole number.
 
 ## Structure
 

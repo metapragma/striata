@@ -26,6 +26,18 @@ describe("takeOver", () => {
     },
   );
 
+  test.prop([directed, fc.integer({ min: -9, max: 9 }), fc.nat(9), real(20)])(
+    "the person's value is the nearest whole number, if only whole numbers have a meaning",
+    (values, min, more, chosen) => {
+      const angle = { min, max: min + more, whole: true };
+      const result = takeOver(values, { angle }, { angle: chosen });
+      const near = Array.from({ length: more + 1 }, (_, i) => min + i);
+      const least = Math.min(...near.map((n) => Math.abs(n - chosen)));
+      expect(near).toContain(result.angle);
+      expect(Math.abs(result.angle - chosen)).toBeCloseTo(least, 9);
+    },
+  );
+
   test.prop([directed, range, value])(
     "a value without a range cannot be replaced",
     (values, angle, chosen) => {

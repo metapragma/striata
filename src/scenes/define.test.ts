@@ -198,6 +198,8 @@ const RANGES: Readonly<Record<string, readonly [min: number, max: number]>> = {
   loose: [1, 4],
   count: [10, 20],
 };
+/** The snap parameters with a control: only whole numbers have a meaning. */
+const WHOLE: readonly string[] = ["mark", "on", "pick", "mode", "soft", "guess", "count"];
 
 function kinds(
   steps: readonly SceneStep<Kinds, Kinds>[],
@@ -431,10 +433,8 @@ function expectedValue(key: string, moment: Moment, overrides: Overrides): numbe
     return directed;
   }
   const [min, max] = range;
-  if (chosen < min) {
-    return min;
-  }
-  return Math.min(chosen, max);
+  const inRange = chosen < min ? min : Math.min(chosen, max);
+  return WHOLE.includes(key) ? Math.round(inRange) : inRange;
 }
 
 // ---- Steps and beats --------------------------------------------------------
@@ -1397,6 +1397,25 @@ describe("snap", () => {
     expect(at(2)).toEqual({ a: 4, b: 8, n: 2 });
     expect(at(3)).toEqual({ a: 2, b: 4, n: 2 });
     expect(at(4)).toEqual({ a: 0, b: 0, n: 2 });
+  });
+
+  it("gives a snap parameter only whole numbers, also from a link", () => {
+    type Both = { readonly place: number; readonly angle: number };
+    const slider = { kind: "slider", label: "Angle", min: 0, max: 4, step: 1 } as const;
+    const scene = defineScene<Both, Both>({
+      id: "link-scene",
+      title: "Link",
+      source: null,
+      params: {
+        place: { initial: 0, snap: true, control: { kind: "direct", min: 0, max: 3 } },
+        angle: { initial: 0, control: slider },
+      },
+      steps: [{ id: "s", duration: 2, caption: "One." }],
+      model: (params) => params,
+      View: NoPicture,
+    });
+    const { params } = scene.frame(1, { place: 1.7, angle: 1.7 });
+    expect(params).toEqual({ place: 2, angle: 1.7 });
   });
 
   test.prop([exactShapes, fromStart])(
