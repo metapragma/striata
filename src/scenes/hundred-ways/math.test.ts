@@ -383,7 +383,9 @@ describe("the film", () => {
 
   it("has no part that comes or goes at once", () => {
     // How well a part shows does not depend on the form.
-    expect(jumpsOf((shot) => model({ ...START, shot }).drawing, shotOf("try"))).toEqual([]);
+    expect(
+      jumpsOf((shot) => model({ ...START, shot }).drawing, shotOf("try"), "lines too"),
+    ).toEqual([]);
   });
 
   it("starts the last step with the picture of the film", () => {
@@ -631,6 +633,6 @@ describe("the captions", () => {
 
   it("shows the picture of the person at the stop of the last step", () => {
     const start = scene.steps.at(-1)?.start ?? 0;
-    expect((scene.frame(start + 0.25, {}).params as WaysParams).shot).toBe(shotOf("try"));
+    expect((scene.frame(start, {}).params as WaysParams).shot).toBe(shotOf("try"));
   });
 });
