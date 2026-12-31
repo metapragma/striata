@@ -51,7 +51,7 @@ const none = "5 has no proof: an empty column.";
 const all = "“All are even” needs one in each.";
 const never = "5 has none, so “all” has no proof.";
 const some = "“Some are even” needs only one.";
-const both = "“Some” has two proofs: 4 and 6.";
+const both = "“Some”: one proof for 4, one for 6.";
 const rule = "n + n is even, for each n.";
 
 const now = "Now pick the values.";
@@ -131,7 +131,7 @@ export const scene = defineScene<ColumnsParams, ColumnsModel>({
         rest(4, result),
         go(0.9, "pick wifi", picks),
         go(0.9, "pick size", picks),
-        rest(1, picks),
+        rest(2.4, picks),
         go(0.6, "no sound", missing),
         rest(3.6, missing),
         go(0.9, "pick sound", whole),
@@ -191,7 +191,7 @@ export const scene = defineScene<ColumnsParams, ColumnsModel>({
         go(0.9, "there is", some),
         rest(1.6, some),
         go(0.8, "2", both),
-        rest(1.4, both),
+        rest(2.2, both),
         go(1, "rule", rule),
         rest(1, rule),
         go(1, "rule picks", rule),

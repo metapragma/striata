@@ -14,5 +14,5 @@ export const listing: SceneListing = {
   },
   first: [],
   place: 40,
-  seconds: 110,
+  seconds: 112,
 };

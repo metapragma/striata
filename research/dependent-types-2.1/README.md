@@ -110,4 +110,5 @@ each column it is a function, and with only one pick it is a pair.
 
 **What the scene must not say.** That a person can pick by hand if the inputs never end. Then a rule
 must pick. Also, that each program without this check fails: the check refuses a function that has no
-value for a setting, even if no run asks for it.
+value for a setting, even if no run asks for it. And not that TypeScript has dependent types: K is a
+type. If the program knows the name only while it runs, the result is again one of all five values.

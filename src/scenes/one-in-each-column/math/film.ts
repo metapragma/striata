@@ -16,7 +16,8 @@ export type ColumnPlace = (typeof PLACES)[number];
 export const NOTES = {
   wrong: ["There are 5 × 5 × 5 = 125 such functions,", "and most of them have a wrong value."],
   code: ["In TypeScript, T[K] is the type of setting K:", "get<K extends keyof T>(name: K): T[K]"],
-  refused: ["A compiler refuses it,", "also if no run asks for sound."],
+  known: ["In TypeScript, this works only for a name", "that the compiler knows."],
+  refused: ["A strict compiler refuses it,", "also if no run asks for sound."],
   depends: ["A type that depends on a value", "is a dependent type."],
   cards: [
     "Each card is one function. The red card",
@@ -24,7 +25,7 @@ export const NOTES = {
   ],
   second: ["The value must be in the column of the name.", "So its type depends on the name."],
   twice: ["Two columns have the same words,", "but wifi on is not sound on."],
-  proof: ["n is even if it is 2 times a whole number.", "This number is the proof."],
+  proof: ["n is even if it is 2 times a whole number.", "The proof is to write it this way."],
   rule: ["There are endless columns, so a rule picks:", "the proof for n + n is 2 × n."],
   own: ["Click a value to pick it.", "Click it again to remove it."],
 } as const satisfies Record<string, readonly string[]>;
@@ -97,8 +98,8 @@ export const FILM = filmOf<Shot>(
 
     ["own columns", { common: 0, ...picks(), ...names(0, 1, 2) }],
     ["code", note("code")],
-    ["pick wifi", { ...picks("wifi on"), ...names(0) }],
-    ["pick size", { ...picks("wifi on", "size M"), ...names(1) }],
+    ["pick wifi", { ...picks("wifi on"), ...names(0), ...note("known") }],
+    ["pick size", { ...picks("wifi on", "size M"), ...names(1), ...note("known") }],
     ["no sound", { ...names(2), ...note("refused") }],
     ["pick sound", { ...picks("wifi on", "size M", "sound off"), ...names(2) }],
     ["function", { ...names(0, 1, 2), ...note("depends") }],

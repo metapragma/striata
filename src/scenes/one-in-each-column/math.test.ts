@@ -471,7 +471,7 @@ describe("the captions", () => {
       ["“All are even” needs one in each.", [], "1 × 0 × 1"],
       ["5 has none, so “all” has no proof.", [], "1 × 0 × 1 = 0"],
       ["“Some are even” needs only one.", ["6 is even proof"], "1 + 0 + 1"],
-      ["“Some” has two proofs: 4 and 6.", ["6 is even proof"], "1 + 0 + 1 = 2"],
+      ["“Some”: one proof for 4, one for 6.", ["6 is even proof"], "1 + 0 + 1 = 2"],
       ["n + n is even, for each n.", SUMS.map(({ name }) => `${name} proof`), ""],
     ] as const) {
       const picture = pictureAt(caption);
