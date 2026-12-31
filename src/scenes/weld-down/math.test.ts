@@ -96,7 +96,7 @@ function solve(left: Tree, right: Tree): "conflict" | "ring" | readonly [Tree, T
   }
   return ends;
 }
-/** The same type with one name for each letter that is still open. */
+/** The same type with one name for each letter that is still unknown. */
 const plain = (type: string): string => type.replace(/[XYZ]/g, "?");
 
 const sorted = (blocks: readonly Block[]): readonly string[] =>
@@ -447,10 +447,10 @@ describe("the captions", () => {
         const x = typeof inner === "string" ? "" : write(inner[0]);
         const y = write(last);
         const say = (name: string, type: string): string =>
-          isLetter(type) ? `${name} is still open` : `${name} is ${type}`;
+          isLetter(type) ? `${name} is still unknown` : `${name} is ${type}`;
         expect(caption).toBe(
           isLetter(x) && isLetter(y)
-            ? "X and Y are the same open type."
+            ? "X is Y. Both are still unknown."
             : `${say("X", x)}, and ${say("Y", y)}.`,
         );
         // If both are open, they are one type.

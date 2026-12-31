@@ -6,8 +6,9 @@ export const listing: SceneListing = {
   question: "How can a type checker decide if two terms are equal?",
   source: {
     book: "advanced-types",
-    chapter: "2, section 2.3, and 6, sections 6.1 to 6.3",
+    chapter: "2, sections 2.1 and 2.3, and 6, sections 6.1 to 6.3",
     pages: [
+      [45, 46],
       [55, 56],
       [224, 228],
     ],
