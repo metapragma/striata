@@ -268,6 +268,26 @@ export function typeset<Tone extends string>(...text: Parameters<typeof label<To
   return onBaseline(flush(label(...text)));
 }
 
+/** A thin line below the letters of a level text, as below a link: a person can click the text. */
+export function lineBelow<Tone extends string>(
+  text: Label<Tone>,
+  tone: Paint<Tone>,
+  strength: number,
+): Line<Tone> {
+  const [left, right] = edgesOf(text);
+  const y = text.at[1] + (BASELINE[LABEL_STYLES[text.style].font] + 0.3) * text.size;
+  return {
+    key: `mark ${text.key}`,
+    points: [
+      [left, y],
+      [right, y],
+    ],
+    width: 0.2,
+    tone,
+    strength,
+  };
+}
+
 /**
  * The same text on a way: at each x, the way is at the height `way(x)`. The text
  * has its place as if the way were flat and at the height 0. Each letter goes up

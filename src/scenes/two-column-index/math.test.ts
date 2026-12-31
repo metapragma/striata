@@ -599,7 +599,7 @@ describe("the picture of a question", () => {
         for (const { key, points } of marks) {
           const text = labelsOf(picture).find((one) => `mark ${one.key}` === key) as Label<Tone>;
           expect(points.map(([x]) => x)).toEqual([...edgesOf(text)]);
-          expect(points[0]?.[1]).toBeGreaterThan(text.at[1]);
+          expect(points[0]?.[1]).toBeGreaterThan(lettersOf(text)[1][1]);
         }
       }
     }
