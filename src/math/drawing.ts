@@ -237,6 +237,17 @@ function startsOf(text: Label<string>): readonly number[] {
   return ends.map((end) => left + end);
 }
 
+/** The left end and the right end of a text, with the empty space beside its letters. */
+function endsOf(text: Label<string>): readonly [start: number, end: number] {
+  const { font, spacing } = LABEL_STYLES[text.style];
+  let width = 0;
+  for (const sign of wordsOf(text)) {
+    width += (letterOf(font, sign).width + spacing) * text.size;
+  }
+  const start = text.at[0] - LEFT_OF_PLACE[text.anchor] * width;
+  return [start, start + width];
+}
+
 /** The words of a text, without its parts. */
 export function wordsOf(text: Label<string>): string {
   return text.parts.map((part) => part.text).join("");
@@ -245,12 +256,9 @@ export function wordsOf(text: Label<string>): string {
 /** The left end of the first letter of a text, and the right end of its last letter. */
 export function edgesOf(text: Label<string>): readonly [left: number, right: number] {
   const { font, spacing } = LABEL_STYLES[text.style];
-  const [words, starts] = [wordsOf(text), startsOf(text)];
+  const [words, [start, end]] = [wordsOf(text), endsOf(text)];
   const [first, last] = [letterOf(font, words.at(0) ?? " "), letterOf(font, words.at(-1) ?? " ")];
-  return [
-    (starts[0] ?? 0) + first.left * text.size,
-    (starts.at(-1) ?? 0) - (last.right + spacing) * text.size,
-  ];
+  return [start + first.left * text.size, end - (last.right + spacing) * text.size];
 }
 
 /**

@@ -20,11 +20,27 @@ const HEAD_PART = 0.8;
 
 const QUARTER_TURN = Math.PI / 2;
 
-/** The angles of a round corner, from 0 to a quarter turn. A large corner has more parts than a small one. */
-function cornerOf(radius: number): readonly number[] {
+/**
+ * A quarter of a circle with the radius 1, from the right to below, by the count of its parts.
+ * A picture has some hundred corners, and its film has 60 pictures in a second. So each quarter
+ * is calculated one time.
+ */
+const quarters = new Map<number, readonly Place[]>();
+
+/** The quarter of the circle for a round corner. A large corner has more parts than a small one. */
+function quarterFor(radius: number): readonly Place[] {
   // The middle of a straight part with the angle a is about radius * a * a / 8 inside of the circle.
   const parts = Math.max(1, Math.ceil(QUARTER_TURN * Math.sqrt(radius / (8 * ROUND_ERROR))));
-  return Array.from({ length: parts + 1 }, (_, i) => (i / parts) * QUARTER_TURN);
+  const known = quarters.get(parts);
+  if (known !== undefined) {
+    return known;
+  }
+  const quarter = Array.from({ length: parts + 1 }, (_, i): Place => {
+    const angle = (i / parts) * QUARTER_TURN;
+    return [Math.cos(angle), Math.sin(angle)];
+  });
+  quarters.set(parts, quarter);
+  return quarter;
 }
 
 /** The radius of each corner of a box, from the upper left corner on, with the clock. */
@@ -44,31 +60,38 @@ export function roundedBox(
   [width, height]: readonly [width: number, height: number],
   [a, b, c, d]: Radii,
 ): readonly Place[] {
+  const fits = (room: number, need: number): number => (need > room ? room / need : 1);
   const share = Math.min(
-    1,
-    ...[
-      [width, a + b],
-      [height, b + c],
-      [width, c + d],
-      [height, d + a],
-    ].map(([room = 0, need = 0]) => (need > room ? room / need : 1)),
+    fits(width, a + b),
+    fits(height, b + c),
+    fits(width, c + d),
+    fits(height, d + a),
   );
-  // The start of a corner, as an angle with the clock from the right: the first corner starts at its left.
-  const corner = (radius: number, toRight: number, down: number, start: number): Place[] => {
+  const places: Place[] = [];
+  /** Adds the corner at one side to the right (1) or left (-1), and below (1) or above (-1). */
+  const corner = (radius: number, right: number, below: number) => {
     const r = radius * share;
-    const middle: Place = [x + toRight * (width / 2 - r), y + down * (height / 2 - r)];
-    const angles = r > 0 ? cornerOf(r) : [0];
-    return angles.map((angle) => [
-      middle[0] + r * Math.cos(start + angle),
-      middle[1] + r * Math.sin(start + angle),
-    ]);
+    const middleX = x + right * (width / 2 - r);
+    const middleY = y + below * (height / 2 - r);
+    if (r <= 0) {
+      places.push([middleX, middleY]);
+      return;
+    }
+    // With the clock, two of the corners start at the side, and the other two above or below.
+    const fromSide = right === below;
+    // The tests and the film ask for many thousand corners in a second, so this is a plain loop.
+    const quarter = quarterFor(r);
+    for (let i = 0; i < quarter.length; i += 1) {
+      const place = quarter[i] as Place;
+      const [dx, dy] = [place[fromSide ? 0 : 1], place[fromSide ? 1 : 0]];
+      places.push([middleX + right * r * dx, middleY + below * r * dy]);
+    }
   };
-  return [
-    ...corner(a, -1, -1, 2 * QUARTER_TURN),
-    ...corner(b, 1, -1, 3 * QUARTER_TURN),
-    ...corner(c, 1, 1, 0),
-    ...corner(d, -1, 1, QUARTER_TURN),
-  ];
+  corner(a, -1, -1);
+  corner(b, 1, -1);
+  corner(c, 1, 1);
+  corner(d, -1, 1);
+  return places;
 }
 
 /** A line along a way, from one x to another: at each x, it is at the height `way(x)`. */
@@ -114,9 +137,9 @@ export function strip(
 ): readonly Place[] {
   const r = Math.min(radius, halfHeight, end - start);
   const sections = [
-    ...cornerOf(r).map((angle) => [
-      start + r * (1 - Math.cos(angle)),
-      halfHeight - r * (1 - Math.sin(angle)),
+    ...quarterFor(r).map(([right, below]) => [
+      start + r * (1 - right),
+      halfHeight - r * (1 - below),
     ]),
     ...Array.from({ length: WAY_PARTS }, (_, i) => [
       start + r + ((i + 1) / WAY_PARTS) * (end - start - r),
