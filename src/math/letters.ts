@@ -78,11 +78,25 @@ const MEASURES: Readonly<Record<Font, Readonly<Record<keyof Letter, readonly num
   },
 };
 
+/** The measures of the letters of one font, in the order of their codes. */
+function lettersOf(font: Font): readonly Letter[] {
+  const { width, left, right } = MEASURES[font];
+  return width.map((of, i) => ({
+    width: of / 1000,
+    left: (left[i] ?? 0) / 1000,
+    right: (right[i] ?? 0) / 1000,
+  }));
+}
+
+const LETTERS: Readonly<Record<Font, readonly Letter[]>> = {
+  picture: lettersOf("picture"),
+  text: lettersOf("text"),
+};
+const ZERO = "0".charCodeAt(0) - FIRST_SIGN;
+const NO_LETTER: Letter = { width: 0, left: 0, right: 0 };
+
 /** The measures of one letter. A sign that is not in the list has the measures of the digit 0. */
 export function letterOf(font: Font, sign: string): Letter {
-  const { width, left, right } = MEASURES[font];
-  const index = sign.charCodeAt(0) - FIRST_SIGN;
-  const at = width[index] === undefined ? "0".charCodeAt(0) - FIRST_SIGN : index;
-  const of = (list: readonly number[]): number => (list[at] ?? 0) / 1000;
-  return { width: of(width), left: of(left), right: of(right) };
+  const letters = LETTERS[font];
+  return letters[sign.charCodeAt(0) - FIRST_SIGN] ?? letters[ZERO] ?? NO_LETTER;
 }

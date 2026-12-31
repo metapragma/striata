@@ -269,7 +269,10 @@ export interface Scene {
   readonly duration: number;
   readonly steps: readonly {
     readonly id: string;
-    /** The moment to which a link and the buttons go: the start of the step, or a quarter of a second after it. */
+    /**
+     * The moment to which a link and the buttons go: the start of the step, or a quarter of a second
+     * after it. In the last step, it is the first moment that offers a control.
+     */
     readonly start: number;
     /** The time at which the next step begins. */
     readonly end: number;

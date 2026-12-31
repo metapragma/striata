@@ -229,6 +229,15 @@ describe.each(scenes.map((scene) => [scene.id, scene] as const))("the scene %s",
     expect(dead.map(({ caption }) => caption)).toEqual([]);
   });
 
+  it("offers a control where a step button stops in the last step, if a question does not come first", () => {
+    const { start, end } = scene.steps.at(-1) ?? { start: 0, end: 0 };
+    const first = momentsOf(scene).find(
+      ({ t, controls }) => t >= start && t < end && controls.length > 0,
+    );
+    const stops = scene.frame(start, NONE).controls.length > 0;
+    expect(stops || first === undefined || first.question !== null).toBe(true);
+  });
+
   it("has room for each caption in the picture", () => {
     const all = new Set([
       ...momentsOf(scene).map(({ caption }) => caption),
