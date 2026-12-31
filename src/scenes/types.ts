@@ -269,11 +269,13 @@ export interface Scene {
   readonly duration: number;
   readonly steps: readonly {
     readonly id: string;
-    /**
-     * The moment to which a link and the buttons go: the start of the step, or a quarter of a second
-     * after it. In the last step, it is the first moment that offers a control.
-     */
+    /** The moment to which the buttons go. In the last step, it is the first one that offers a control. */
     readonly start: number;
+    /**
+     * The first moment from `start` at which the picture stands still. A link goes there. After a
+     * button, a film that stood runs to this moment and stands there again.
+     */
+    readonly still: number;
     /** The time at which the next step begins. */
     readonly end: number;
     readonly title: string | null;

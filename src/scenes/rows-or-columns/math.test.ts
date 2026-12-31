@@ -863,9 +863,9 @@ describe("the captions", () => {
 
   it("shows the question of each step at its stop, and the last step has the picture of the person", () => {
     const shots = scene.steps.map(
-      ({ start }) => (scene.frame(start, {}).params as SheetParams).shot,
+      ({ still }) => (scene.frame(still, {}).params as SheetParams).shot,
     );
-    const names = ["sheet", "sum", "other cut", "sale", "two", "alike", "open", "try"];
+    const names = ["sheet", "sum", "other cut", "sale", "two", "alike", "rights", "try"];
     expect(shots).toEqual(names.map(shotOf));
     // The controls of the person come with this picture, and not before it.
     const { start } = scene.steps.at(-1) as (typeof scene.steps)[number];

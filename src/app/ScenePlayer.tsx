@@ -168,12 +168,12 @@ function useOfferedControlsOnly(scene: Scene, store: PlayerStore): void {
   }, [scene, store]);
 }
 
-/** A time in the link wins. Then a step in the link. Then the start. */
+/** A time in the link wins. Then a step in the link, with its first motion done. Then the start. */
 function startTime(scene: Scene, link: Link): number {
   if (link.t !== null) {
     return link.t;
   }
-  return scene.steps.find((step) => step.id === link.stepId)?.start ?? 0;
+  return scene.steps.find((step) => step.id === link.stepId)?.still ?? 0;
 }
 
 /**

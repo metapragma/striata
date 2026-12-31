@@ -14,6 +14,8 @@ export interface PlaybackState {
   /** Seconds. */
   readonly duration: number;
   readonly playing: boolean;
+  /** A run to this time, where playback stops. Without it, playback runs to the end. */
+  readonly until?: number | undefined;
   /** Values that the person controls. Empty: the timeline directs everything. */
   readonly overrides: Overrides;
 }
@@ -31,22 +33,48 @@ export function play(state: PlaybackState): PlaybackState {
 }
 
 export function pause(state: PlaybackState): PlaybackState {
-  return state.playing ? { ...state, playing: false } : state;
+  return state.playing ? { ...state, playing: false, until: undefined } : state;
 }
 
-/** Moves to a time. Playback continues if it was running. */
+/** Moves to a time. Playback continues if it was running to the end. A run to a time before it stops. */
 export function seek(state: PlaybackState, t: number): PlaybackState {
   const next = clamp(t, state.duration);
-  return next === state.t ? state : { ...state, t: next };
+  if (next === state.t) {
+    return state;
+  }
+  return { ...(state.until === undefined ? state : pause(state)), t: next };
 }
 
-/** Moves the time forward while playing. Playback stops at the end. */
+/** A place in the scene to which a button goes. */
+export interface Stop {
+  /** Seconds. */
+  readonly start: number;
+  /** The first time from `start` at which the picture can stand still. */
+  readonly still: number;
+}
+
+/**
+ * The person goes to a step. Playback continues if it was running. If the film stood, it shows the
+ * first motion of the step and stands again. So a person never stands in the middle of a motion.
+ */
+export function goTo(state: PlaybackState, { start, still }: Stop): PlaybackState {
+  if (state.playing && state.until === undefined) {
+    return seek(state, start);
+  }
+  const [t, until] = [clamp(start, state.duration), clamp(still, state.duration)];
+  return t < until
+    ? { ...state, t, playing: true, until }
+    : { ...state, t, playing: false, until: undefined };
+}
+
+/** Moves the time forward while playing. Playback stops at the end, or at the end of a run. */
 export function advance(state: PlaybackState, seconds: number): PlaybackState {
   if (!state.playing || !(seconds > 0)) {
     return state;
   }
-  const t = Math.min(state.t + seconds, state.duration);
-  return { ...state, t, playing: t < state.duration };
+  const { until = state.duration } = state;
+  const t = Math.min(state.t + seconds, until);
+  return t < until ? { ...state, t } : { ...state, t, playing: false, until: undefined };
 }
 
 /** The person sets a value. Playback stops, so that the person can explore. */
@@ -60,7 +88,9 @@ export function takeControl(state: PlaybackState, key: string, value: number): P
  */
 export function takeControls(state: PlaybackState, values: Overrides): PlaybackState {
   const overrides = merge(state.overrides, values);
-  return overrides === state.overrides ? state : { ...state, playing: false, overrides };
+  return overrides === state.overrides
+    ? state
+    : { ...state, playing: false, until: undefined, overrides };
 }
 
 /**
@@ -85,6 +115,7 @@ export function goOn(state: PlaybackState, t: number, values: Overrides = {}): P
     ...state,
     t: next,
     playing: next < state.duration,
+    until: undefined,
     overrides: merge(state.overrides, values),
   };
 }

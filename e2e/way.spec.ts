@@ -100,6 +100,48 @@ test("the end of each scene leads to the next one, and the last one to the start
   expect(errors).toEqual([]);
 });
 
+test("a film that stands shows the first motion of a step, and then it stands again", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const time = async () => Number(await scrubber(page).inputValue());
+  await openScene(page, "join-look-up", 0);
+  const [, , third, fourth] = await readSteps(page);
+  if (third === undefined || fourth === undefined) {
+    throw new Error("The scene has too few steps.");
+  }
+  await seek(page, third.start - 1);
+  await button("Next step").click();
+  await expect(button("Pause")).toBeVisible();
+  await expect.poll(time).toBe(third.still);
+  await expect(button("Play")).toBeVisible();
+
+  // From one step to the next one and back, a person comes to the same picture.
+  await button("Next step").click();
+  await expect.poll(time).toBeGreaterThan(fourth.start);
+  await button("Pause").click();
+  await seek(page, fourth.still);
+  await button("Previous step").click();
+  await expect(button("Play")).toBeVisible();
+  expect(await time()).toBe(third.still);
+
+  // A film that plays goes on.
+  await button("Play").click();
+  await button("Next step").click();
+  await expect.poll(time, { timeout: 30_000 }).toBeGreaterThan(fourth.still + 0.2);
+  await expect(button("Pause")).toBeVisible();
+  await button("Pause").click();
+
+  // Without motion, a person comes to the same picture at once.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await seek(page, third.start - 1);
+  await button("Next step").click();
+  expect(await time()).toBe(third.still);
+  await expect(button("Play")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("the keyboard goes from the last step to the next scene and back", async ({ page }) => {
   const errors = collectErrors(page);
   await openScene(page, "join-look-up", 0);

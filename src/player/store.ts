@@ -7,11 +7,13 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import {
   advance,
   goOn,
+  goTo,
   initialState,
   type PlaybackState,
   pause,
   play,
   release,
+  type Stop,
   seek,
   takeControls,
 } from "../timeline/playback";
@@ -22,6 +24,8 @@ export interface PlayerActions {
   pause(): void;
   toggle(): void;
   seek(t: number): void;
+  /** Goes to a step. If the film stood, it shows the first motion of the step and stands again. */
+  goTo(stop: Stop): void;
   advance(seconds: number): void;
   takeControl(key: string, value: number): void;
   /** Sets some values in one action. */
@@ -53,6 +57,7 @@ export function createPlayerStore(
     pause: () => set(pause),
     toggle: () => set((state) => (state.playing ? pause(state) : play(state))),
     seek: (time) => set((state) => seek(state, time)),
+    goTo: (stop) => set((state) => goTo(state, stop)),
     advance: (seconds) => set((state) => advance(state, seconds)),
     takeControl: (key, value) => set((state) => takeControls(state, { [key]: value })),
     takeControls: (values) => set((state) => takeControls(state, values)),

@@ -5,6 +5,7 @@ import { anyNumber, between, real } from "../test/arbitraries";
 import {
   advance,
   goOn,
+  goTo,
   initialState,
   type PlaybackState,
   pause,
@@ -24,6 +25,7 @@ type Action =
   /** `keep: null` calls release without a keep list. */
   | { readonly kind: "release"; readonly keep: readonly string[] | null }
   | { readonly kind: "seek"; readonly t: number }
+  | { readonly kind: "goTo"; readonly start: number; readonly still: number }
   | { readonly kind: "advance"; readonly seconds: number }
   | { readonly kind: "takeControl"; readonly key: string; readonly value: number }
   | { readonly kind: "takeControls"; readonly values: Overrides }
@@ -56,6 +58,7 @@ const action: fc.Arbitrary<Action> = fc.oneof(
   fc.constant({ kind: "pause" } as const),
   fc.record({ kind: fc.constant("release" as const), keep: fc.option(keepList) }),
   fc.record({ kind: fc.constant("seek" as const), t: wildNumber }),
+  fc.record({ kind: fc.constant("goTo" as const), start: wildNumber, still: wildNumber }),
   fc.record({ kind: fc.constant("advance" as const), seconds: wildNumber }),
   fc.record({
     kind: fc.constant("takeControl" as const),
@@ -118,6 +121,8 @@ function apply(state: PlaybackState, step: Action): PlaybackState {
       return step.keep === null ? release(state) : release(state, step.keep);
     case "seek":
       return seek(state, step.t);
+    case "goTo":
+      return goTo(state, step);
     case "advance":
       return advance(state, step.seconds);
     case "takeControl":
@@ -171,6 +176,8 @@ describe("playback", () => {
         expect(state.t).toBeGreaterThanOrEqual(0);
         expect(state.t).toBeLessThanOrEqual(d);
         expect(typeof state.playing).toBe("boolean");
+        // A run ends in the future, and a film that stands has no run.
+        expect(state.until === undefined || (state.playing && state.t < state.until)).toBe(true);
         for (const override of Object.values(state.overrides)) {
           expect(Number.isFinite(override)).toBe(true);
         }
@@ -484,5 +491,47 @@ describe("goOn", () => {
       overrides: { guess: 0, look: 1 },
     });
     expect(goOn(waiting, 0)).toEqual({ ...waiting, t: 0, playing: true });
+  });
+});
+
+describe("goTo", () => {
+  const step = { start: 3, still: 5 };
+  const stands: PlaybackState = { t: 1, duration: 20, playing: false, overrides: { angle: 1 } };
+
+  it("shows the first motion of the step if the film stood, and stands again after it", () => {
+    const run = goTo(stands, step);
+    expect(run).toMatchObject({ t: 3, playing: true, overrides: { angle: 1 } });
+    expect(advance(run, 1.5)).toMatchObject({ t: 4.5, playing: true });
+    expect(advance(run, 2)).toEqual({ ...stands, t: 5 });
+    expect(advance(run, 9)).toEqual({ ...stands, t: 5 });
+    // "Play" then runs to the end.
+    expect(advance(play(advance(run, 9)), 9)).toMatchObject({ t: 14, playing: true });
+  });
+
+  it("goes on playing if the film played", () => {
+    const next = goTo(play(stands), step);
+    expect(next).toEqual({ ...stands, t: 3, playing: true });
+    expect(advance(next, 9)).toMatchObject({ t: 12, playing: true });
+  });
+
+  it("starts a new run from a run, so that a person can press the button again at once", () => {
+    const run = goTo(goTo(stands, step), { start: 8, still: 9 });
+    expect(run).toMatchObject({ t: 8, playing: true });
+    expect(advance(run, 9)).toEqual({ ...stands, t: 9 });
+  });
+
+  it("stands at once if the step has no motion, and at the end", () => {
+    expect(goTo(stands, { start: 3, still: 3 })).toEqual({ ...stands, t: 3 });
+    expect(goTo(stands, { start: 20, still: 20 })).toEqual({ ...stands, t: 20 });
+    expect(goTo(goTo(stands, step), { start: 20, still: 20 })).toEqual({ ...stands, t: 20 });
+  });
+
+  it("ends the run if the person does something else", () => {
+    const run = goTo(stands, step);
+    expect(pause(run)).toEqual({ ...stands, t: 3 });
+    expect(seek(run, 12)).toEqual({ ...stands, t: 12 });
+    expect(takeControl(run, "angle", 2)).toEqual({ ...stands, t: 3, overrides: { angle: 2 } });
+    // The answer to a question lets the scene play on.
+    expect(advance(goOn(run, 12), 5)).toMatchObject({ t: 17, playing: true });
   });
 });

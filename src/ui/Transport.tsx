@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { type PlayerStore, usePlayer } from "../player/store";
 import type { Scene } from "../scenes/types";
+import type { Stop } from "../timeline/playback";
 import { previousStop } from "../timeline/stops";
 import { useFocusAfterRemoval } from "./focus";
 import { formatNumber } from "./format";
@@ -15,6 +16,12 @@ interface TransportProps {
   readonly after: { readonly name: string; readonly href: string; readonly title?: string };
 }
 
+/** For a person whose system asks for less motion, a step starts with its first motion done. */
+function withoutMotion({ start, still }: Stop): Stop {
+  const less = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return { start: less ? still : start, still };
+}
+
 /** Play, stop, go to a step, and scrub. At the end, "Next step" leads to the next scene. */
 export function Transport({ scene, store, after }: TransportProps) {
   const t = usePlayer(store, (player) => player.t);
@@ -22,6 +29,7 @@ export function Transport({ scene, store, after }: TransportProps) {
   const duration = usePlayer(store, (player) => player.duration);
   const playing = usePlayer(store, (player) => player.playing);
   const { toggle, seek, pause } = store.getState();
+  const go = (stop: Stop) => store.getState().goTo(withoutMotion(stop));
   const play = useRef<HTMLButtonElement>(null);
   const forward = useRef<HTMLAnchorElement>(null);
   const atEnd = t >= duration;
@@ -29,13 +37,13 @@ export function Transport({ scene, store, after }: TransportProps) {
   useFocusAfterRemoval(atEnd ? forward : play);
   const { steps } = scene;
   const { stepIndex } = scene.frame(t, overrides);
-  const starts = steps.map((step) => step.start);
+  const theEnd = { start: duration, still: duration };
   const end = formatNumber(duration, 1);
 
   return (
     <section className="transport" aria-label="Playback">
       <div className="transport-buttons">
-        <button type="button" onClick={() => seek(previousStop(starts, t))}>
+        <button type="button" onClick={() => go(previousStop(steps, t))}>
           Previous step
         </button>
         <button ref={play} type="button" className="primary" onClick={toggle}>
@@ -49,7 +57,7 @@ export function Transport({ scene, store, after }: TransportProps) {
           <button
             type="button"
             className="forward"
-            onClick={() => seek(starts[stepIndex + 1] ?? duration)}
+            onClick={() => go(steps[stepIndex + 1] ?? theEnd)}
           >
             Next step
           </button>
@@ -63,8 +71,9 @@ export function Transport({ scene, store, after }: TransportProps) {
                 aria-current={index === stepIndex ? "step" : undefined}
                 data-step-id={step.id}
                 data-start={step.start}
+                data-still={step.still}
                 data-end={step.end}
-                onClick={() => seek(step.start)}
+                onClick={() => go(step)}
               >
                 {index + 1}
               </button>
@@ -72,7 +81,9 @@ export function Transport({ scene, store, after }: TransportProps) {
           ))}
         </ol>
         {atEnd && after.title !== undefined && (
-          <span className="transport-after">Next: {after.title}</span>
+          <span className="transport-after">
+            <span>Next: {after.title}</span>
+          </span>
         )}
         <span className="transport-status" data-testid="status">
           {formatNumber(t, 1).padStart(end.length, FIGURE_SPACE)} s of {end} s

@@ -41,8 +41,8 @@ describe("defineScene", () => {
     const scene = defineScene(definition(CONTROL));
     expect(scene.duration).toBe(4);
     expect(scene.steps).toEqual([
-      { id: "first", start: 0, end: 2, title: null },
-      { id: "second", start: 2, end: 4, title: null },
+      { id: "first", start: 0, still: 1.6, end: 2, title: null },
+      { id: "second", start: 2, still: 3.6, end: 4, title: null },
     ]);
     expect(scene.controls).toEqual([{ key: "x", initial: 0, ...CONTROL }]);
   });
@@ -465,9 +465,9 @@ describe("steps with beats", () => {
 
   it("lists one entry for each step, with its start, its end and its title", () => {
     expect(scene.steps).toEqual([
-      { id: "a", start: 0, end: 5, title: "Alpha" },
-      { id: "b", start: 5, end: 9, title: null },
-      { id: "c", start: 9, end: 15, title: "Gamma" },
+      { id: "a", start: 0, still: 0.6, end: 5, title: "Alpha" },
+      { id: "b", start: 5, still: 5.6, end: 9, title: null },
+      { id: "c", start: 9, still: 9.33333333333333, end: 15, title: "Gamma" },
     ]);
     expect(scene.duration).toBe(15);
   });
@@ -525,8 +525,8 @@ describe("steps with beats", () => {
       ]),
     );
     expect(titled.steps).toEqual([
-      { id: "first", start: 0, end: 2, title: "The start" },
-      { id: "second", start: 2, end: 4, title: null },
+      { id: "first", start: 0, still: 0.6, end: 2, title: "The start" },
+      { id: "second", start: 2, still: 2.6, end: 4, title: null },
     ]);
   });
 
@@ -544,8 +544,8 @@ describe("steps with beats", () => {
       ]),
     );
     expect(untitled.steps).toEqual([
-      { id: "first", start: 0, end: 3, title: null },
-      { id: "second", start: 3, end: 7, title: "The end" },
+      { id: "first", start: 0, still: 1 / 3, end: 3, title: null },
+      { id: "second", start: 3, still: 3.6, end: 7, title: "The end" },
     ]);
     expect(untitled.duration).toBe(7);
   });
@@ -558,7 +558,7 @@ describe("steps with beats", () => {
       let start = 0;
       list.forEach((shape, i) => {
         const entry = scene.steps[i];
-        expect(Object.keys(entry ?? {}).sort()).toEqual(["end", "id", "start", "title"]);
+        expect(Object.keys(entry ?? {}).sort()).toEqual(["end", "id", "start", "still", "title"]);
         expect(entry?.id).toBe(`step-${i}`);
         expect(entry?.title).toBe(shape.title);
         expectClose(entry?.start ?? Number.NaN, stopOf(list, i));
@@ -721,37 +721,20 @@ describe("a caption", () => {
     }
   });
 
-  it("in the picture, lets a link and the buttons go to a quarter of a second after the start of a step", () => {
-    const stage = { frame: "none", camera: "flat", caption: "picture" } as const;
-    const own = defineScene({ ...withSteps(steps), stage });
-    const timesOf = (of: Scene) => of.steps.map(({ start, end }) => [start, end]);
-    // The second step has the caption of the beat before it, so it has no change to wait for.
-    expect(timesOf(own)).toEqual([
-      [0, 4],
-      [4, 6],
-      [6.25, 8],
-    ]);
-    expect(timesOf(scene)).toEqual([
-      [0, 4],
-      [4, 6],
-      [6, 8],
-    ]);
+  it("is there completely where a film stands after a button", () => {
+    for (const { start, still } of scene.steps) {
+      expect(readable(still)).toBe(scene.frame(start, {}).caption);
+    }
   });
 });
 
 // ---- Where the buttons go ---------------------------------------------------
 
-describe("the moment to which a link and the buttons go", () => {
+describe("the moments of a step", () => {
   type Own = { readonly x: number; readonly guess: number };
+  type OwnBeat = Beat<Own, Own>;
   type OwnStep = SceneStep<Own, Own>;
-  const beats: readonly Beat<Own, Own>[] = [
-    { duration: 2, caption: "Now it is your turn.", controls: [] },
-    { duration: 3, caption: "Move x.", controls: ["x"] },
-  ];
-  const startsOf = (
-    steps: readonly OwnStep[],
-    stage: StageOptions = { frame: "axes", camera: "free" },
-  ): readonly number[] =>
+  const sceneWith = (steps: readonly OwnStep[]): Scene =>
     defineScene<Own, Own>({
       id: "test-scene",
       title: "Test scene",
@@ -765,12 +748,92 @@ describe("the moment to which a link and the buttons go", () => {
         },
       },
       steps,
-      stage,
       model: (params) => params,
-    }).steps.map(({ start }) => start);
+    });
+  const go = (duration: number, x: number, caption: string): OwnBeat => ({
+    duration,
+    to: { x },
+    caption,
+    ease: linear,
+  });
+  const rest = (duration: number, caption: string): OwnBeat => ({ duration, caption });
+  const stepsOf = (...all: readonly (readonly OwnBeat[])[]): Scene =>
+    sceneWith(all.map((beats, i) => ({ id: `${i}`, beats })));
+  const startsOf = (steps: readonly OwnStep[]): readonly number[] =>
+    sceneWith(steps).steps.map(({ start }) => start);
+  const stillsOf = (...all: readonly (readonly OwnBeat[])[]): readonly number[] =>
+    stepsOf(...all).steps.map(({ still }) => still);
+
+  // Motions and pauses under a few captions, so that captions often go on over some beats.
+  const someBeat: fc.Arbitrary<OwnBeat> = fc
+    .record({
+      duration: between(0.5, 5),
+      x: fc.constantFrom(null, null, 0, 1, 2),
+      caption: fc.constantFrom("A.", "B."),
+    })
+    .map(({ duration, x, caption }) =>
+      x === null ? rest(duration, caption) : go(duration, x, caption),
+    );
+  const someSteps = fc.array(fc.array(someBeat, { minLength: 1, maxLength: 5 }), {
+    minLength: 1,
+    maxLength: 4,
+  });
+
+  test.prop([someSteps])(
+    "a film that stands after a button is at the first still picture under the first caption",
+    (list) => {
+      const scene = stepsOf(...list);
+      const EPSILON = 0.01;
+      const xAt = (t: number): number => scene.frame(t, {}).params.x ?? Number.NaN;
+      const same = (a: number, b: number): boolean => Math.abs(xAt(a) - xAt(b)) < 1e-9;
+      list.forEach((beats, i) => {
+        const { start, still } = scene.steps[i] ?? { start: 0, still: Number.NaN };
+        const [caption] = beats.map((beat) => beat.caption);
+        const next = beats.findIndex((beat) => beat.caption !== caption);
+        const own = beats.slice(0, next < 0 ? undefined : next);
+        const end = own.reduce((t, { duration }) => t + duration, start);
+        expect(scene.frame(still, {})).toMatchObject({ stepIndex: i, caption });
+        // The caption comes in its first 0.6 seconds and goes in its last 0.4 seconds, or in thirds.
+        const [comes, goes] = [0.6, 0.4].map((most) => Math.min(most, (end - start) / 3));
+        expect(still).toBeLessThanOrEqual(end - (goes ?? 0) + 1e-9);
+        const goesNow = still >= end - (goes ?? 0) - 1e-9;
+        // At the end of a short pause, the picture stood until now.
+        expect(goesNow || same(still, still + EPSILON) || same(still - EPSILON, still)).toBe(true);
+        for (let t = start + (comes ?? 0); t < still - 2 * EPSILON; t += 0.1) {
+          const stands = same(t, t + EPSILON) && same(t - EPSILON, t);
+          expect(stands, `${t} s, before ${still} s`).toBe(false);
+        }
+      });
+    },
+  );
+
+  it("a film stands at the first pause under the first caption of the step", () => {
+    const [a, b] = [go(1, 4, "A."), rest(3, "A.")];
+    expect(stillsOf([a, b, go(2, 1, "B."), rest(3, "B.")])).toEqual([1]);
+    expect(stillsOf([rest(2, "B.")], [a, go(1, 5, "A."), b, go(2, 1, "A."), b])).toEqual([0.6, 4]);
+    // This pause is shorter than the time in which the caption comes.
+    expect(stillsOf([rest(0.3, "A."), a, b])).toEqual([0.3]);
+  });
+
+  it("a film does not stand before the words are there, or after they start to go", () => {
+    expect(stillsOf([go(0.2, 4, "A."), rest(3, "A.")])).toEqual([0.6]);
+    expect(stillsOf([go(4, 4, "A."), go(4, 1, "B.")])).toEqual([3.6]);
+  });
+
+  it("a film stands at the start of a question, also if the picture moves there", () => {
+    const question: OwnBeat = { ...go(3, 1, "How many?"), ask: "guess" };
+    expect(stillsOf([question])).toEqual([0]);
+    expect(stillsOf([go(1, 4, "How many?"), question, rest(2, "How many?")])).toEqual([1]);
+    expect(stillsOf([rest(2, "A."), question])).toEqual([0.6]);
+  });
+
+  const beats: readonly OwnBeat[] = [
+    { duration: 2, caption: "Now it is your turn.", controls: [] },
+    { duration: 3, caption: "Move x.", controls: ["x"] },
+  ];
   const plain: OwnStep = { id: "a", duration: 4, caption: "A.", controls: [] };
 
-  it("is the first moment with a control in the last step", () => {
+  it("the buttons go to the first moment with a control in the last step", () => {
     expect(startsOf([plain, { id: "try", beats }])).toEqual([0, 6]);
     // A control in an earlier step does not count.
     expect(
@@ -779,23 +842,28 @@ describe("the moment to which a link and the buttons go", () => {
         { id: "try", beats },
       ]),
     ).toEqual([0, 6]);
-    const inPicture = { frame: "none", camera: "flat", caption: "picture" } as const;
-    expect(startsOf([plain, { id: "try", beats }], inPicture)).toEqual([0, 6.25]);
   });
 
-  it("is the start of each other step, also if a control comes later", () => {
+  it("the buttons go to the start of each other step, also if a control comes later", () => {
     expect(startsOf([plain, { id: "b", beats }, { ...plain, id: "c" }])).toEqual([0, 4, 9]);
   });
 
-  it("is the start of the first step, so that a scene opens at its start", () => {
+  it("the buttons go to the start of the first step, so that a scene opens at its start", () => {
     expect(startsOf([{ id: "try", beats }])).toEqual([0]);
   });
 
-  it("is the start of the last step if a question comes first, or no control", () => {
+  it("the buttons go to the start of the last step if a question comes first, or no control", () => {
     const asks = beats.map((beat) => ({ ...beat, controls: [] }));
     const question = { duration: 3, caption: "How many?", controls: [], ask: "guess" } as const;
     expect(startsOf([plain, { id: "b", beats: [...asks, question, ...beats] }])).toEqual([0, 4]);
     expect(startsOf([plain, { ...plain, id: "b" }])).toEqual([0, 4]);
+  });
+
+  it("a control that goes away before the picture stands does not count", () => {
+    const leaves: OwnBeat = { ...go(2, 4, "A."), controls: ["x"] };
+    const closed: OwnBeat = { ...rest(2, "A."), controls: [] };
+    expect(startsOf([plain, { id: "try", beats: [leaves, closed, ...beats] }])).toEqual([0, 10]);
+    expect(startsOf([plain, { id: "try", beats: [leaves, ...beats] }])).toEqual([0, 4]);
   });
 });
 
@@ -1535,8 +1603,8 @@ describe("a step with every field", () => {
 
   it("lists the two steps", () => {
     expect(scene.steps).toEqual([
-      { id: "full-plain", start: 0, end: 2, title: "Plain" },
-      { id: "full-beats", start: 2, end: 6, title: "Beats" },
+      { id: "full-plain", start: 0, still: 1.6, end: 2, title: "Plain" },
+      { id: "full-beats", start: 2, still: 2, end: 6, title: "Beats" },
     ]);
     expect(scene.duration).toBe(6);
   });

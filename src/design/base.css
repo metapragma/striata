@@ -443,12 +443,19 @@ input[type="range"]::-moz-range-thumb {
   display: none;
 }
 
-/* The title of the next scene uses only the room that the row has. */
+/* The title of the next scene uses only the room that the row has. One word alone does not help, so it hides then. */
 .transport-after {
   display: none;
   flex: 1 1 0;
   min-width: 0;
   padding-left: var(--space-2);
+  container-type: inline-size;
+}
+
+@container (max-width: 9rem) {
+  .transport-after > span {
+    display: none;
+  }
 }
 
 /* The end of a scene shows the next one. */

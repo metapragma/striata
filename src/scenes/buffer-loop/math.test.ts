@@ -899,7 +899,7 @@ describe("the captions", () => {
 
   it("shows the question of each step at its stop, and the last step has the picture of the person", () => {
     const shots = scene.steps.map(
-      ({ start }) => (scene.frame(start, {}).params as BufferParams).shot,
+      ({ still }) => (scene.frame(still, {}).params as BufferParams).shot,
     );
     const names = ["uses", "sixth", "back", "1 place", "again", "clear", "try"];
     expect(shots).toEqual(names.map(shotOf));

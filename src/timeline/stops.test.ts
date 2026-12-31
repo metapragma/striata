@@ -1,37 +1,59 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
 import { between } from "../test/arbitraries";
+import type { Stop } from "./playback";
 import { PREVIOUS_SLACK_SECONDS, previousStop } from "./stops";
 
-/** Start times as a timeline makes them: the first is 0, and they ascend. */
-const timeline = fc.array(between(0.5, 10), { minLength: 1, maxLength: 8 }).map((durations) => {
-  const starts: number[] = [];
-  let total = 0;
-  for (const duration of durations) {
-    starts.push(total);
-    total += duration;
-  }
-  return { starts, duration: total };
-});
-
-const fraction = between(0, 1);
+/** Steps as a scene makes them: the first starts at 0, and each one stands still before its end. */
+const timeline = fc
+  .array(fc.record({ duration: between(0.5, 10), motion: between(0, 0.9) }), {
+    minLength: 1,
+    maxLength: 8,
+  })
+  .map((steps) => {
+    const stops: Stop[] = [];
+    let total = 0;
+    for (const { duration, motion } of steps) {
+      stops.push({ start: total, still: total + motion * duration });
+      total += duration;
+    }
+    return { stops, duration: total };
+  });
 
 describe("stops", () => {
-  test.prop([timeline, fraction])(
-    '"previous" goes back to a step start',
-    ({ starts, duration }, f) => {
-      const t = f * duration;
-      const stop = previousStop(starts, t);
-      expect(starts.includes(stop)).toBe(true);
-      expect(stop).toBeLessThanOrEqual(t);
+  test.prop([timeline, between(0, 1)])(
+    '"previous" goes back to a step',
+    ({ stops, duration }, share) => {
+      const t = share * duration;
+      const stop = previousStop(stops, t);
+      expect(stops).toContain(stop);
+      expect(stop.start).toBeLessThanOrEqual(t);
     },
   );
 
-  it('goes one step further back when "previous" is pressed twice', () => {
-    const starts = [0, 2, 6];
-    expect(previousStop(starts, 4)).toBe(2);
-    expect(previousStop(starts, 2)).toBe(0);
-    expect(previousStop(starts, 2 + PREVIOUS_SLACK_SECONDS / 2)).toBe(0);
-    expect(previousStop(starts, 0)).toBe(0);
+  test.prop([timeline])('goes through all steps when "previous" is pressed again', ({ stops }) => {
+    // The film stands, so each button leaves the person where a step stands still.
+    const way: Stop[] = [];
+    let t = stops.at(-1)?.still ?? 0;
+    for (const _ of stops.slice(1)) {
+      const stop = previousStop(stops, t);
+      way.push(stop);
+      t = stop.still;
+    }
+    const near = stops.some(({ still }, i) => still - (stops[i - 1]?.still ?? -1) < 0.3);
+    fc.pre(!near);
+    expect(way).toEqual(stops.slice(0, -1).toReversed());
+  });
+
+  it("goes to the start of the current step from a later moment of this step", () => {
+    const stops = [
+      { start: 0, still: 0 },
+      { start: 2, still: 3 },
+      { start: 6, still: 7 },
+    ];
+    const from = (t: number) => previousStop(stops, t).start;
+    expect([0, 2, 3, 3 + PREVIOUS_SLACK_SECONDS / 2].map(from)).toEqual([0, 0, 0, 0]);
+    expect([4, 6, 7].map(from)).toEqual([2, 2, 2]);
+    expect(from(8)).toBe(6);
   });
 });

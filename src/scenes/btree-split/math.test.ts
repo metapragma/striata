@@ -577,8 +577,8 @@ describe("the light", () => {
   });
 
   it("is on no part when the person can pick a row, also if the step does not play", () => {
-    const start = found(scene.steps.at(-1), "last step").start;
-    const { params: values } = scene.frame(start, {});
+    const { still } = found(scene.steps.at(-1), "last step");
+    const { params: values } = scene.frame(still, {});
     for (const picture of formsOf(values as SplitParams)) {
       expect([...brightIn("row", picture), ...brightIn("sign", picture)]).toEqual([]);
     }

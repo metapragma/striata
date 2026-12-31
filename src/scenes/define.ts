@@ -20,12 +20,6 @@ export type { Beat, Frame, SceneListing } from "./types";
 const DEFAULT_STAGE: StageOptions = { frame: "axes", camera: "free" };
 
 /**
- * Seconds. In a scene with its caption in the picture, a link and the buttons go
- * to this time after the start of a step. The picture has then left the step before.
- */
-const STEP_STOPS = 0.25;
-
-/**
  * Seconds. A caption goes softly at the end of its time. Then the next one comes
  * softly. Two sentences are never on each other, because nobody can read them.
  */
@@ -258,6 +252,29 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
     return { from: lettersThatStay(caption, beside), comes, goes };
   };
 
+  /** The last part of the same step with the same caption. */
+  const lastWith = (index: number): number => {
+    const next = firstPart[(parts[index]?.stepIndex ?? 0) + 1] ?? parts.length;
+    return Math.min(stands[index]?.last ?? index, next - 1);
+  };
+
+  const moves = (index: number): boolean => {
+    const { entry, to } = timeline.segments[index] ?? {};
+    return Object.entries(to ?? {}).some(([key, value]) => !Object.is(value, entry?.[key]));
+  };
+
+  /**
+   * The first part from a part on in which the picture stands still, or in which the scene asks. If
+   * the picture moves under all of the caption, it is the last part with this caption.
+   */
+  const restOf = (index: number): number => {
+    let rest = index;
+    while (rest < lastWith(index) && moves(rest) && parts[rest]?.ask === undefined) {
+      rest += 1;
+    }
+    return rest;
+  };
+
   /**
    * The part of a step to which a link and the buttons go. In the last step, the person plays with
    * the picture. So it is the first part that offers a control, and not a part before it that only
@@ -265,10 +282,34 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
    */
   const stopOf = (stepIndex: number): number => {
     const first = firstPart[stepIndex] ?? 0;
-    const free = parts.findIndex(({ controls }, i) => i >= first && controls.length > 0);
+    const offers = (index: number) => (parts[index]?.controls.length ?? 0) > 0;
+    const free = parts.findIndex((_, i) => i >= first && offers(i) && offers(restOf(i)));
     const isLast = stepIndex > 0 && stepIndex === definition.steps.length - 1;
     // The words before a question are a part of the question. Nobody must miss them.
     return isLast && free > first && parts[free]?.ask === undefined ? free : first;
+  };
+
+  /**
+   * The first moment of a step at which the picture stands still and its caption is there. If the
+   * picture always moves, it is the moment before the caption goes. A question waits at its start.
+   */
+  const stillOf = (stepIndex: number): number => {
+    const stop = stopOf(stepIndex);
+    const rest = restOf(stop);
+    const [first, own, last] = [stop, rest, lastWith(stop)].map((i) => timeline.segments[i]);
+    if (first === undefined || own === undefined || last === undefined) {
+      return 0;
+    }
+    if (parts[rest]?.ask !== undefined) {
+      return own.start;
+    }
+    const soft = (seconds: number): number =>
+      Math.min(seconds, (last.end - first.start) * CAPTION_SOFT_PART);
+    const [comes, goes] = [
+      sumOf(first.start, soft(CAPTION_COMES)),
+      sumOf(last.end, -soft(CAPTION_GOES)),
+    ];
+    return Math.min(moves(rest) ? own.end : Math.max(own.start, comes), own.end, goes);
   };
 
   // Several parts of the page ask for the same moment. They share one calculation.
@@ -280,17 +321,13 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
     title: definition.title,
     sources: sourcesOf(definition),
     duration: timeline.duration,
-    steps: definition.steps.map((step, stepIndex) => {
-      const stop = stopOf(stepIndex);
-      const start = timeline.segments[stop]?.start ?? 0;
-      const waits = stage.caption === "picture" && stop > 0 && isNew[stop] === true;
-      return {
-        id: step.id,
-        start: waits ? sumOf(start, STEP_STOPS) : start,
-        end: timeline.segments[firstPart[stepIndex + 1] ?? -1]?.start ?? timeline.duration,
-        title: step.title ?? null,
-      };
-    }),
+    steps: definition.steps.map((step, stepIndex) => ({
+      id: step.id,
+      start: timeline.segments[stopOf(stepIndex)]?.start ?? 0,
+      still: stillOf(stepIndex),
+      end: timeline.segments[firstPart[stepIndex + 1] ?? -1]?.start ?? timeline.duration,
+      title: step.title ?? null,
+    })),
     controls,
     kept: controls
       .filter(
