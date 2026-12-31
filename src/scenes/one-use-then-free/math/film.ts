@@ -16,7 +16,7 @@ export const NOTES = {
   text: ["The code has one print(a),", "but two calls would run it two times."],
   names: ["The file has two uses,", "and each name has one."],
   closed: ["So nobody can write", "into a file that is closed."],
-  lent: ["In Rust, a line can also borrow a box:", "it only reads, and the name keeps it."],
+  lent: ["In Rust, a line can also borrow a box:", "it uses the box, and the name keeps it."],
 } as const satisfies Record<string, readonly [string, string]>;
 export type NoteId = keyof typeof NOTES;
 export const NOTE_IDS = Object.keys(NOTES) as readonly NoteId[];
