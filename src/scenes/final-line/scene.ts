@@ -55,30 +55,32 @@ const equal = "E and D end with 1: length counts.";
 const four = "C gets four votes. B would, too.";
 
 const both = "B and C can win. Both have Bo.";
-const threeHave = "Three have it. Three must say yes.";
-const oneInBoth = "3 and 3 of 5: one is in both.";
-const saysNo = "It says no: 2 is newer than 1.";
+const threeHave = "Three have Bo. Only two do not.";
+const oneOfThese = "Nobody wins without one of these.";
+const sayNo = "They say no: 2 is newer than 1.";
 const eachNext = "So each next leader has Bo.";
-const final = "It is final once three have it.";
+const final = "Nobody can replace it. It is final.";
+const once = "Bo is final once three have it.";
 
 const newLeader = "Say C wins. It is leader 3.";
 const replaces = "Its list replaces the others.";
 const wereNot = "Eli, Lea and Max were not final.";
 const cutOff = "A was cut off. It thinks it leads.";
-const refused = "All know leader 3, so they refuse.";
+const refused = "The others know 3, so they refuse.";
 
 const exception = "An exception, in another story.";
 const onlySam = "E was leader 3. Only E has Sam.";
 const number4 = "A, once leader 2, is leader 4 now.";
-const sendsOld = "It sends Bo. Now three have it.";
+const sendsOld = "Now three have Bo. Still not final.";
 const again = "A is lost, and E is back again.";
 const canWin = "3 is newer than 2, so E can win.";
 const goes = "Then E replaces Bo with Sam.";
-const goBack = "Go back. Leader 4 adds a new line.";
+const goBack = "Back to leader 4: it adds a line.";
 const threeKim = "Three have Kim, with number 4.";
 const cannot = "4 is newer than 3. E cannot win.";
 const kim = "Kim is final, and all before it.";
 const counts = "Leader 4 counts only lines with 4.";
+const older4 = "An older line must wait for one.";
 const first = "Now back to the first story.";
 
 const explore = ({ own: result }: FinalModel): string => {
@@ -126,7 +128,8 @@ export const scene = defineScene<FinalParams, FinalModel>({
         kind: "slider",
         label: "Machines with Bo",
         min: 1,
-        max: MACHINES.length,
+        // On all five, a line of an older leader is safe too, but no leader counts it.
+        max: MACHINES.length - 1,
         step: 1,
       },
     },
@@ -168,7 +171,7 @@ export const scene = defineScene<FinalParams, FinalModel>({
       controls: ["next"],
       beats: [
         ...quiet([...show(0.8, "A is lost", 1.6, lostA), go(0.4, "the question", which)]),
-        { ...rest(9, which), ask: "next" },
+        { ...rest(8, which), ask: "next" },
         ...show(0.4, "answered", 1.7, reply),
         rest(2.1, oneVote),
         rest(2, needs),
@@ -188,10 +191,11 @@ export const scene = defineScene<FinalParams, FinalModel>({
       beats: [
         ...show(0.8, "both have Bo", 1.6, both),
         ...show(0.6, "three have Bo", 1.9, threeHave),
-        rest(2.1, oneInBoth),
-        ...show(0.8, "one says no", 1.7, saysNo),
+        rest(2.2, oneOfThese),
+        ...show(0.8, "they say no", 1.7, sayNo),
         rest(1.9, eachNext),
-        ...show(0.8, "Bo is final", 2, final),
+        ...show(0.8, "Bo is final", 1.5, final),
+        rest(2.1, once),
       ],
     },
     {
@@ -224,6 +228,7 @@ export const scene = defineScene<FinalParams, FinalModel>({
         ...show(0.9, "E cannot win", 1.6, cannot),
         ...show(0.8, "both are final", 1.7, kim),
         rest(2.2, counts),
+        rest(2.1, older4),
         ...show(1, "free", 0.9, first),
       ],
     },

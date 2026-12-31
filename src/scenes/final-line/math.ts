@@ -30,7 +30,7 @@ export type FinalParams = {
   readonly shot: number;
   /** The answer of the person: which machine can lead next? 1: B, up to 4: E. 0: none. */
   readonly next: number;
-  /** The last step: Bo is on so many machines. */
+  /** The last step: Bo is on so many machines, 1 to 4. E never has it. */
   readonly copies: number;
   /** 0: the last leader wrote Bo. 1: an older leader wrote it. */
   readonly writer: number;

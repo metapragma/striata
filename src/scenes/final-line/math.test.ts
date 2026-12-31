@@ -184,7 +184,7 @@ const picturesOf = (p: FinalParams): readonly Drawing<string>[] => {
 const at = (shot: string): Drawing<string> => model({ ...REST, shot: shotOf(shot) }).drawing;
 /** Each choice of the person in the last step. */
 const CHOICES: readonly FinalParams[] = WRITERS.flatMap((_, writer) =>
-  [1, 2, 3, 4, 5].flatMap((copies) =>
+  [1, 2, 3, 4].flatMap((copies) =>
     [0, 1, 2, 3, 4].map((asks) => ({ ...REST, shot: shotOf("free"), copies, writer, asks })),
   ),
 );
@@ -318,7 +318,7 @@ describe("the picture", () => {
         });
       }
     }
-    expect(seen).toBe(2 * (CHOICES.length - 10) + 2 * 7);
+    expect(seen).toBe(2 * (CHOICES.length - 8) + 2 * 7);
   });
 
   it("shows a line as final only if no next leader can be without it", () => {
@@ -559,8 +559,8 @@ describe("the words", () => {
     ];
     expect(litAt("B and C can win. Both have Bo.")).toEqual(two);
     // The lost machine counts too.
-    expect(litAt("Three have it. Three must say yes.")).toEqual(three);
-    expect(litAt("3 and 3 of 5: one is in both.")).toEqual(three);
+    expect(litAt("Three have Bo. Only two do not.")).toEqual(three);
+    expect(litAt("Nobody wins without one of these.")).toEqual(three);
     // In each three of the five there is one that has Bo, and it refuses each list without Bo.
     const lists = listsWith(3, "this leader");
     const threes = Array.from({ length: 32 }, (_, set) =>
@@ -575,10 +575,10 @@ describe("the words", () => {
         expect(voteOf(lists[machine], lists[other])).toEqual({ is: "newer", own: 2, other: 1 });
       }
     }
-    const saysNo = "It says no: 2 is newer than 1.";
-    expect(onAt(saysNo)).toEqual(["E"]);
-    expect(notesAt(saysNo).slice(1, 3)).toEqual(["no: 2 is newer than 1", "no: 2 is newer than 1"]);
-    const last = "It is final once three have it.";
+    const sayNo = "They say no: 2 is newer than 1.";
+    expect(onAt(sayNo)).toEqual(["E"]);
+    expect(notesAt(sayNo).slice(1, 3)).toEqual(["no: 2 is newer than 1", "no: 2 is newer than 1"]);
+    const last = "Bo is final once three have it.";
     expect(finalsAt(last)).toEqual([["ada", "bo"], ["ada", "bo"], ["ada", "bo"], ["ada"], ["ada"]]);
     // The color of the answer is not there before the answer.
     for (const name of FILM.names.slice(0, shotOf("Bo is final"))) {
@@ -607,7 +607,7 @@ describe("the words", () => {
       none,
       none,
     ]);
-    expect(notesAt("All know leader 3, so they refuse.")).toEqual([
+    expect(notesAt("The others know 3, so they refuse.")).toEqual([
       "leader 2",
       newer,
       "leader 3",
@@ -628,7 +628,7 @@ describe("the words", () => {
     const four = "A, once leader 2, is leader 4 now.";
     expect(notesAt(four)).toEqual(["leader 4", none, none, none, "lost"]);
     expect(votersFor(numbersIn(pictureAt(four)), [0, 1, 2, 3], 0)).toHaveLength(4);
-    const three = "It sends Bo. Now three have it.";
+    const three = "Now three have Bo. Still not final.";
     expect(listsAt(three)).toEqual([bo, bo, bo, ada, sam]);
     expect(notesAt("A is lost, and E is back again.")).toEqual(["lost", none, none, none, none]);
     expect(notesAt("3 is newer than 2, so E can win.")).toEqual([
@@ -641,7 +641,7 @@ describe("the words", () => {
     expect(listsAt("Then E replaces Bo with Sam.")).toEqual([bo, sam, sam, sam, sam]);
     expect(notesAt("Then E replaces Bo with Sam.")).toEqual(["lost", none, none, none, "leader 5"]);
     expect(rowsIn(at("once more"))).toEqual(rowsIn(at("it is on three")));
-    expect(listsAt("Go back. Leader 4 adds a new line.")).toEqual([kim, bo, bo, ada, sam]);
+    expect(listsAt("Back to leader 4: it adds a line.")).toEqual([kim, bo, bo, ada, sam]);
     expect(listsAt("Three have Kim, with number 4.")).toEqual([kim, kim, kim, ada, sam]);
     expect(notesAt("Three have Kim, with number 4.")[0]).toBe("leader 4");
     expect(notesAt("4 is newer than 3. E cannot win.").at(-1)).toBe("2 of 5");
@@ -658,6 +658,12 @@ describe("the words", () => {
     expect(listsAt("Now back to the first story.")).toEqual(
       listsAt("Now A is lost, and E is back."),
     );
+  });
+
+  it("say each sentence one time", () => {
+    const all = scene.steps.flatMap(({ id }) => captionsOf(scene, id));
+    expect(all.length).toBeGreaterThan(40);
+    expect(all.filter((caption, i) => all.indexOf(caption) !== i)).toEqual([]);
   });
 
   it("reply to each answer of the person", () => {

@@ -200,7 +200,7 @@ const MOMENTS: readonly (readonly [name: string, moment: Moment])[] = [
 
   ["both have Bo", { ...LOST_A, talksAbout: ["bo"] }],
   ["three have Bo", { ...LOST_A, talksAbout: ["bo"], alsoLost: true }],
-  ["one says no", { ...LOST_A, asks: "E", talksAbout: ["bo"], alsoLost: true }],
+  ["they say no", { ...LOST_A, asks: "E", talksAbout: ["bo"], alsoLost: true }],
   ["Bo is final", { ...LOST_A, final: FINAL }],
 
   ["C leads", { ...LOST_A, leaders: { C: 3 }, final: FINAL }],
