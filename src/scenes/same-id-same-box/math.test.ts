@@ -1,10 +1,12 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
 import { type Drawing, type Place, wordsOf } from "../../math/drawing";
+import { expectClose } from "../../test/approx";
 import {
   boxOf,
   doubleKeys,
   isIn,
+  jumpsOf,
   labelsOf,
   outsideOf,
   textOf,
@@ -16,6 +18,7 @@ import {
   BOXES,
   boxesBy,
   COST,
+  EVERY_BOX,
   leaving,
   type Pair,
   pairsOf,
@@ -43,7 +46,6 @@ const rule: fc.Arbitrary<Rule> = fc
   .array(fc.nat(BOXES - 1), { minLength: 10, maxLength: 10 })
   .map((boxOf) => (id) => boxOf[id] ?? 0);
 
-const boxNumbers = Array.from({ length: BOXES }, (_, box) => box);
 const sorted = (pairs: readonly Pair[]): string[] => pairs.map(String).toSorted();
 
 /** Each box is joined alone, and the results are put together. */
@@ -53,7 +55,7 @@ function joinByBox(
   leftBoxes: readonly number[],
   rightBoxes: readonly number[],
 ): readonly Pair[] {
-  return boxNumbers.flatMap((box) => {
+  return EVERY_BOX.flatMap((box) => {
     const [i, j] = [leftBoxes, rightBoxes].map((boxes) =>
       [...boxes.keys()].filter((place) => boxes[place] === box),
     ) as [number[], number[]];
@@ -93,7 +95,7 @@ describe("a rule for the boxes", () => {
   test.prop([rows, rule])("gives each row its own place, with equal ids together", (table, own) => {
     const boxes = boxesBy(own, table);
     const slots = slotsOf(table, boxes);
-    for (const box of boxNumbers) {
+    for (const box of EVERY_BOX) {
       const places = [...table.keys()].filter((place) => boxes[place] === box);
       const inOrder = places.toSorted((a, b) => (slots[a] ?? 0) - (slots[b] ?? 0));
       expect(inOrder.map((place) => slots[place])).toEqual(places.map((_, i) => i));
@@ -201,7 +203,7 @@ const formsAt = (shot: number, more: Partial<BoxParams> = {}): readonly Picture[
 
 /** The box of a place in the picture. */
 function boxAt(picture: Picture, place: Place | undefined): number {
-  const found = boxNumbers.find(
+  const found = EVERY_BOX.find(
     (box) => place !== undefined && isIn(place, boxOf(picture, `box ${box}`)),
   );
   if (found === undefined) {
@@ -277,26 +279,91 @@ describe("the picture", () => {
     }
   });
 
-  it("draws no line to a row that is not equal, but for the question about larger ids", () => {
+  it("draws lines only to equal ids, and for the question about larger ids to all of them", () => {
+    const linesTo = (fits: (id: number, other: number) => boolean): readonly string[] =>
+      PILOTS.flatMap(({ id }, i) =>
+        FLIGHTS.flatMap((flight, j) =>
+          fits(id, flight.id) ? [`${PILOT_KEYS[i]}, ${FLIGHT_KEYS[j]}`] : [],
+        ),
+      ).toSorted();
+    const equal = linesTo((id, other) => id === other);
+    const larger = linesTo((id, other) => id === BUSY && other > BUSY);
     for (const [i, name] of SHOT_NAMES.entries()) {
-      const [picture] = formsAt(i);
-      const equal = (picture?.lines ?? []).every(({ key }) => {
-        const [pilot, flight] = key.split(", ").map((end) => Number(end.split(" ")[1]));
-        return PILOTS[pilot ?? -1]?.id === FLIGHTS[flight ?? -1]?.id;
-      });
-      expect(equal, name).toBe(name !== "larger");
+      for (const picture of formsAt(i)) {
+        const keys = picture.lines.map(({ key }) => key).toSorted();
+        expect(name === "larger" ? larger : equal, name).toEqual(expect.arrayContaining(keys));
+        expect(keys.length, name).toBeGreaterThanOrEqual(name === "larger" ? larger.length : 0);
+      }
     }
   });
 
-  it("lets no row lie on another row at rest", () => {
-    for (const [i, name] of SHOT_NAMES.entries()) {
-      // A total covers the total before it.
-      if (/total|sum/.test(name)) {
+  it("makes the lines bright that leave their box", () => {
+    for (const shot of ["leaving", "two rules"]) {
+      for (const picture of formsAt(shotOf(shot))) {
+        for (const { key, points, tone } of picture.lines) {
+          const leaves = boxAt(picture, points[0]) !== boxAt(picture, points.at(-1));
+          expect(typeof tone === "object" && tone.k, `${shot}: ${key}`).toBe(leaves ? 1 : 0);
+        }
+      }
+    }
+  });
+
+  it("does not tell the answer before the question: all boxes have the same height", () => {
+    const heightsAt = (picture: Picture): readonly number[] =>
+      EVERY_BOX.map((box) => {
+        const { top, bottom } = boxOf(picture, `box ${box}`);
+        return bottom - top;
+      });
+    for (const name of SHOT_NAMES.slice(shotOf("boxes"), shotOf("answer") + 1)) {
+      for (const picture of formsAt(shotOf(name))) {
+        const [first = 0, ...rest] = heightsAt(picture);
+        for (const height of rest) {
+          expectClose(height, first);
+        }
+      }
+    }
+    // When the rows are there, a box is as high as its rows.
+    for (const picture of formsAt(shotOf("put flights"))) {
+      expect(new Set(heightsAt(picture).map((height) => height.toFixed(3))).size).toBeGreaterThan(
+        1,
+      );
+    }
+  });
+
+  it("makes the number of the box bright that the remainder gives", () => {
+    for (const [i, { id }] of PILOTS.entries()) {
+      for (const picture of formsAt(shotOf(`divide ${i + 1}`))) {
+        const strengths = EVERY_BOX.map(
+          (box) => picture.labels.find(({ key }) => key === `number ${box}`)?.strength ?? 0,
+        );
+        expect(strengths.indexOf(Math.max(...strengths))).toBe(RULES.rest(id));
+        expect(strengths.filter((strength) => strength === 1)).toHaveLength(1);
+      }
+    }
+  });
+
+  it("copies the row of the busy pilot with its words, from the first moment", () => {
+    const { busy } = model(base);
+    for (let part = 0; part <= 1; part += 0.05) {
+      for (const picture of formsAt(shotOf("never") + part)) {
+        const copy = labelsOf(picture).filter(({ key }) => key.startsWith("copy of"));
+        expect(copy.map(wordsOf)).toEqual([busy.name, `${busy.id}`]);
+        expect(copy.map(({ strength }) => strength)).toEqual([1, 1]);
+      }
+    }
+  });
+
+  it("lets no row lie on another row, at rest and on its way", () => {
+    for (const shot of MOMENTS) {
+      const name = nameAt(shot);
+      // The flights of one id melt into a total, and a total covers the total before it.
+      if (/^(spread \+ 0\.|own totals|total|sum|first|later|all totals)/.test(name)) {
         continue;
       }
-      for (const picture of formsAt(i)) {
+      for (const picture of formsAt(shot)) {
+        // The rows that go over the others have a dark edge. They are not in this list.
         const all = picture.surfaces
-          .filter(({ key }) => /^(pilot|flight) /.test(key))
+          .filter(({ key, strength = 1 }) => /^(pilot|flight) /.test(key) && strength > 0.15)
           .map(({ key }) => ({ key, ...boxOf(picture, key) }));
         for (const [n, a] of all.entries()) {
           for (const b of all.slice(n + 1)) {
@@ -329,7 +396,7 @@ describe("the picture", () => {
   it("shows for each machine the totals of its own rows, before they meet", () => {
     for (const picture of formsAt(shotOf("own totals"))) {
       const said = totalsAt(picture).map(({ words, place }) => [boxAt(picture, place), ...words]);
-      const right = boxNumbers.flatMap((machine) => {
+      const right = EVERY_BOX.flatMap((machine) => {
         const own = FLIGHTS.filter((_, j) => j % BOXES === machine).map(({ id }) => id);
         return [...new Set(own)].map((id) => [
           machine,
@@ -381,6 +448,26 @@ describe("the picture", () => {
         expect(doubleKeys(picture), nameAt(shot)).toEqual([]);
         expect(textsOnTexts(picture), nameAt(shot)).toEqual([]);
       }
+    }
+  });
+
+  it("changes no word in a very short beat", () => {
+    const [before, after] = [formsAt(shotOf("own totals")), formsAt(shotOf("own totals, alone"))];
+    for (const [form, picture] of after.entries()) {
+      const said = (one: Picture | undefined) => one?.labels.map(({ key, at }) => [key, at]);
+      expect(said(picture)).toEqual(said(before[form]));
+    }
+  });
+
+  it("lets each part come and go softly", () => {
+    const last = SHOT_NAMES.length - 1;
+    for (const form of ["drawing", "tall"] as const) {
+      const jumps = jumpsOf((shot) => model({ ...base, shot })[form], last);
+      // A row that starts its way over the others gets its dark edge at once.
+      expect(
+        jumps.filter((jump) => !jump.startsWith("surface rim")),
+        form,
+      ).toEqual([]);
     }
   });
 
@@ -504,7 +591,7 @@ describe("the picture", () => {
         return isIn([left, top], memory) && isIn([right, bottom], memory) ? [i] : [];
       });
     };
-    for (const i of boxNumbers) {
+    for (const i of EVERY_BOX) {
       for (const picture of formsAt(shotOf(`load ${i + 1}`))) {
         expect(pilotsIn(picture)).toEqual([i * MEMORY, i * MEMORY + 1]);
       }

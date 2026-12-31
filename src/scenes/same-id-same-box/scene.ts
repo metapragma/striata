@@ -1,9 +1,10 @@
 import { linear } from "../../timeline/easing";
 import { type Beat, defineScene } from "../define";
 import { listing } from "./listing";
-import { ANSWERS, type BoxModel, type BoxParams, model } from "./math";
+import { ANSWERS, ASKED_FLIGHTS, type BoxModel, type BoxParams, model } from "./math";
 import { shotOf } from "./math/film";
 import { RULE_IDS } from "./math/rules";
+import { PILOTS } from "./math/tables";
 import { Overlay } from "./overlay";
 
 type BoxBeat = Beat<BoxParams, BoxModel>;
@@ -96,7 +97,7 @@ export const scene = defineScene<BoxParams, BoxModel>({
       snap: true,
       control: {
         kind: "answer",
-        label: "Which box gets these 4 flights?",
+        label: `Which box gets these ${ASKED_FLIGHTS} flights?`,
         min: 1,
         max: ANSWERS.length,
         options: ANSWERS,
@@ -146,9 +147,9 @@ export const scene = defineScene<BoxParams, BoxModel>({
           rest(1.55, divide),
           go(0.9, "put 1", isBox),
           rest(0.7, isBox),
-          ...[2, 3, 4, 5, 6].flatMap((i) => [
-            go(0.4, `divide ${i}`, isBox),
-            go(0.6, `put ${i}`, isBox),
+          ...PILOTS.slice(1).flatMap((_, i) => [
+            go(0.4, `divide ${i + 2}`, isBox),
+            go(0.6, `put ${i + 2}`, isBox),
           ]),
           go(0.9, "ask", busy),
           rest(1.2, busy),

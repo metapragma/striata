@@ -92,6 +92,8 @@ function rowOf(key: string): RowOf {
 }
 
 const BUSY_BOX = RULES.rest(BUSY);
+/** The question is about the flights of the busy pilot. */
+export const ASKED_FLIGHTS = keysWith(FLIGHT_KEYS, BUSY).length;
 export const ANSWERS = [...EVERY_BOX.map(String), "Several"] as const;
 
 const FACTS = {
@@ -101,7 +103,7 @@ const FACTS = {
   busy: {
     name: PILOTS.find(({ id }) => id === BUSY)?.name ?? "",
     id: BUSY,
-    flights: keysWith(FLIGHT_KEYS, BUSY).length,
+    flights: ASKED_FLIGHTS,
     box: BUSY_BOX,
     machine: busyMachine(SAME).machine,
     totals: TOTALS_OF_BUSY,

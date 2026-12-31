@@ -3,7 +3,16 @@ import { describe, expect } from "vitest";
 import { expectClose } from "../../test/approx";
 import { between, real } from "../../test/arbitraries";
 import type { Place } from "../drawing";
-import { inTurn, mixShots, type RowPart, type Shot } from "./shot";
+import { within } from "../motion";
+import {
+  inTurn,
+  type LinkPart,
+  mixShots,
+  type PlatePart,
+  type RowPart,
+  type Shot,
+  type WordPart,
+} from "./shot";
 
 const place: fc.Arbitrary<Place> = fc.tuple(real(80), real(45));
 const part = fc.oneof(fc.constantFrom(0, 1), between(0, 1));
@@ -16,25 +25,100 @@ const row: fc.Arbitrary<RowPart> = fc.record({
   words: part,
 });
 const KEYS = ["a", "b", "c"];
-const rows = fc.dictionary(fc.constantFrom(...KEYS), row);
-const shot: fc.Arbitrary<Shot> = rows.map((own) => ({
-  rows: own,
-  links: {},
-  plates: {},
-  words: {},
-}));
+const partsOf = <Item>(own: fc.Arbitrary<Item>) =>
+  fc.dictionary(fc.constantFrom(...KEYS), own, { noNullPrototype: true });
+const link: fc.Arbitrary<LinkPart> = fc.record({
+  left: fc.constant("a"),
+  right: fc.constant("b"),
+  way: part,
+  light: part,
+  strength: between(0.1, 1),
+});
+const word: fc.Arbitrary<WordPart> = fc.record({
+  at: place,
+  parts: fc.constant([{ text: "id", tone: "text" as const }]),
+  style: fc.constant("name" as const),
+  size: between(2, 8),
+  anchor: fc.constant("start" as const),
+  strength: between(0.1, 1),
+});
+const plate: fc.Arbitrary<PlatePart> = fc.record({
+  from: place,
+  to: place,
+  radius: between(1, 3),
+  tone: fc.constant("memory" as const),
+  light: part,
+  strength: between(0.1, 1),
+});
+const shot: fc.Arbitrary<Shot> = fc.record({
+  rows: partsOf(row),
+  links: partsOf(link),
+  plates: partsOf(plate),
+  words: partsOf(word),
+});
+const KINDS = ["rows", "links", "plates", "words"] as const;
+const EMPTY: Shot = { rows: {}, links: {}, plates: {}, words: {} };
 const inside = between(0.001, 0.999);
 
 describe("the way from one shot to the next one", () => {
   test.prop([shot, shot])("starts at the first shot and ends at the second one", (a, b) => {
-    expect(mixShots(a, b, 0).rows).toEqual({
-      ...Object.fromEntries(
-        Object.entries(b.rows).map(([key, own]) => [key, { ...own, strength: 0 }]),
-      ),
-      ...a.rows,
-    });
-    expect(mixShots(a, b, 1).rows).toEqual(b.rows);
+    const [start, end] = [mixShots(a, b, 0), mixShots(a, b, 1)];
+    for (const kind of KINDS) {
+      expect(start[kind], kind).toEqual({
+        ...Object.fromEntries(
+          Object.entries(b[kind]).map(([key, own]) => [key, { ...own, strength: 0 }]),
+        ),
+        ...a[kind],
+      });
+      expect(end[kind], kind).toEqual(b[kind]);
+    }
   });
+
+  test.prop([shot, shot, inside, between(0, 0.8), between(0.05, 0.2)])(
+    "moves each part with a turn only in its turn, and the other parts all the time",
+    (a, b, k, from, length) => {
+      const turns = Object.fromEntries(KEYS.map((key) => [key, [from, from + length] as const]));
+      const now = mixShots(a, { ...b, turns }, k);
+      const own = within(k, from, from + length);
+      const same = mixShots(a, b, own);
+      for (const kind of KINDS) {
+        expect(now[kind], kind).toEqual(same[kind]);
+      }
+    },
+  );
+
+  test.prop([link, link, inside, inside])(
+    "never lets a line run back",
+    (before, after, k, more) => {
+      const at = (part: number): LinkPart | undefined =>
+        mixShots({ ...EMPTY, links: { a: before } }, { ...EMPTY, links: { a: after } }, part).links
+          .a;
+      const [early, late] = [at(Math.min(k, more)), at(Math.max(k, more))];
+      expect(late?.way).toBeGreaterThanOrEqual(early?.way ?? Number.NaN);
+      if (after.way < before.way) {
+        // It keeps its length and becomes weak.
+        expect(early?.way).toBe(before.way);
+        expect(late?.strength).toBeLessThanOrEqual(early?.strength ?? Number.NaN);
+      }
+    },
+  );
+
+  test.prop([shot, shot, inside])(
+    "lets a row that jumps stay if its place is the same",
+    (a, b, k) => {
+      const same = {
+        ...b,
+        rows: Object.fromEntries(
+          Object.entries(b.rows).map(([key, own]) => [
+            key,
+            { ...own, start: a.rows[key]?.start ?? own.start },
+          ]),
+        ),
+      };
+      const jumps = (): boolean => true;
+      expect(mixShots(a, { ...same, jumps }, k).rows).toEqual(mixShots(a, same, k).rows);
+    },
+  );
 
   test.prop([shot, shot, inside])(
     "lets a part that goes or comes stay at its place, and never shows it too strong",
@@ -107,7 +191,7 @@ describe("the way from one shot to the next one", () => {
         k < to &&
         Math.hypot(old.start[0] - next.start[0], old.start[1] - next.start[1]) > 0;
       expect(over.has("a")).toBe(moves);
-      expect(mixShots(a, { ...b, turns, below: true }, k).over.size).toBe(0);
+      expect(mixShots(a, { ...b, turns, below: () => true }, k).over.size).toBe(0);
     },
   );
 });

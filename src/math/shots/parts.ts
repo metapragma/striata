@@ -1,5 +1,6 @@
 /** The parts of a shot that each scene with two tables needs: rows, words, names, numbers and choices. */
 import type { Area, LabelStyle, Part, Place } from "../drawing";
+import { HALF } from "../parts";
 import type { Row } from "../table";
 import type { Parts, PlatePart, RowPart, Shot, Tone, WordPart } from "./shot";
 
@@ -186,7 +187,7 @@ export function drawChoices<Id extends string>(
       choices.map(({ id, words, box: [from, to] }) => [
         `${key} ${id}`,
         word(
-          { at: [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2 + 0.3 * text], size: text },
+          { at: [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2 + HALF * text], size: text },
           words,
           "text",
           "value",

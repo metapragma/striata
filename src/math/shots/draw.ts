@@ -89,7 +89,8 @@ function drawLink(look: Look, key: string, link: LinkPart, moment: Moment) {
     at: [x, way(x)],
     radius: mix(look.dot[1], look.dot[0], link.light),
     tone,
-    strength,
+    // The two dots come when the line starts.
+    strength: strength * smooth(within(link.way, 0, 0.1)),
   });
   const line: Line<Tone> = {
     key,

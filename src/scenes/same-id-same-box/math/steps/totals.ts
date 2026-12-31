@@ -156,7 +156,8 @@ export function totalSteps(form: Form): NamedShot[] {
   return [
     ["spread", spread],
     ["own totals", own],
-    ["own totals, alone", shot([], ALL_DONE)],
+    // The flights that have melted are below the totals now. The next words come with the first total.
+    ["own totals, alone", { ...own, rows: rowsWith([], ALL_DONE) }],
     ...come,
     [
       "first totals",

@@ -1,10 +1,10 @@
 /** The parts of a shot: the rows in the tables and in the boxes, the surfaces, the lines and the words. */
 import type { Place } from "../../../math/drawing";
+import { HALF } from "../../../math/parts";
 import {
   ALL,
   countOf,
   type Lit,
-  type NamedShot,
   NO_SHOT,
   namesAt,
   plateOf,
@@ -46,10 +46,8 @@ import {
   pilotKey,
 } from "./tables";
 
-export type { NamedShot };
-
 export const PAIRS = pairsOf(PILOTS, FLIGHTS);
-export const linkKey = ([i, j]: Pair): string => `${pilotKey(i)}, ${flightKey(j)}`;
+const linkKey = ([i, j]: Pair): string => `${pilotKey(i)}, ${flightKey(j)}`;
 
 /** The pairs of these pilots. */
 export const pairsWith = (pilots: readonly string[]): readonly Pair[] =>
@@ -111,7 +109,7 @@ export const withId =
   (key) =>
     ids.includes(idOf(key) ?? 0);
 
-export interface RowsAt {
+interface RowsAt {
   readonly stand: Stand;
   /** These rows are in their box. The other rows are in their table. */
   readonly put: Lit;
@@ -254,7 +252,7 @@ export function boxNumbers(
     ...Object.fromEntries(
       edgesOfBoxes(form, roomIn(stand)).map(([top], box) => {
         // On the middle of the pilots of the box: each box has two, so the memory covers the number too.
-        const y = rowAt(form, top + form.boxes.pad, (MEMORY - 1) / 2) + 0.33 * labelSize;
+        const y = rowAt(form, top + form.boxes.pad, (MEMORY - 1) / 2) + HALF * labelSize;
         const text = word({ at: [label, y], size: labelSize }, `${box}`, "text", "count", "middle");
         return [
           `number ${box}`,

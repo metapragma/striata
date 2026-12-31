@@ -2,10 +2,11 @@ import { fc, test } from "@fast-check/vitest";
 import { describe, expect } from "vitest";
 import { expectCloseVector } from "../../test/approx";
 import { between, real } from "../../test/arbitraries";
+import { boxOf } from "../../test/picture";
 import { type Place, wordsOf } from "../drawing";
 import type { Column, Row } from "../table";
 import { drawMoment, type Look, type RowOf } from "./draw";
-import type { Moment, RowPart } from "./shot";
+import type { LinkPart, Moment, RowPart } from "./shot";
 
 const column = (name: string, x: number): Column<string> => ({
   name,
@@ -55,16 +56,6 @@ const moment = (more: Partial<Moment>): Moment => ({
 });
 const place: fc.Arbitrary<Place> = fc.tuple(real(60), real(45));
 
-const boundsOf = (outline: readonly Place[]) => {
-  const [xs, ys] = [outline.map(([x]) => x), outline.map(([, y]) => y)];
-  return {
-    left: Math.min(...xs),
-    right: Math.max(...xs),
-    top: Math.min(...ys),
-    bottom: Math.max(...ys),
-  };
-};
-
 describe("a line between two rows", () => {
   const start = between(-80, -40).chain((x) => real(45).map((y): Place => [x, y]));
   const end = between(0, 40).chain((x) => real(45).map((y): Place => [x, y]));
@@ -98,15 +89,57 @@ describe("a line between two rows", () => {
   });
 });
 
+describe("some lines", () => {
+  const rows = { ada: part([-60, 0]), first: part([10, -8]), second: part([10, 8]) };
+  const to = (right: string, more: Partial<LinkPart> = {}): LinkPart => ({
+    left: "ada",
+    right,
+    way: 1,
+    light: 1,
+    strength: 1,
+    ...more,
+  });
+
+  test.prop([between(0.1, 1), between(0.1, 1), between(0.1, 1)])(
+    "go away with their rows",
+    (pilot, flight, own) => {
+      const weak = {
+        ada: part([-60, 0], { strength: pilot }),
+        first: part([10, 0], { strength: flight }),
+      };
+      const links = { l: to("first", { strength: own }) };
+      const { lines, dots } = drawMoment(look, moment({ rows: weak, links }), rowOf);
+      for (const { strength } of [...lines, ...dots]) {
+        expectCloseVector([strength ?? 1], [own * Math.min(pilot, flight)]);
+      }
+    },
+  );
+
+  test.prop([between(0, 0.49), between(0.5, 1), fc.boolean()])(
+    "lie on each other with the bright one at the top",
+    (quiet, bright, first) => {
+      const links = first
+        ? { one: to("first", { light: bright }), two: to("second", { light: quiet }) }
+        : { two: to("second", { light: quiet }), one: to("first", { light: bright }) };
+      const { lines } = drawMoment(look, moment({ rows, links }), rowOf);
+      expect(lines.map(({ key }) => key)).toEqual(["two", "one"]);
+    },
+  );
+
+  test.prop([between(0.001, 0.02)])("start with dots that are still weak", (way) => {
+    const links = { l: to("first", { way }) };
+    for (const { strength } of drawMoment(look, moment({ rows, links }), rowOf).dots) {
+      expect(strength).toBeLessThan(0.2);
+    }
+  });
+});
+
 describe("a row", () => {
   test.prop([place, between(0, 1)])(
     "has the size of its table, and grows only where it melts",
     (at, melt) => {
       const outline = (more: Partial<RowPart>) =>
-        boundsOf(
-          drawMoment(look, moment({ rows: { ada: part(at, more) } }), rowOf).surfaces[0]?.outline ??
-            [],
-        );
+        boxOf(drawMoment(look, moment({ rows: { ada: part(at, more) } }), rowOf), "ada");
       const own = outline({});
       expectCloseVector(
         [own.left, own.right, own.top, own.bottom],
@@ -130,13 +163,11 @@ describe("a row", () => {
     (at) => {
       const next: Place = [at[0], at[1] + look.left.height + look.slit];
       const rows = { first: part(at, { down: 1 }), second: part(next, { up: 1 }) };
-      const [a, b] = drawMoment(look, moment({ rows }), rowOf).surfaces.map(({ outline }) =>
-        boundsOf(outline),
-      );
+      const drawing = drawMoment(look, moment({ rows }), rowOf);
+      const [a, b] = [boxOf(drawing, "first"), boxOf(drawing, "second")];
       // The first row is one of the right table, so its round corners are at its right.
-      const corner = [a?.right, a?.bottom];
-      expect(drawMoment(look, moment({ rows }), rowOf).surfaces[0]?.outline).toContainEqual(corner);
-      expect(a?.bottom).toBeGreaterThan(b?.top ?? Number.NaN);
+      expect(drawing.surfaces[0]?.outline).toContainEqual([a.right, a.bottom]);
+      expect(a.bottom).toBeGreaterThan(b.top);
     },
   );
 

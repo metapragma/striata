@@ -7,6 +7,7 @@ import { RULE_WORDS, sizesOf } from "../rules";
 import {
   flightsIn,
   inBoxes,
+  keysIn,
   placeInBox,
   rowsAt,
   SAME,
@@ -104,9 +105,9 @@ export function busySteps(form: Form): NamedShot[] {
     moved,
     load(RANGES, [`At best, the ${PIECE.length} flights`, "have a machine alone."]),
   );
-  // The copy waits behind the row of the pilot. Then it goes to the other machine.
+  // The copy waits on the row of the pilot, with the same words. Then it goes to the other machine.
   const pilot = moved.rows[pilotKey(BUSY_PILOT)];
-  const waits: Parts<RowPart> = pilot === undefined ? {} : { [COPY]: { ...pilot, words: 0 } };
+  const waits: Parts<RowPart> = pilot === undefined ? {} : { [COPY]: pilot };
   const copy = row(
     placeInBox(form, SHARED, "pilots", OTHER, sizesOf(SHARED.pilots)[OTHER] ?? 0),
     1,
@@ -133,7 +134,7 @@ export function busySteps(form: Form): NamedShot[] {
         ...moved,
         // The other rows go out and come back at their new place. Between that, the piece moves.
         jumps: (key) => !stays(key),
-        below: true,
+        below: stays,
         turns: Object.fromEntries(
           [...Object.keys(moved.rows).filter(stays), `${PIECE} id`, `${PIECE} sum`].map((key) => [
             key,
@@ -143,7 +144,18 @@ export function busySteps(form: Form): NamedShot[] {
       },
     ],
     ["never", { ...never, rows: { ...never.rows, ...waits } }],
-    // The copy goes over the rows on its way.
-    ["copies", { ...cut, rows: { ...cut.rows, [COPY]: copy }, turns: { [COPY]: [0, 1] } }],
+    [
+      "copies",
+      {
+        ...cut,
+        rows: { ...cut.rows, [COPY]: copy },
+        // The copy goes over the rows on its way. The piece crosses the other flights of its
+        // machine. So they go out first, and come back at their new place.
+        turns: { [COPY]: [0, 1], ...Object.fromEntries(PIECE.map((key) => [key, [0.3, 1]])) },
+        below: (key) => key !== COPY,
+        jumps: (key) =>
+          !stays(key) && keysIn(RANGES, "flights", busyMachine(RANGES).machine).includes(key),
+      },
+    ],
   ];
 }
