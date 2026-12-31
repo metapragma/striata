@@ -105,7 +105,7 @@ program; pages of 4,096 bytes, two runs with the same result):
 | It touches 1,000 pages, each 2 MB after the one before | 4,008 kB more, and the pages have 4,000 kB |
 
 Calculated: an address of 48 bits with pages of 4,096 bytes gives 2^36 pages, about 69 billion. With 8
-bytes for each entry, one flat table has 512 GB, for each program.
+bytes for each entry, one flat table has about 550 GB (512 GB in units of 1,024), for each program.
 
 ## Idea 1: Few pages in reach
 
@@ -229,7 +229,8 @@ each number.
 - The flat table at the left and the cut one at the right
   ([slides for the book](https://pages.cs.wisc.edu/~remzi/OSTEP/Educators-Slides/Youjip/Part1.Virtualization/pdf/20.Advanced_Page_Tables.pdf),
   practice, only the text read). Passes: it compares the two sizes. It needs two pictures of the same
-  entries. In our picture the first one becomes the second one, and nothing else moves.
+  entries. In our picture the first one becomes the second one, and its entries only move apart
+  and to the side.
 - A tree map or rings, where the size of a field is a number of pages. Fails: the fields are as large as
   the pages that a program could have, and not as the memory for the table.
 
