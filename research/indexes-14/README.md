@@ -1,6 +1,6 @@
 ---
-section: Database System Concepts, 7th edition, chapter 14, sections 14.2, 14.3.1 and 14.3.2, pages 625 to 640, and chapter 15, sections 15.2, 15.3.1 and 15.3.2, pages 692 to 693 and 695 to 699
-scenes: [crossing-lines, hundred-ways]
+section: Database System Concepts, 7th edition, chapter 14, sections 14.2, 14.3.1 and 14.3.2, pages 625 to 640, and section 14.6.2, pages 662 to 663, and chapter 15, sections 15.2, 15.3.1 and 15.3.2, pages 692 to 693 and 695 to 699
+scenes: [crossing-lines, hundred-ways, two-column-index]
 date: 2026-12-31
 ---
 
@@ -12,6 +12,7 @@ date: 2026-12-31
 | --- | --- | --- | --- |
 | 1. When an index is slower | The file between its two indexes, with a line from each entry to its block. Beside each index, the list of the blocks that it reads. Then the time for a large table | Calculated that the list is exact. Practice for the lines, and argument that both together are clear. Measured, indirect, against the lines: crossings make a line hard to follow | **Chosen: the file between two indexes, with the lists**, as recommended. The owner can still change it |
 | 2. Why a few pages are enough | A row for each question that halves the keys, first with one question on a page. Then the questions come together in three pages, and each page becomes one strip that is cut into 100 parts | Calculated that the number of the questions stays and the number of the pages falls. Measured, indirect, for the strips, for the falling numbers and for a guess first. For the zoom, the result is mixed. Argument for the twenty questions | **Chosen: the twenty questions, and then strip under strip**, as recommended. The owner can still change it |
+| 3. One piece or many | A week as the table, and below it the index as one line. The rows fall from the table into the line. The wanted rows are one box in the week, and one or more pieces in the line | Calculated that the pieces and the rule are exact. Measured, indirect, for the question: in a web quiz with volunteers, two questions about the order of the columns had answers a little better than a guess, or worse. Argument that the pieces are easy to count | **Chosen: the week and the line**, as recommended. The owner can still change it |
 
 **No study was found that tests a picture of an index with learners.** Also no study was found that
 tests a picture of the height of a B+-tree. The recommendations are reasons, not proof.
@@ -39,6 +40,12 @@ What the research changed:
 - "A million, ten thousand, one hundred, one" is not a tree with four levels. Three levels with 100 ways
   hold at most 990,000 keys, because a page of the last level has 99. So the film starts with 990,000 keys
   and 3 pages. A million keys always need 4, with full pages and with pages that are half full.
+- "An index on two columns does not help the second column alone" is too strong. Some databases jump from
+  piece to piece, and this is fast if the jumps leave out most of the index. So the scene counts the
+  pieces, and it never says "no help".
+- The other order of the columns does not repair each question. In the table of the scene, 150 questions
+  ask for more than one day and more than one hour, and 126 of them are many pieces in both orders. So the
+  scene shows such a question in both.
 - Milliseconds in a small file are false. With 4 blocks, the index loses from the second jump on. So
   the small file counts blocks, and only the large table has a time.
 
@@ -334,6 +341,156 @@ eyes of the person. Order: one question; one sign on each page, 20 pages; the qu
 a page has 99 signs?"; three pages; the strips; a million keys, with a new page on top that has 2 parts;
 99 million keys, with four full levels; the pages that are already in memory; and then the person changes
 the signs on a page and the number of the keys.
+
+**Check.** Four programs that did not write this file or the scene read them: one calculated all numbers
+again, one opened the sources again, one watched the scene without any plan, and one read the code. The
+book itself was not open for this check. The points that they found are corrected.
+
+## Idea 3: One piece or many
+
+**Idea.** A B-tree index on two columns has its rows in one line: first in the order of the one column,
+and for equal values in the order of the other one. One value of the first column with a range of the
+second one is one piece of this line. A range of the first column is, in general, one piece for each of
+its values.
+
+The question of the scene: "Which questions does an index on two columns answer fast?" The answer: those
+whose rows are one piece of the index. So the column with one value comes first, and the column with a
+range comes after it.
+
+**Structure.** Without the words of the topic: a set of pairs, and a line through all of them. Objects:
+the pairs, the line, a set of wanted pairs, the pieces of the line in this set. Operations: put the pairs
+in a line, choose a set with two ranges, count the pieces, exchange the two parts of each pair. The same:
+the pairs and the wanted set. What changes: the line, and so the number of the pieces.
+
+**The table of the film** (calculated, from us). Five days with six hours each, so 30 rows, and each pair
+is there one time.
+
+| Question | Rows | Pieces, day first | Pieces, hour first |
+| --- | --- | --- | --- |
+| Tuesday at 10, 11 and 12 | 3 | 1 | 3 |
+| All of Tuesday | 6 | 1 | 6 |
+| Each day at 10 | 5 | 5 | 1 |
+| Tuesday and Wednesday at 10, 11 and 12 | 6 | 2 | 3 |
+
+The last question has another number in each order, and this is on purpose: with three days and three
+hours, both orders give 3, and it looks as if the order had no effect.
+
+This table has 315 questions with neighbouring days and neighbouring hours, if one value is also a range.
+With the day first, 115 of them are one piece. With the hour first, 105 are. In 150 questions, both ranges
+have more than one value, and 126 of these are many pieces in both orders. So an exchange of the columns
+helps only some questions.
+
+To jump from piece to piece is not the only way. A database can also use only the range of the first
+column as the limit ([PostgreSQL 18](https://www.postgresql.org/docs/18/indexes-multicolumn.html),
+practice). For Tuesday and Wednesday at 10, 11 and 12, it then reads all 12 rows of the two days in the
+index. The scene says this, and it says that it counts only the work in the index.
+
+The rule is "at most one piece for each value of the first column". If the second range has all values,
+the pieces join, and it is one piece again. If pairs are missing, pieces can join too. The unit test
+checks the rule with random tables that have missing and double pairs.
+
+**Usual errors.**
+
+- "An index on (A, B) is enough for B alone." That people think so is our reading (argument).
+  A web quiz showed an index on (a, b), one question for a and b, and one for b alone, and asked if a
+  large improvement is possible. The answers were only 12.5 points better than a guess between two answers
+  ([Winand 2014](https://use-the-index-luke.com/blog/2014-02/results-three-minutes-sql-performance-quiz),
+  measured, parts read). People completed the quiz more than 28,000 times. They chose to take part, one
+  person can count more than once, and the source does not give the number for this question alone.
+- "The range can come first." The same quiz showed users of PostgreSQL an index with a range on its first
+  column and one value for its second column. Fewer than half saw that a large improvement was possible
+  (measured, the exact number is only in an image). The author himself calls the word "major" in the
+  answers a problem, because his other order was only 70% faster. That people think the order has no
+  effect is our reading (argument).
+- "The index is no help at all for B alone." This is too strong. A database can jump from piece to piece.
+  [PostgreSQL 18](https://www.postgresql.org/docs/18/indexes-multicolumn.html) does this if the first
+  column has so few values that the jumps leave out most of the index (practice). On 20 million rows with
+  2,000 values, one test took 15.6 ms with these jumps. In the version before, it took 492 ms with the
+  index and 480 ms without it, so there the index was no help. A question for the first column took 3.8
+  ms, so the jumps are still 4 times slower ([Wilson
+  2026](https://huonw.github.io/blog/2026/03/multi-column-index), practice: a test of one machine with a
+  warm memory, not of people). So the scene counts pieces and never says "no help".
+- "Many pieces are always slow." The number of the pieces alone does not decide. In the test above, each
+  value had about 10,000 rows, and 2,000 jumps were 30 times faster than the whole table. If each jump
+  goes over only a few rows, the manual of PostgreSQL says that the planner mostly reads the whole table
+  (practice). So the scene says that the table "can" be faster, and it names the condition.
+- "The column that leaves the fewest rows must come first." An expert calls this a
+  [myth](https://use-the-index-luke.com/sql/myth-directory/most-selective-first), with one exception: two
+  ranges that do not depend on each other. His
+  [rule](https://use-the-index-luke.com/sql/where-clause/searching-for-ranges/greater-less-between-tuning-sql-access-filter-predicates)
+  is: first the columns with one value, then the ranges (argument).
+
+**Candidates.**
+
+- Before the search: one sorted list with the two columns. The wanted rows get bright, as one piece or as
+  many strips. Passes for "why is B alone many pieces", and it is the lower half of the recommended
+  picture. Alone, it does not show why the wanted rows belong together. The text of [these
+  slides](https://15445.courses.cs.cmu.edu/spring2024/slides/08-trees.pdf) has the pairs in one sorted
+  row, with a second row above it (practice, only the text read, so we did not see the figure).
+- A week above, and the index as one line below: the table is a calendar, with the days side by side and
+  the hours below each other. Each row of the table has a copy that falls into the line of the index. The
+  wanted rows are always one bright box in the calendar. In the line, bright neighbours become one piece.
+  For the other order, the copies go back and fall in another way. Passes: the set stays, only the line
+  changes, and the pieces are things that a person can count. New in this form. Limits: about 30 rows, and
+  each pair is there one time.
+- The plane with the path of the index: the same calendar, and a thin line goes through all rows in the
+  order of the index. The pieces are the parts of the path in the bright box. Passes, and it is the
+  shortest way to show that the set stays. Limits: two rows side by side look like neighbours, which is
+  the usual error itself. And the way from one day to the next also goes through the bright box, so a
+  person counts 9 parts in the sketch and not 5. The text of one slide has two axes and the words "B+ tree
+  order", so it seems to draw the plane like this ([Cornell
+  2007](https://cs.cornell.edu/courses/cs432/2007fa/slides/20071128_spatial.pdf), practice, only the text
+  read, so we did not see the figure).
+- A tree with the part that is read, for both orders, as in [this
+  reference](https://use-the-index-luke.com/sql/where-clause/searching-for-ranges/greater-less-between-tuning-sql-access-filter-predicates)
+  (practice). Passes for "how much is read". Fails here: the tree looks like the cause, but the order of
+  the last level is the cause.
+- The telephone book, first the last name and then the first name. Passes as one sentence. Fails as the
+  picture: nobody has a book in the other order.
+- A table of rules: used, partly used, not used. Fails: the order and the pieces are not visible, and
+  "used" is not yes or no.
+- The two orders side by side with a line between equal rows. Fails: all 30 rows give 150 crossings.
+- Two upright axes, one for each column, and a line for each row. Fails: the order of the index is not in
+  it, and the exchange looks like no change.
+
+![Each day at 10, in the two orders of the index](week-and-line.svg)
+
+![The path of the index through the table, in its two orders](plane-with-path.svg)
+
+2D is enough. The table needs two directions, one for each column, and the index needs one.
+
+**Evidence.**
+
+- Calculated, from us: the tables above. Also 200,000 random tables with missing and repeated pairs never
+  had more pieces than values of the first column in the range.
+- Measured, indirect, for the choice of the questions: the two results of the quiz above. So the scene
+  shows the question for the second column alone, and asks for the number of its pieces before it shows
+  them.
+- Calculated, from the source, for the pieces as the cost: work on lines through a plane counts the same
+  thing, groups of neighbours, as a measure of the separate reads from a disk ([Moon and others
+  2001](https://aiichironakano.github.io/cs653/Moon-HilbertCurve-TKDE01.pdf), parts read). This is exact
+  if each point has its own block. A page of an index has many rows, so there the number of the pieces is
+  only the most jumps that can be necessary.
+- Argument, from us: a piece is one box with one jump, so a person can count it. No study was found that
+  tests this picture, or any picture of an index on two columns, with learners.
+- Rules from `references/learning-rules.md`: ask for a guess before the answer. The set that the question
+  asks about must be visible as one object, and here it is one box in the week. The rule "show two cases
+  side by side" speaks against this picture: it shows the two orders one after the other, because there is
+  no room for two lines. So the scene says the number of the first order again before the change, and the
+  same rows stay bright.
+
+**Recommendation.** A week above, and the index as one line below. It has the good part of the plane,
+because the wanted rows are one box that never changes. And it has the good part of the list, because a
+piece is one box with one jump. The fall from the table to the line shows where the pieces come from.
+Order: the rows fall into the line; one day with three hours, 1 piece, and the whole day, also 1 piece;
+the question "how many pieces for each day at 10?"; 5 pieces, and with 365 days the whole table can be
+faster; two days with three hours, 2 pieces, or one jump and all rows of the two days; the other order
+with the same bright rows, now 1 piece for each day at 10; the rule; the one day in this order, 3 pieces;
+the two days in this order, also 3 pieces; and then the person asks for days and hours and exchanges the
+columns.
+
+The colors: a row is coral in the table and in the index, a jump is celadon as on the disk, and only the
+number of the pieces is cream.
 
 **Check.** Four programs that did not write this file or the scene read them: one calculated all numbers
 again, one opened the sources again, one watched the scene without any plan, and one read the code. The
