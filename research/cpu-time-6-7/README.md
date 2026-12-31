@@ -33,7 +33,7 @@ What the research changed:
 - A real kernel needs microseconds. In the picture it needs 2 ms, because a true piece is thinner
   than a pixel. A text says so.
 - For the second idea, the book has the averages and an everyday reason (the fast line in a shop), but not the
-  proof. The second scene will show the proof: a swap of two neighbours changes only one waiting block.
+  proof. The second scene shows the proof: a swap of two neighbours changes only one waiting block.
 - "Short first" is the best order only with conditions. The jobs are all there at the start, their
   lengths are known, and they only use the CPU. If a job comes later, compare the time that is **left**.
   With turns, or if a running job is stopped, the price of a change also counts.
@@ -75,8 +75,9 @@ has 3 minutes left. The times are measured from the moment when a job comes.
 | Mail, 1 minute | video 8, mail 1, average 4.5 | video 7, mail 4, average 5.5 |
 | Photo, 4 minutes | video 11, photo 4, average 7.5 | video 7, photo 7, average 7 |
 
-In turns of one minute, in the order Mail, Photo, Video: they start after 0, 1 and 2 minutes, and they
-are done after 1, 8 and 12. The average is 7, and not 6.
+In turns of one minute, in the order Video, Photo, Mail: they start after 0, 1 and 2 minutes, and they are
+done after 12, 9 and 3. The average is 8. Without turns, the same order gives 10, and short first gives 6. So
+turns help here. With three jobs of equal length, turns make the average larger.
 
 ## Idea 1: The kernel does not run while a program runs
 
@@ -210,7 +211,7 @@ sorted.
 **Evidence.**
 
 - Calculated, from us: the averages of all six orders are in the table above. For random jobs, a script tried
-  all orders, and the sorted one was always the best. The unit test of the second scene must do the same.
+  all orders, and the sorted one was always the best. The unit test of the second scene does the same.
 - Argument, from a source: slides of a course prove the best order with the swap of two neighbours
   ([Greedy algorithms](https://courses.physics.illinois.edu/cs374/fa2020/lec_prerec/19/19_3_0_0.pdf),
   practice, parts read). One slide has the title "Proof by picture". We could not see its picture, so we
@@ -226,7 +227,8 @@ sorted.
 
 **Recommendation.** One row for each job, in the order of the queue. Order: the long job first; the blocks
 that it makes; then three swaps, and the average falls from 10 to 6. Then a job comes late, with the question
-"who goes on?". Then turns of one minute: all start soon, and no job is done earlier. At the end, the person
+"who gets the CPU now?". Then turns of one minute, for jobs whose lengths nobody knows: all start soon, and
+the average is between the other two, but each change costs time. At the end, the person
 changes the order.
 
 The two ideas use the same grammar: rows, and time to the right. A coral piece is always the

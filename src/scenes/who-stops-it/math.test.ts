@@ -575,7 +575,8 @@ describe("a click", () => {
 
   it("has its places as soon as a person can come to the last step", () => {
     const { start } = scene.steps.find(({ id }) => id === "try") ?? { start: 0 };
-    const own = scene.frame(start + 0.25, {}).params as unknown as StopParams;
+    // The start of a step is the time to which its button goes.
+    const own = scene.frame(start, {}).params as unknown as StopParams;
     for (const [, { areas }] of formsOf(own)) {
       expect(areas).toHaveLength(3);
     }
