@@ -3,7 +3,10 @@ import path from "node:path";
 import type { SceneListing } from "../src/scenes/types";
 
 /** What the tests know of a scene before they open it. */
-export type ListedScene = Pick<SceneListing, "id" | "title" | "question" | "source" | "first">;
+export type ListedScene = Pick<
+  SceneListing,
+  "id" | "title" | "question" | "source" | "first" | "seconds"
+>;
 
 const FOLDER = path.resolve(import.meta.dirname, "..", "src", "scenes");
 

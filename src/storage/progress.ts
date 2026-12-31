@@ -4,12 +4,18 @@ import { browserStore, type KeyValueStore } from "./storage";
 export interface Progress {
   /** Seconds from the start of the scene's timeline. */
   readonly t: number;
+  /** The person came to the end of the scene, now or before. */
+  readonly seen: boolean;
 }
 
 export interface ProgressStore {
   load(sceneId: string): Promise<Progress | null>;
   save(sceneId: string, progress: Progress): Promise<void>;
+  /** The id of the scene that was saved last. */
+  last(): Promise<string | null>;
 }
+
+const LAST = "last";
 
 export function createProgressStore(store: KeyValueStore): ProgressStore {
   const keyOf = (sceneId: string): string => `progress:${sceneId}`;
@@ -18,9 +24,14 @@ export function createProgressStore(store: KeyValueStore): ProgressStore {
       const text = await store.get(keyOf(sceneId));
       return text === null ? null : parseProgress(text);
     },
-    async save(sceneId, progress) {
-      await store.set(keyOf(sceneId), JSON.stringify({ t: progress.t }));
+    async save(sceneId, { t, seen }) {
+      // Both start at once, because the page can close after the first one.
+      await Promise.all([
+        store.set(keyOf(sceneId), JSON.stringify({ t, seen })),
+        store.set(LAST, sceneId),
+      ]);
     },
+    last: () => store.get(LAST),
   };
 }
 
@@ -36,7 +47,8 @@ export function parseProgress(text: string): Progress | null {
     return null;
   }
   const { t } = value;
-  return typeof t === "number" && Number.isFinite(t) && t >= 0 ? { t } : null;
+  const seen = "seen" in value && value.seen === true;
+  return typeof t === "number" && Number.isFinite(t) && t >= 0 ? { t, seen } : null;
 }
 
 let shared: ProgressStore | null = null;

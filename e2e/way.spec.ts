@@ -9,8 +9,8 @@ const NEXT = { name: "Next scene", exact: true } as const;
 
 const titleOf = (page: Page) => page.getByRole("heading", { level: 1 });
 
-/** The links to scenes on the start page, in their order. */
-const cards = (page: Page) => page.locator("a[data-scene-id]");
+/** The links to scenes in the list of the start page, in their order. */
+const cards = (page: Page) => page.locator(".shelf a[data-scene-id]");
 
 async function idsOnStartPage(page: Page): Promise<string[]> {
   await expect(cards(page).first()).toBeVisible();
@@ -95,9 +95,74 @@ test("the end of each scene leads to the next one, and the last one to the start
   expect(seen).toEqual(order.filter((id) => seen.includes(id)).slice(0, seen.length));
   expect(seen.length).toBeGreaterThan(1);
   // The person goes on at the scene that they came from.
-  await expect(page.locator(`a[data-scene-id="${seen.at(-1)}"]`).first()).toBeFocused();
+  const last = page.locator(`.shelf a[data-scene-id="${seen.at(-1)}"]`).first();
+  await expect(last).toBeFocused();
+  await expect(last).toBeInViewport();
   await samePage();
   expect(errors).toEqual([]);
+});
+
+test("the start page knows what the person has seen, and offers the scene to go on with", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  const goOn = page.getByRole("region", { name: "Go on", exact: true });
+  const card = (id: string) => page.locator(".shelf .scene-card").filter({ has: idLink(id) });
+  const idLink = (id: string) => page.locator(`a[data-scene-id="${id}"]`);
+  await page.goto("/");
+  const [first = "", second = "", third = ""] = await idsOnStartPage(page);
+  await expect(goOn).toHaveCount(0);
+
+  // A scene that is not finished shows what is left of it.
+  await openScene(page, first, 0);
+  await seek(page, 7);
+  await page.getByRole("link", ALL).first().click();
+  const seconds = SCENES.find(({ id }) => id === first)?.seconds ?? 0;
+  await expect(card(first)).toContainText(`${seconds - 7} s left`);
+  await expect(goOn.locator(idLink(first))).toBeVisible();
+  await expect(cards(page).first()).toBeFocused();
+
+  // After a finished scene, the next one follows. It stays a seen scene, also if it starts again.
+  await goOn.locator(idLink(first)).click();
+  await settle(page);
+  await goToEnd(page);
+  await seek(page, 3);
+  await page.getByRole("link", ALL).first().click();
+  await expect(card(first)).toContainText("seen");
+  await expect(goOn.locator(idLink(second))).toBeVisible();
+  await expect(card(second)).not.toContainText(/seen|left/);
+
+  // The browser keeps this. A scene that the person saw is not offered again, also after a
+  // second look at a part of it.
+  await goOn.locator(idLink(second)).click();
+  await settle(page);
+  await goToEnd(page);
+  await page.goto("about:blank");
+  await page.goto("/");
+  await expect(card(second)).toContainText("seen");
+  await expect(goOn.locator(idLink(third))).toBeVisible();
+  await card(second).locator("a").click();
+  await settle(page);
+  await seek(page, 3);
+  await page.getByRole("link", ALL).first().click();
+  await expect(card(second)).toContainText("seen");
+  await expect(goOn.locator(idLink(third))).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a button of the start page goes to a book, also with the keyboard", async ({ page }) => {
+  await page.goto("/");
+  await expect(cards(page).first()).toBeVisible();
+  const buttons = page.getByRole("navigation", { name: "Books" }).getByRole("button");
+  const shelves = page.locator(".shelf");
+  await expect(buttons).toHaveCount(await shelves.count());
+  const name = (await buttons.nth(1).textContent()) ?? "";
+  const title = shelves.nth(1).getByRole("heading", { level: 2, name, exact: true });
+  await expect(title).not.toBeInViewport();
+  await buttons.nth(1).press("Enter");
+  await expect(title).toBeInViewport();
+  await page.keyboard.press("Tab");
+  await expect(shelves.nth(1).locator("a").first()).toBeFocused();
 });
 
 test("a film that stands shows the first motion of a step, and then it stands again", async ({

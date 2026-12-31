@@ -1,7 +1,7 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
 import type { BookKey } from "./books";
-import { inOrder, shelvesOf, wayOf } from "./path";
+import { goOnWith, inOrder, shelvesOf, wayOf } from "./path";
 import { sourcesOf } from "./source";
 import type { SceneListing, SourceRef } from "./types";
 
@@ -167,4 +167,27 @@ describe("the way from a scene", () => {
     const scene = listing("c", { first: ["b", "not-built", "a"] });
     expect(wayOf(scene, [a, b, scene]).before).toEqual([b, a]);
   });
+});
+
+describe("the scene to go on with", () => {
+  /** A scene and all scenes after it on the way. */
+  const wayFrom = (scene: SceneListing | null, all: readonly SceneListing[]): SceneListing[] =>
+    scene === null ? [] : [scene, ...wayFrom(wayOf(scene, all).next, all)];
+
+  test.prop([scenes, fc.array(fc.boolean(), { minLength: 12, maxLength: 12 })])(
+    "is the first one on the way that the person did not see, and then the first one of the book",
+    (all, marks) => {
+      const isSeen = (scene: SceneListing) => marks[all.indexOf(scene)] === true;
+      const isOpen = (scene: SceneListing) => !isSeen(scene);
+      for (const last of all) {
+        const book = sourcesOf(last)[0]?.book;
+        const inBook = all.filter((scene) => sourcesOf(scene)[0]?.book === book);
+        const fullWay = inBook
+          .map((scene) => wayFrom(scene, all))
+          .find(({ length }) => length === inBook.length);
+        const expected = wayFrom(last, all).find(isOpen) ?? fullWay?.find(isOpen) ?? null;
+        expect(goOnWith(last, isSeen, all)).toBe(book === undefined ? null : expected);
+      }
+    },
+  );
 });
