@@ -31,5 +31,6 @@ export function sourceText({ book, chapter, pages }: SourceRef): string {
     ...(pagesOf === undefined ? [] : [pagesOf]),
   ];
   const where = parts.length === 0 ? [] : [words.join(" ")];
-  return [title, edition, `chapter ${chapter}`, ...where].join(", ");
+  const name = /^\d+ and \d/.test(chapter) ? "chapters" : "chapter";
+  return [title, edition, `${name} ${chapter}`, ...where].join(", ");
 }

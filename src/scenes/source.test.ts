@@ -22,6 +22,16 @@ describe("the words for a book", () => {
     expect(sourceText(source)).toBe(`Database System Concepts, 7th edition, chapter 3${words}`);
   });
 
+  it.each([
+    ["7 and 8, sections 7.3 and 8.5", "chapters"],
+    ["7, sections 7.1 and 7.2", "chapter"],
+    ["17, section 17.5", "chapter"],
+  ] as const)("name one chapter or two: %s", (chapter, name) => {
+    expect(sourceText({ ...place, chapter })).toBe(
+      `Database System Concepts, 7th edition, ${name} ${chapter}`,
+    );
+  });
+
   it("say so if the numbers are not the printed ones", () => {
     const source = {
       book: "three-easy-pieces",
