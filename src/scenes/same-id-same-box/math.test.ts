@@ -416,6 +416,69 @@ describe("the picture", () => {
     shows("first totals", "totals number", `${Math.min(own, BOXES)}`);
   });
 
+  it("says what its large number counts, and shows a good number in the color of the answer", () => {
+    const [leave, once] = ["lines leave", ["1", "read per flight,", "and 1 write"]];
+    const twice = ["2", "reads per flight,", "and 1 write"];
+    const met = ["3", "totals met", "for id 10"];
+    for (const [shot, words] of [
+      ["read 1", ["1", "read"]],
+      ["read 2", ["2", "reads"]],
+      ["all loads", ["3", "reads"]],
+    ] as const) {
+      for (const picture of formsAt(shotOf(shot))) {
+        expect(wordsAt(picture, "read").toSorted(), shot).toEqual(words);
+      }
+    }
+    const said: Readonly<Record<string, readonly string[]>> = {
+      "read once": once,
+      "no line leaves": ["0", leave, "their box"],
+      "join 0": once,
+      "join 2": once,
+      "read twice": twice,
+      hash: twice,
+      fits: [...twice, "if the pilots of each box", "fit in the memory"],
+      leaving: ["7", leave, "their box"],
+      busy: ["5", "of 9 flights", "on machine 1"],
+      piece: ["5", "of 9 flights", "on machine 1"],
+      "other rule": ["5", "of 9 flights", "on machine 0"],
+      never: [
+        "5",
+        "of 9 flights",
+        "on machine 0",
+        "At best, the 4 flights",
+        "have a machine alone.",
+      ],
+      copies: ["3", "of 9 flights", "on each machine"],
+      "first totals": met,
+      "all totals": met,
+      "two rules": ["6", leave],
+      "one rule": ["0", leave],
+    };
+    for (const [shot, words] of Object.entries(said)) {
+      for (const picture of formsAt(shotOf(shot))) {
+        const large = labelsOf(picture).filter(({ style }) => style === "giant");
+        expect(large.map(wordsOf), shot).toEqual(words.slice(0, 1));
+        const [key = ""] = large.map((label) => label.key.split(" number")[0]);
+        const beside = labelsOf(picture)
+          .filter((label) => / (number|word|note) /.test(label.key) && label.key.startsWith(key))
+          .map(wordsOf);
+        expect(beside, shot).toEqual(words);
+        const bright = large.every(({ parts }) => parts.every(({ tone }) => tone === "answer"));
+        expect(bright, shot).toBe(words[0] === "0");
+      }
+    }
+    // The machine in the words is the machine with the most work.
+    for (const shot of ["busy", "other rule"]) {
+      const [picture] = formsAt(shotOf(shot));
+      const flights = FLIGHT_KEYS.map((key) => {
+        const { left, top } = boxOf(picture as Picture, key);
+        return boxAt(picture as Picture, [left, top]);
+      });
+      const most = sizesOf(flights).indexOf(Math.max(...sizesOf(flights)));
+      expect(said[shot]?.slice(-1)).toEqual([`on machine ${most}`]);
+    }
+  });
+
   it("says how many flights are in each piece of the busy id", () => {
     const own = FLIGHTS.filter(({ id }) => id === BUSY).length;
     for (const [shot, sizes] of [
