@@ -420,6 +420,15 @@ describe("the way between two shots", () => {
           sent++;
           const start = boxOf(middle(0.5), `name ${sender}`).top - row;
           expect(rowOf(id, 0.1) / start, `${name}, ${machine}, ${id}`).toBeGreaterThan(0.97);
+          // It comes out from behind the line of the leader, and it has its color on the way.
+          const { surfaces } = middle(0.2);
+          const placeOf = (key: string) => surfaces.findIndex((one) => one.key === key);
+          expect(placeOf(`line ${machine} ${id}`)).toBeLessThan(placeOf(`line ${sender} ${id}`));
+          const isFinal = after[m]?.finals.includes(id) ?? false;
+          const [line, final] = ["line", "final"].map((kind) =>
+            strengthOf(middle(0.2), `${kind} ${machine} ${id}`),
+          );
+          expect(final).toBe(isFinal ? line : 0);
         }
       });
     });

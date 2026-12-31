@@ -79,6 +79,10 @@ Bo is on three machines. But if A is lost now, E gets the votes of B, C, D and E
 Sam. If A first writes a line with the number 4 on A, B and C, then E gets only the votes of D and E, and
 Bo is final together with the new line.
 
+This case has the pattern of figure 8 in the paper of Raft. A wrote Bo itself, as leader 2. So the rule is
+about the number and not about the machine: leader 4 counts only lines with the number 4. The scene says that
+this is another story, because Bo is final in the first one.
+
 ### How to read this file
 
 - The sources were read with a tool that gives text and quotes, not the pictures of a page. So we do not

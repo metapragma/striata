@@ -233,17 +233,27 @@ const MOMENTS: readonly (readonly [name: string, moment: Moment])[] = [
 /** Where the person starts: the lists of the first story. */
 export const START = { copies: 3, writer: "this leader" } as const;
 
-/** A new line comes from its sender. A line that goes has no way: it goes where it is. */
-const between = (before: Shot, after: Shot, k: number): Shot =>
-  k === 0
-    ? before
-    : {
-        ...mixAll(before, after, k),
-        sender: after.sender,
-        comes: forAll(MACHINES, (machine) =>
-          forAll(LINE_IDS, (id) => (after.has[machine][id] > before.has[machine][id] ? 1 : 0)),
-        ),
-      };
+/**
+ * A new line comes from its sender, and a final line has its color on the way. A line that goes
+ * stays in its row.
+ */
+function between(before: Shot, after: Shot, k: number): Shot {
+  if (k === 0) {
+    return before;
+  }
+  const mixed = mixAll(before, after, k);
+  const comes = forAll(MACHINES, (machine) =>
+    forAll(LINE_IDS, (id) => (after.has[machine][id] > before.has[machine][id] ? 1 : 0)),
+  );
+  return {
+    ...mixed,
+    sender: after.sender,
+    comes,
+    final: forAll(MACHINES, (machine) =>
+      forAll(LINE_IDS, (id) => (comes[machine][id] === 1 ? after : mixed).final[machine][id]),
+    ),
+  };
+}
 
 export const FILM = filmOf(
   [

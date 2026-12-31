@@ -102,18 +102,20 @@ export function draw(form: Form, shot: Shot, areas: readonly RowArea[] = []): Dr
     return { head, lines, notes };
   });
   const lines = rows.flatMap((row) => row.lines);
-  const [still, onWay] = [lines.filter((one) => !one.isSent), lines.filter((one) => one.isSent)];
+  // A sent line comes out from behind the same line of the leader.
+  const behind = lines.filter(({ isSent }) => isSent);
+  const inFront = lines.filter(({ isSent }) => !isSent);
   return {
     boxes: [],
     surfaces: visible([
       ...rows.flatMap(({ head }) => head.surfaces),
-      ...still.flatMap(({ surfaces }) => surfaces),
+      ...[...behind, ...inFront].flatMap(({ surfaces }) => surfaces),
     ]),
     lines: [],
     dots: [],
     labels: visible([
       ...rows.flatMap(({ head, notes }) => [head.label, ...notes]),
-      ...still.flatMap(({ labels }) => labels),
+      ...lines.flatMap(({ labels }) => labels),
     ]),
     areas: areas.map(({ machine, ...area }) => ({
       ...area,
@@ -122,11 +124,5 @@ export function draw(form: Form, shot: Shot, areas: readonly RowArea[] = []): Dr
         [line.left + (PLACES - 1) * line.pitch + line.width - name.left, height],
       ),
     })),
-    moving: {
-      plates: [],
-      surfaces: visible(onWay.flatMap(({ surfaces }) => surfaces)),
-      lines: [],
-      labels: visible(onWay.flatMap(({ labels }) => labels)),
-    },
   };
 }
