@@ -411,8 +411,8 @@ describe("the picture", () => {
         expect(picture.lines.filter(isPill).map(({ key }) => key)).toEqual([
           `function ${1 - p.fn} edge`,
         ]);
-        expect(file?.pressed).toBe(p.module === FILE);
-        expect([list?.pressed, asText?.pressed]).toEqual([p.fn === 0, p.fn === 1]);
+        // Only a choice that the scene does not make alone is a switch.
+        expect(picture.areas.filter(({ pressed }) => pressed)).toEqual(p.fn === 1 ? [asText] : []);
         // The words for a person who does not see the picture.
         TYPES.forEach((type, i) => {
           const now = i === 0 ? p.int : p.text;

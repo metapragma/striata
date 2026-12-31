@@ -715,9 +715,9 @@ function areasOf(form: Form, moment: Moment): readonly Area[] {
       corners: cornersOf([form.input.left, fileTop], [form.input.width, form.file.height]),
       label: "The file picks the module",
       tabStop: true,
-      pressed: shot.module === null,
       set: { module: FILE },
     },
-    ...pills(form, moment).map((pill) => areaOf(pill, { fn: pill.i }, pill.on)),
+    // The first function is the choice of the scene, so it is not a switch.
+    ...pills(form, moment).map((pill) => areaOf(pill, { fn: pill.i }, pill.on && pill.i > 0)),
   ];
 }
