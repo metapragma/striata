@@ -358,6 +358,14 @@ describe("the picture", () => {
     expect(model({ ...TRY, own: 0, shot: shotOf("up"), now }).drawing.lines).toEqual([]);
   });
 
+  test.prop([params])("has no line while the game is not behind", (p) => {
+    const { now } = expectedOf(p);
+    const isBehind = p.own === 0 && now >= PAUSE.to;
+    for (const [, picture] of formsOf(p)) {
+      expect(picture.lines.length).toBeLessThanOrEqual(isBehind ? 1 : 0);
+    }
+  });
+
   it("has a quiet mark for the game during the pause", () => {
     for (const { params: p } of PLAYED.filter(({ params: { now } }) => now > 12.1 && now < 17.9)) {
       for (const [, picture] of formsOf(p)) {

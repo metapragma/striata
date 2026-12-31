@@ -96,7 +96,7 @@ export const FILM = filmOf(
     ["not yet", { seen: lit(JOBS, ["video", "backup"]) }],
     ["once more", { seen: lit(JOBS, JOBS), behind: 1, line: 1 }],
     ["up", { behind: 0, up: 1, ...note("level") }],
-    ["all run", {}],
+    ["all run", { line: 0 }],
     ["price", note("lost")],
     ["often", note("often")],
 
