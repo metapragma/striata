@@ -37,7 +37,7 @@ export interface BillState extends BarState {
 }
 
 export interface BillTones<Tone extends string> {
-  readonly name: Tone;
+  readonly name: Paint<Tone>;
   /** Null: the time does not stand beside the name. */
   readonly time: Paint<Tone> | null;
   readonly jumps: Tone;

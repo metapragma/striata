@@ -26,8 +26,14 @@ What the research changed:
 - "An SSD has the same problem, only smaller" is not the full truth. With the numbers of the book,
   a random block costs 10 times as much as the next block. In one test with one random block
   after the other, it was about 20 times. With many requests at the same time, the price is almost
-  the same. The scene keeps the numbers of the book and says that an SSD does many jumps at once.
+  the same. The scene keeps the numbers of the book and says that an SSD can do many jumps at once.
+  This helps only if many requests are sent together (section 12.4, page 569, and page 693).
   It does not say that a real SSD can be worse than the book.
+- "In memory, the place is not important" is true only for whole blocks. For small reads, a miss in
+  the cache of the processor costs much more than a hit (sections 14.4.7 and 15.2, pages 658 and 693).
+  So the scene says it only for whole blocks.
+- 4 ms is the value of a fast disk. For disks in general, the book gives 5 to 20 ms for the first
+  block (section 12.3.2, page 566).
 - After the bar with the jumps and the blocks in turn, all blocks go to its end. On a phone, a
   single block is thinner than a pixel, so only this step shows that the reading is the same.
 
