@@ -115,8 +115,8 @@ export const TALL: Form = {
   machine: { edge: 1.1, down: 1.4, height: 7.6, word: 4.8, room: 2.2 },
   line: { width: 0.5, gap: 1.2 },
   pills: {
-    cover: { at: [-37.6, 28.4], height: 7, room: 3, gap: 1.6, size: 4.5 },
-    looks: { at: [-37.6, 36.8], height: 7, room: 3, gap: 1.6, size: 4.5 },
+    cover: { at: [-37.6, 27.6], height: 7, room: 3, gap: 1.6, size: 4.5 },
+    looks: { at: [-37.6, 35.7], height: 7, room: 3, gap: 1.6, size: 4.5 },
   },
   note: { y: 44, size: 3.3, line: 4.1 },
 };
