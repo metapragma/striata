@@ -294,6 +294,8 @@ export interface Scene {
    * or a control that is not in the picture. The page keeps room for it in the window.
    */
   readonly more: boolean;
+  /** True: a step or a beat has a formula. If not, the page keeps no room for one. */
+  readonly formulas: boolean;
   /**
    * The picture as a pure function of time and of the values that the person
    * controls. The same arguments always give the same frame.

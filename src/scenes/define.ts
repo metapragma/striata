@@ -312,6 +312,7 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
     return Math.min(moves(rest) ? own.end : Math.max(own.start, comes), own.end, goes);
   };
 
+  const formulas = parts.some((part) => part.formula !== undefined);
   // Several parts of the page ask for the same moment. They share one calculation.
   let last: { readonly t: number; readonly overrides: Overrides; readonly frame: Frame } | null =
     null;
@@ -337,9 +338,8 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
       .map((control) => control.key),
     stage,
     canvas: definition.View !== undefined,
-    more:
-      controls.some((control) => control.kind !== "direct") ||
-      parts.some((part) => part.formula !== undefined),
+    more: controls.some((control) => control.kind !== "direct") || formulas,
+    formulas,
     frame(t: number, overrides: Overrides): Frame {
       if (last !== null && last.t === t && last.overrides === overrides) {
         return last.frame;

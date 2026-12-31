@@ -53,9 +53,11 @@ export function Narration({ scene, store, before, after }: NarrationProps) {
       >
         <Caption frame={frame} playing={playing} />
       </p>
-      <div className={formula === "picture" ? "phone-only" : undefined}>
-        <Formula tex={frame.formula} />
-      </div>
+      {scene.formulas && (
+        <div className={`words-formula${formula === "picture" ? " phone-only" : ""}`}>
+          <Formula tex={frame.formula} />
+        </div>
+      )}
     </section>
   );
 }
