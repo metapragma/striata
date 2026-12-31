@@ -100,59 +100,6 @@ test("the end of each scene leads to the next one, and the last one to the start
   expect(errors).toEqual([]);
 });
 
-/** A computer, a tablet, a phone, a small phone, and a phone on its side. */
-const WINDOWS = [
-  { width: 1280, height: 900 },
-  { width: 1024, height: 768 },
-  { width: 800, height: 600 },
-  { width: 768, height: 1024 },
-  { width: 390, height: 780 },
-  { width: 320, height: 568 },
-  { width: 844, height: 390 },
-];
-
-test("the start of a scene names the scenes to see first, and the end has a link in the window", async ({
-  page,
-}) => {
-  test.setTimeout(20_000 * SCENES.length);
-  const errors = collectErrors(page);
-  let named = 0;
-  for (const scene of IN_BOOKS) {
-    const before = SCENES.filter(({ id }) => scene.first.includes(id));
-    for (const size of WINDOWS) {
-      await test.step(`${scene.id}, ${size.width} px`, async () => {
-        await page.setViewportSize(size);
-        await openScene(page, scene.id, 0);
-        const [first] = before;
-        if (first !== undefined) {
-          named += 1;
-          // The link is beside the title or above the words. One of the places is in the window.
-          const links = page.getByRole("link", { name: first.title, exact: true });
-          await expect
-            .poll(() =>
-              links.evaluateAll((all) =>
-                all
-                  .map((link) => link.getBoundingClientRect())
-                  .some(({ width, top, bottom }) => {
-                    return width > 0 && top >= 0 && bottom <= window.innerHeight;
-                  }),
-              ),
-            )
-            .toBe(true);
-        }
-        await goToEnd(page);
-        const transport = page.getByRole("region", { name: "Playback", exact: true });
-        const forward = transport.getByRole("link").first();
-        await expect(forward).toBeInViewport({ ratio: 1 });
-        await expect(forward).toHaveText(/^(Next scene|All scenes)$/);
-      });
-    }
-  }
-  // The normalization scenes need the join. Without such a scene, this test checks less.
-  expect(named).toBeGreaterThan(0);
-  expect(errors).toEqual([]);
-});
-
 test("the keyboard goes from the last step to the next scene and back", async ({ page }) => {
   const errors = collectErrors(page);
   await openScene(page, "join-look-up", 0);

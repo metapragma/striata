@@ -9,7 +9,7 @@
  */
 import { type Browser, chromium, expect, type Page, test } from "@playwright/test";
 import { openScene, readSteps, stagePicture } from "./helpers";
-import { SCENES } from "./scene-list";
+import { CHECKED } from "./scene-list";
 
 /**
  * The largest difference between the mean colors of two squares, from 0 to 255. A line of one
@@ -148,7 +148,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => other.close());
 
-for (const scene of SCENES) {
+for (const scene of CHECKED) {
   test(`${scene.id} › looks the same in both engines`, async ({ page, baseURL }) => {
     test.setTimeout(120_000);
     const twin = await other.newPage(baseURL === undefined ? {} : { baseURL });

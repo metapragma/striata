@@ -15,7 +15,7 @@ import {
   weakTexts,
 } from "./helpers";
 import { SCREENSHOT_DIR } from "./paths";
-import { SCENES } from "./scene-list";
+import { CHECKED, SCENES } from "./scene-list";
 
 /** The time for a test that looks at many moments of a scene. */
 const MANY_MOMENTS = 120_000;
@@ -61,6 +61,17 @@ const WINDOWS = [
   { width: 375, height: 553 },
 ];
 
+/** A computer, a tablet, a phone, a small phone, and a phone on its side: for the links to other scenes. */
+const FOR_LINKS = [
+  { width: 1280, height: 900 },
+  { width: 1024, height: 768 },
+  { width: 800, height: 600 },
+  { width: 768, height: 1024 },
+  PHONE,
+  { width: 320, height: 568 },
+  { width: 844, height: 390 },
+];
+
 test("an unknown scene id gives a message, not a blank page", async ({ page }) => {
   await page.goto("/?scene=no-such-scene");
   await expect(page.getByRole("alert")).toContainText("no-such-scene");
@@ -70,7 +81,7 @@ test("an unknown scene id gives a message, not a blank page", async ({ page }) =
  * The rules for every scene. The tests of one scene follow each other, so that the parts
  * of a divided run have about the same length.
  */
-for (const scene of SCENES) {
+for (const scene of CHECKED) {
   test.describe(scene.id, () => {
     test("opens without errors and draws a frame", async ({ page }) => {
       const errors = collectErrors(page);
@@ -236,6 +247,41 @@ for (const scene of SCENES) {
           "aria-current",
           "step",
         );
+      }
+      expect(errors).toEqual([]);
+    });
+
+    test("the start names the scene to see first, and the end has a link in the window", async ({
+      page,
+    }) => {
+      test.setTimeout(MANY_MOMENTS);
+      const errors = collectErrors(page);
+      const first = SCENES.find(({ id }) => scene.first.includes(id));
+      for (const size of FOR_LINKS) {
+        await test.step(`${size.width} px`, async () => {
+          await page.setViewportSize(size);
+          await openScene(page, scene.id, 0);
+          if (first !== undefined) {
+            // The link is beside the title or above the words. One of the places is in the window.
+            const links = page.getByRole("link", { name: first.title, exact: true });
+            await expect
+              .poll(() =>
+                links.evaluateAll((all) =>
+                  all
+                    .map((link) => link.getBoundingClientRect())
+                    .some(({ width, top, bottom }) => {
+                      return width > 0 && top >= 0 && bottom <= window.innerHeight;
+                    }),
+                ),
+              )
+              .toBe(true);
+          }
+          await seek(page, Number(await scrubber(page).getAttribute("max")));
+          const transport = page.getByRole("region", { name: "Playback", exact: true });
+          const forward = transport.getByRole("link").first();
+          await expect(forward).toBeInViewport({ ratio: 1 });
+          await expect(forward).toHaveText(/^(Next scene|All scenes)$/);
+        });
       }
       expect(errors).toEqual([]);
     });

@@ -127,17 +127,20 @@ code. Then write in the pull request that no second reader checked it.
    scene, the research file and one row in `choices.md` beside it. A change in a shared part
    goes first, in its own small pull request, because other scenes are built at the same time.
 2. Merge `main` into your branch. A missing new field in a file shows no conflict, so run
-   the checks on the merged state: `pnpm check`. While you work, `pnpm e2e --grep <scene id>`
-   runs only the browser tests of your scene.
+   the checks on the merged state: `pnpm check`. It tests only the scenes that your change can
+   reach, so for one scene it takes about two minutes. GitHub does the same for the pull
+   request, in Chromium and in WebKit, and tests all scenes on `main` after the merge.
 3. The text of the pull request has the question, the answer in one sentence, what a person
    can do at the end, and the six points with one line each: how it was checked, or why it is
    still open. The repository is public: no private data, and no text or figure of the book.
 4. Merge when the check with the name `check` is there and green on the newest commit, and if
    the owner allowed it. It comes last, after all parts, so other green parts alone say nothing.
-   If `main` changed in between, merge it on your machine and run the type check, the lint
-   and `pnpm test` on the result. If the change was in a shared part, push the merge and wait
-   for a new check.
-5. Bring the one page with all scenes up to date, and open the new scene there one time.
+   If `main` changed in between, merge it on your machine and run `pnpm check` on the result.
+   If the change was in a shared part that your scene uses, push the merge and wait for a new
+   check.
+5. Look at the check of `main` after your merge. If it is red because of your change, repair it
+   before you do something else.
+6. Bring the one page with all scenes up to date, and open the new scene there one time.
    `pnpm build:page` makes that page from the newest `main`.
 
 If the owner changes something after that, look for the same fault in the other scenes. If
