@@ -159,7 +159,8 @@ const repaired = all(["ada", "bo"]);
 const LOST_A = { lists: three, lost: ["A"] } as const satisfies Moment;
 const FINAL = finalPlaces(three, "A", 2);
 
-/** The case of an old line. A is leader 4 there, and it finds Bo in its list with the number 2. */
+/** The other story. A writes Bo as leader 2, and Bo is still on two machines when A is leader 4. */
+const early: Lists = { ...start, A: ["ada", "bo"], B: ["ada", "bo"] };
 const two = listsWith(2, "an older leader");
 const sent = listsWith(3, "an older leader");
 const replaced: Lists = { ...all(["ada", "sam"]), A: sent.A };
@@ -205,7 +206,6 @@ const MOMENTS: readonly (readonly [name: string, moment: Moment])[] = [
 
   ["C leads", { ...LOST_A, leaders: { C: 3 }, final: FINAL }],
   ["C sends", { lists: repaired, sender: "C", lost: ["A"], leaders: { C: 3 }, final: FINAL }],
-  ["A is back", { lists: repaired, leaders: { C: 3, A: 2 }, final: FINAL }],
   [
     "A is refused",
     {
@@ -216,8 +216,13 @@ const MOMENTS: readonly (readonly [name: string, moment: Moment])[] = [
     },
   ],
 
-  ["an old line", { ...OLD, lists: two, leaders: {} }],
-  ["E wrote Sam", { ...OLD, lists: two, leaders: {}, talksAbout: ["sam"], alsoLost: true }],
+  ["another story", { lists: early, leaders: { A: 2 }, final: ADA }],
+  ["E is leader 3", { lists: early, lost: ["A"], leaders: { E: 3 }, final: ADA }],
+  ["E writes Sam", { lists: two, lost: ["A"], leaders: { E: 3 }, final: ADA }],
+  [
+    "both are lost",
+    { lists: two, lost: ["A", "E"], final: ADA, talksAbout: ["sam"], alsoLost: true },
+  ],
   ["A is leader 4", { ...OLD, lists: two }],
   ["it is on three", { ...OLD, lists: sent, sender: "A" }],
   ["A is lost again", { lists: sent, lost: ["A"], final: ADA }],
@@ -227,7 +232,7 @@ const MOMENTS: readonly (readonly [name: string, moment: Moment])[] = [
   ["its own line", { ...OLD, lists: { ...sent, A: own.A } }],
   ["on three", { ...OLD, lists: own, sender: "A" }],
   ["E cannot win", { lists: own, lost: ["A"], asks: "E", final: ADA }],
-  ["both are final", { lists: own, lost: ["A"], asks: "E", final: finalPlaces(own, "A", 4) }],
+  ["both are final", { ...OLD, lists: own, final: finalPlaces(own, "A", 4) }],
 ];
 
 /** Where the person starts: the lists of the first story. */
