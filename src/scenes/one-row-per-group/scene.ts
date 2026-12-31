@@ -79,7 +79,7 @@ const explore =
     if (tried.isFirst && tried.without === null) {
       return hint;
     }
-    const without = tried.without === null ? "" : ` without ${tried.without}`;
+    const without = tried.without === null ? "" : `, no ${tried.without}`;
     return `By ${tried.by}${without}: ${tried.groups} groups.`;
   };
 const byName = explore("Group by code or day: click on it.");
