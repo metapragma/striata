@@ -72,19 +72,21 @@ For idea 2: 100 pilots, each with one base and one first language. Both tables h
 | --- | --- | --- | --- | --- |
 | Norwegian | 4 | 6 | 10 | 20 |
 | Spanish | 6 | 9 | 15 | 30 |
-| Polish | 10 | 15 | 25 | 50 |
+| Ukrainian | 10 | 15 | 25 | 50 |
 | Sum | 20 | 30 | 50 | 100 |
 
 | They go together | Oslo | Lima | Kyiv | Sum |
 | --- | --- | --- | --- | --- |
-| Norwegian | 18 | 0 | 2 | 20 |
+| Norwegian | 20 | 0 | 0 | 20 |
 | Spanish | 0 | 27 | 3 | 30 |
-| Polish | 2 | 3 | 45 | 50 |
+| Ukrainian | 0 | 3 | 47 | 50 |
 | Sum | 20 | 30 | 50 | 100 |
 
 The guess for each crossing is the number in the first table. The guess for Oslo and Norwegian is
-0.2 × 0.2 × 100 = 4 rows, and the second table has 18. The guess for Oslo and Spanish is 6, and the
-second table has 0. The data of idea 2 can change with the storyboard.
+0.2 × 0.2 × 100 = 4 rows, and the second table has 20. The guess for Oslo and Spanish is 6, and the
+second table has 0. So the two tables show the smallest and the largest number that these shares allow.
+The first plan had 18 in place of 20. It changed when the first reader did not see why 20 is the limit.
+It also had Polish in place of Ukrainian, and the sketches still show both.
 
 ## Idea 1: A small or a huge middle
 
@@ -215,7 +217,7 @@ from max(0, a + b − n) to min(a, b), for a set of n things with a and b of the
 - "The guess is always too low." Calculated: for Oslo and Spanish it is 6, and there are 0 rows.
 - "A wrong guess gives a bad plan." It can give one, but a system can also choose the right plan with a wrong number (Leis and others 2015,
   section 4.2). The book says that the plan is still usually the best one or near it (page 757), and
-  that wrong statistics sometimes give a very bad one (page 761). So the scene says "usually".
+  that wrong statistics sometimes give a very bad one (page 761). So the scene says only that it can cost much time.
 
 **Candidates.**
 
@@ -245,7 +247,8 @@ Attack on the square:
   like "more gives more". The parts have names, and the scene does not speak of a line.
 - 100 pilots with shares of exactly the area are a special case. Calculated: with these two shares and no
   link, chance gives exactly 4 rows in 24% of the cases, and 2 to 6 rows in 89%. So "no link" is not
-  "exactly equal". The scene says "about".
+  "exactly equal". So the scene says only that each base has the same mix here, and not that a guess is
+  always right without a link.
 - A real system has more than 100 rows, and its shares come from statistics, often made from a sample. So the shares
   are guesses too.
 
@@ -275,8 +278,9 @@ Attack on the square:
   tree that hides it. See the first line of "The picture" in `learning-rules.md`.
 
 **Recommendation.** The square with unequal parts. First the two shares as two strips, then the guess as the
-area of the crossing. Then the dots come: first with no link, and the area is right. Then most pilots of a base speak one language, both edges stay, and 18 dots stand on an area for 4. At the end, the person
-chooses a crossing and says how strong the link is.
+area of the crossing. Then the dots come: first with no link, and the area is right. Then pilots swap their
+languages by two, both edges stay, and 20 dots stand on an area for 4. At the end, the person chooses a
+crossing and says how many swaps there are.
 
 **Check.** A second reader, a program, opened all links again and calculated all numbers again. The numbers
 of the example data were right. 15 sentences were wrong, too strong or without their condition, and they are
