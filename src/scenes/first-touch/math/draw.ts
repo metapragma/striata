@@ -13,7 +13,7 @@ import {
   typeset,
   visible,
 } from "../../../math/drawing";
-import { afterOther } from "../../../math/film";
+import { afterOther, inTurn } from "../../../math/film";
 import { mix, smooth, smoother, within } from "../../../math/motion";
 import { type PagesForm, placesOf, type Side } from "../../../math/pages/form";
 import {
@@ -68,21 +68,6 @@ export interface Form extends PagesForm {
 /** A copy comes at its source in this part of its way. */
 const COMES = 0.05;
 const sideOf = (program: Program): Side => (program === "clock" ? -1 : 1);
-
-/** Something changes from one shot to the next one: the old thing goes, and then the new one comes. */
-function changed<Item>(
-  before: Item,
-  after: Item,
-  k: number,
-  same: (a: Item, b: Item) => boolean = Object.is,
-): readonly (readonly [item: Item, strength: number])[] {
-  return same(before, after)
-    ? [[after, 1]]
-    : [
-        [before, afterOther(1 - k)],
-        [after, afterOther(k)],
-      ];
-}
 
 /** A read or a write, and how strong the picture shows it. */
 interface Shown extends Reading {
@@ -196,7 +181,7 @@ function programPart(form: Form, moment: Moment, program: Program) {
         strength,
       ),
     );
-    for (const [row, share] of changed<Row>(from, to, k, sameRow)) {
+    for (const [row, share] of inTurn<Row>(from, to, k, sameRow)) {
       if (isInFrame(row)) {
         const read = Number(row.read) * look.read;
         const { read: mark, tile } = form;
@@ -438,13 +423,13 @@ function contentPart(form: Form, moment: Moment) {
       0,
       ...readings.filter(({ frame }) => frame === row).map(({ way }) => way),
     );
-    const words = changed(was === undefined ? word : was.word, word, arrived(write)).map(
+    const words = inTurn(was === undefined ? word : was.word, word, arrived(write)).map(
       ([text, share]) => [text ?? "zeros", comes ? afterOther(k) : share] as const,
     );
     const numbers = crosses
-      ? changed(`${page}`, `${row}`, inside)
+      ? inTurn(`${page}`, `${row}`, inside)
       : toMemory
-        ? changed(`${from.row}`, `${to.row}`, k)
+        ? inTurn(`${from.row}`, `${to.row}`, k)
         : ([[`${page}`, 1]] as const);
     // A page that comes at its place lies over the number of its frame.
     const away = (was === undefined || crosses || from.row !== to.row) && k > 0 && k < 1;
@@ -495,7 +480,7 @@ function memoryPart(
         // It stays until a page lies on it.
         1 - smooth(within(covered.get(frame) ?? 0, 0.75, 1)),
       ),
-      ...changed(from, to, k)
+      ...inTurn(from, to, k)
         .filter(([kind]) => kind !== "page")
         .map(([kind, strength]) =>
           typeset<Tone>(

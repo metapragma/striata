@@ -277,7 +277,8 @@ words, for example a row that a person can take away: then an empty place stays.
 motions, and `mixAll` moves all places from one state of a picture to another.
 `src/math/film.ts` is for a scene that is a list of shots: `filmOf` gives the state
 of the picture between two shots, and the number of a shot. With `shotsFrom`, a shot
-names only what is new.
+names only what is new. With `inTurn`, the old text goes, and then the new one comes at
+the same place.
 `src/math/parts.ts` has the parts of such a picture: a piece of a row, a jump over a
 row, a piece of work with a name in it, words in a pill with a click area, the time on
 a clock, the note at the bottom, the answer of the scene, and an arrow as a line.
