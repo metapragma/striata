@@ -2,6 +2,7 @@ import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
 import { expectClose, expectCloseVector } from "../test/approx";
 import { between as from, real } from "../test/arbitraries";
+import { lettersOf } from "../test/picture";
 import {
   alongWay,
   between,
@@ -12,6 +13,7 @@ import {
   type Label,
   type LabelStyle,
   label,
+  lineBelow,
   onBaseline,
   type Place,
   shifted,
@@ -189,6 +191,17 @@ describe("a text", () => {
       });
     },
   );
+
+  test.prop([texts])("has a line below its letters that is as long as they are", (text) => {
+    const { key, points } = lineBelow(text, "red", 1);
+    expect(key).toBe(`mark ${text.key}`);
+    expect(points.map(([x]) => x)).toEqual([...edgesOf(text)]);
+    const lower = lettersOf(text)[1][1];
+    for (const [, y] of points) {
+      expect(y).toBeGreaterThan(lower);
+      expect(y).toBeLessThan(lower + 0.4 * text.size);
+    }
+  });
 
   it("is dark on a bright surface, and light on a quiet one", () => {
     expect([0, 0.4, 0.6, 1].map(inkOn)).toEqual(["text", "text", "dark", "dark"]);
