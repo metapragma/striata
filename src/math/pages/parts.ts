@@ -4,6 +4,8 @@
  *
  * Pure: no graphics, no DOM.
  */
+
+import { cornersOf } from "../cards";
 import {
   edgesOf,
   type Label,
@@ -17,7 +19,7 @@ import {
 import { mix, smooth, within } from "../motion";
 import { roundedBox } from "../outline";
 import { HALF } from "../parts";
-import type { PagesForm, Side } from "./form";
+import { type PagesForm, placesOf, type Side } from "./form";
 
 /** Where a row is in its piece: its number from 0, and how many rows the piece has. */
 export interface InPiece {
@@ -76,6 +78,22 @@ export const numberAt = <Tone extends string>(
   size: number,
   strength: number,
 ): Label<Tone> => typeset<Tone>(key, [x, y + HALF * size], text, tone, "count", { size, strength });
+
+/**
+ * How much a frame has changed, its light or its word, when a line comes to it: 0 until the line is
+ * near, and 1 at its end. `way` is the bright part of the line, from 0 to 1.
+ */
+export const arrived = (way: number): number => smooth(within(way, 0.8, 1));
+
+/** The four corners of a page with its row in the table, for a click area. */
+export function cornersOfPage(form: PagesForm, side: Side, page: number): readonly Place[] {
+  const places = placesOf(form);
+  const left = side < 0 ? -form.half : places.tile.inner;
+  return cornersOf(
+    [left, places.row(page) - form.row / 2],
+    [form.half - places.tile.inner, form.row],
+  );
+}
 
 /** The line from a page, or from its row in the table, to a frame. `way` is the bright part of it. */
 export function linesTo<Tone extends string>(

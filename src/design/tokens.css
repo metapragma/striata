@@ -22,7 +22,10 @@
   /* Text on a bright surface. */
   --dark: #280a13;
 
-  /* The reference frame of a 3D scene. "axis" is also the line of a slider and the border of a field. */
+  /*
+   * "grid": the reference frame of a 3D scene, and in a flat picture a place that somebody else
+   * uses. "axis" is also the line of a slider and the border of a field.
+   */
   --grid: #5b303b;
   --axis: #92676d;
 

@@ -312,17 +312,18 @@ two equal numbers. So no picture needs a legend.
 
 The colors are in `src/design/tokens.css`. Each color has one meaning:
 
-| Token                | Color            | Meaning                                            |
-| -------------------- | ---------------- | -------------------------------------------------- |
-| `bg`                 | Wine             | The ground of each picture and of the page.        |
-| `sym-1`              | Coral            | The first object, or the input.                    |
-| `sym-2`              | Celadon          | The second object.                                 |
-| `sym-3`              | Cream            | The answer, and only the answer.                   |
-| `quiet-1`, `quiet-2` | Dark coral, teal | An object that is there, but not talked about now. |
-| `region`             | Plum             | A region or a surface. Never text or a thin line.  |
-| `ghost`              | Dark wine        | An empty place.                                    |
-| `fg`, `muted`        | Light, rose      | Text, and quiet text such as the names of columns. |
-| `dark`               | Very dark wine   | Text on a bright surface.                          |
+| Token                | Color            | Meaning                                             |
+| -------------------- | ---------------- | --------------------------------------------------- |
+| `bg`                 | Wine             | The ground of each picture and of the page.         |
+| `sym-1`              | Coral            | The first object, or the input.                     |
+| `sym-2`              | Celadon          | The second object.                                  |
+| `sym-3`              | Cream            | The answer, and only the answer.                    |
+| `quiet-1`, `quiet-2` | Dark coral, teal | An object that is there, but not talked about now.  |
+| `region`             | Plum             | A region or a surface. Never text or a thin line.   |
+| `ghost`              | Dark wine        | An empty place.                                     |
+| `grid`               | Grey wine        | A place that somebody else uses, outside the story. |
+| `fg`, `muted`        | Light, rose      | Text, and quiet text such as the names of columns.  |
+| `dark`               | Very dark wine   | Text on a bright surface.                           |
 
 - A picture has at most two partner colors. There is no third one.
 - A bright object is an object that the scene talks about now, or a finished part

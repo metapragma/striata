@@ -33,8 +33,9 @@ What the research changed:
 - The first touch is not expensive because of the disk. With new memory there is no disk in it. On our
   computer it took about 1,200 ns, and a page from a file took about 40 times as long. So the second
   scene shows the two one after the other.
-- After a copy at the first write, the other program does not get a copy too. On our computer it stopped
-  one more time, and no new frame came. So the scene must not say "each writer gets a copy".
+- With a new page, the other program does not get a copy too after the first write. On our computer it
+  stopped one more time, and no new frame came. So the scene must not say "each writer gets a copy". For
+  a page from a file, each writer does get one.
 - Two rows of our first table were the same as in an example of the book, by accident. The check of the
   facts found it. The scene now has other frames.
 
@@ -69,27 +70,31 @@ Idea 2: the clock starts with four pages. Frames 3 and 5 are free, and other pro
 | --- | --- | --- |
 | 0 | the program file: alarm | 5 |
 | 1 | the program file: hand | none is free, so page 2 leaves frame 3 |
-| 2 | nowhere: it is new, so it starts with zeros. The clock writes noon there, and then tea | 3 |
+| 2 | nowhere: it is new, so it starts with zeros. The clock writes noon there, and then tea | 3. It leaves, and it comes back to frame 6 |
 | 3 | nowhere: it is new | not touched |
 
-The clock touches page 2 first, then page 0, then page 1. Then it starts a copy of itself, and frames 6
-to 9 are free. The copy writes to its page 0 and gets frame 6.
+The clock touches page 2 first, then page 0, then page 1, and then page 2 again. Now other programs have
+ended, so frames 6 to 9 are free. Then the clock starts a copy of itself. The copy writes to its page 2
+and gets frame 7.
 
-What a touch costs, measured by us on one computer (Linux 6.18, a virtual machine, two to four runs for
-each test):
+What a touch costs, measured by us on one computer (Linux 6.18, a virtual machine with a virtual disk,
+three or more runs for each test). The pages are new pages, if the line does not say that they are from
+a file:
 
 | Test | Stops of the program | Time for one page | New frames |
 | --- | --- | --- | --- |
 | Ask for 4,096 pages | not counted | not measured | 0 |
-| Write to each page for the first time | 1 for each page | 1,150 to 1,300 ns | 1 for each page |
-| Write to each page again | 0 | 12 to 42 ns | 0 |
-| Read a page of a file that is not in the memory | 1 for each page | 39,000 to 56,000 ns | not counted |
-| Read it again | 0 | 10 to 23 ns | 0 |
+| Write to each page for the first time | 1 for each page | 1,020 to 1,300 ns | 1 for each page |
+| Write to each page again | 0 | 11 to 42 ns | 0 |
+| Read a page of a file that is not in the memory, with early loading switched off | 1 for each page | 39,000 to 59,000 ns | not counted |
+| Read it again | 0 | 10 to 31 ns | 0 |
 | After a program starts a copy of itself: the copy reads each page | 0 | not measured | not counted |
-| The copy writes to each page | 1 for each page | 1,700 to 2,000 ns | 1 for each page |
-| Then the first program writes to each page | 1 for each page | 580 to 680 ns | 0 |
+| The copy writes to each page | 1 for each page | 1,700 to 2,600 ns | 1 for each page |
+| Then the first program writes to each page | 1 for each page | 560 to 820 ns | 0 |
+| The same, but the pages are from a file, and the programs only read them before | 1 for each page | not measured | 1 for each page |
 
-The scene shows 1,200 ns, 35 ns and 53,000 ns, and it says that this is one computer. The times are of this computer. The order of the numbers is the point, not their exact size.
+The scene shows 1,100 ns, 25 ns and 53,000 ns, and it says that this is one virtual machine. The order of
+the numbers is the point, not their exact size.
 
 ## Idea 1: One address, two places
 
@@ -219,7 +224,7 @@ the stop, and the program does not see a difference, except the time.
   program file, the disk. A time bar has one long stop and then short touches. After the search, zeros
   are not a source with a place, because no copy moves: the system only clears the frame. And the
   program file is on the disk, so both are one column with the name "disk". The time is a number and
-  not a bar: 35, 1,200 and 53,000 ns do not fit on one bar. With these changes: passes.
+  not a bar: 25, 1,100 and 53,000 ns do not fit on one bar. With these changes: passes.
 - Six numbers with arrows between the program, the table, the system and the disk, the usual picture of
   a book (practice). Passes for "which part does what". Fails for the idea: all six arrows are there at
   the same time, so the state of the row before and after is not visible, and the second touch is not in
@@ -259,7 +264,29 @@ first scene. The lanes show the time better, so the scene gives the time as a nu
 
 Limits: four pages and two free frames. A real system also loads pages before a touch, and it
 often frees some frames before the last one is used. The scene says the first. Which page must leave is
-another idea, so the scene does not give a rule for it.
+another idea, so the scene does not give a rule for it. Linux often lets a page of a file leave first,
+because it expects that such a page costs less to bring back
+([Linux 6.17, mm/vmscan.c](https://raw.githubusercontent.com/torvalds/linux/v6.17/mm/vmscan.c), the
+function that shares the work between the two kinds of pages, and
+[the setting swappiness](https://raw.githubusercontent.com/torvalds/linux/v6.17/Documentation/admin-guide/sysctl/vm.rst),
+read). The scene also leaves out the pages with the instructions of the clock.
+
+In the scene, a page that comes back is no longer on the disk. After a read, Linux often keeps the copy on
+the disk for a while. Then the page can leave again without a new write (mm/memory.c, see below, the
+function `should_try_to_free_swap`).
+
+A page of a file is simpler here than in Linux. There, its frame is also a part of the cache of files.
+So the first write to such a page always makes a copy, also if only one program uses it, and a copy of a
+program starts without the rows of these pages
+([Linux 6.17, mm/memory.c](https://raw.githubusercontent.com/torvalds/linux/v6.17/mm/memory.c), the
+functions `do_wp_page` and `vma_needs_copy`, read; the copy also measured by us). For this reason, the
+scene follows page 2 in its last steps. Page 2 is a new page that the clock has written, and for such a
+page the picture and Linux do the same.
+
+The words "later" and "none" stand in the row. In Linux, both rows are empty, and a second list of the
+system says which pages a program has
+([Linux 6.17, process_addrs.rst](https://raw.githubusercontent.com/torvalds/linux/v6.17/Documentation/mm/process_addrs.rst),
+parts read). A note of the scene names this list.
 
 Interactive: first a question. The clock needs four pages, and two frames are free. Can it start? At
 the end, a click on a page is a write there, and the person sees where the content comes from and how
@@ -272,3 +299,13 @@ calculated all numbers of the example data again and repeated the measurements. 
 this file and about the sentences of the first scene. All of them are corrected above. The reader saw
 the sources only as text, so nobody checked their figures. Nobody searched a second time for studies.
 The tests of the scenes calculate the places, the frames and the crossings again.
+
+Another reader, also a program, did the same for the sentences of the second scene. It measured on the
+same machine, and it read the source of Linux. It found that one sentence was false in Linux, because a
+page from the program file always gets a copy at the first write. So the last steps of the scene now
+follow a page that the clock has written. We measured this again. Its other points are corrected in the
+scene and above. The machine has no disk space for pages that leave the memory, so nobody measured this
+part. It is from the source and the documents of Linux, which have links above.
+
+Three more readers, also programs, came after these corrections. One read the scene as a person who does
+not know the topic, one checked the facts again, and one read the code. Their points are corrected too.
