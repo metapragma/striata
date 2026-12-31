@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { type Drawing, edgesOf, type Label, wordsOf } from "../../math/drawing";
 import { expectClose } from "../../test/approx";
 import { between } from "../../test/arbitraries";
+import { captionsOf } from "../../test/film";
 import {
   boxOf,
   doubleKeys,
@@ -564,17 +565,8 @@ describe("the picture", () => {
 });
 
 describe("the captions", () => {
-  const captions = (id: string, overrides: Record<string, number> = {}): readonly string[] => {
-    const step = scene.steps.find((one) => one.id === id);
-    const all: string[] = [];
-    for (let t = (step?.start ?? 0) + 0.05; t < (step?.end ?? 0); t += 0.1) {
-      const { caption } = scene.frame(t, overrides);
-      if (all.at(-1) !== caption) {
-        all.push(caption);
-      }
-    }
-    return all;
-  };
+  const captions = (id: string, overrides: Record<string, number> = {}) =>
+    captionsOf(scene, id, overrides);
 
   it("say the numbers of the film", () => {
     const numbers = (id: string) => captions(id).filter((text) => /\d/.test(text));
