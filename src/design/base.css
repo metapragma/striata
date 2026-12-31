@@ -1063,9 +1063,18 @@ input[type="range"]::-moz-range-thumb {
     font-size: var(--text-l);
   }
 
-  /* Room for the longest caption, so the controls do not move. A caption for the picture has one line. */
-  .player:not([data-caption="picture"]) .caption {
+  /* Room for the longest caption, so the controls do not move. */
+  .caption {
     min-height: 3lh;
+  }
+
+  /* A caption for the picture has one line. So the controls can be directly below it. */
+  .player[data-caption="picture"] .narration {
+    min-height: 0;
+  }
+
+  .player[data-caption="picture"] .caption {
+    min-height: 1lh;
   }
 
   .controls {
@@ -1088,7 +1097,7 @@ input[type="range"]::-moz-range-thumb {
     display: contents;
   }
 
-  .player-words:has(.ask) > .narration > :last-child {
+  .player-words:has(.ask) > .narration > .words-formula {
     order: 1;
   }
 
@@ -1120,6 +1129,13 @@ input[type="range"]::-moz-range-thumb {
 @media (min-width: 40rem) {
   .phone-only {
     display: none;
+  }
+}
+
+/* On a small phone, a caption for the picture can have two lines. */
+@media (max-width: 23rem) {
+  .player[data-caption="picture"] .caption {
+    min-height: 2lh;
   }
 }
 

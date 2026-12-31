@@ -483,6 +483,27 @@ for (const scene of CHECKED) {
       expect(errors).toEqual([]);
     });
 
+    test("on a phone, the controls are directly below the words", async ({ page }) => {
+      await page.setViewportSize(PHONE);
+      await openScene(page, scene.id, 0);
+      // At the end, a person can change something, and no question is open.
+      await openScene(page, scene.id, (await readSteps(page)).at(-1)?.end ?? 0);
+      const space = await page.evaluate(() => {
+        const boxOf = (selector: string) =>
+          [...document.querySelectorAll(selector)]
+            .map((element) => element.getBoundingClientRect())
+            .find((box) => box.width > 0);
+        const isInPicture = document.querySelector('.player[data-caption="picture"]') !== null;
+        const [words, controls] = [boxOf('[data-testid="caption"]'), boxOf(".controls")];
+        const formula = document.querySelector('[data-testid="formula"]');
+        // A caption beside the picture can have three lines, and a formula has a place of its own.
+        return isInPicture && formula === null && words !== undefined && controls !== undefined
+          ? controls.top - words.bottom
+          : 0;
+      });
+      expect(space).toBeLessThan(24);
+    });
+
     test("fits in the windows of computers, tablets and phones", async ({ page }) => {
       test.setTimeout(MANY_MOMENTS);
       const errors = collectErrors(page);
