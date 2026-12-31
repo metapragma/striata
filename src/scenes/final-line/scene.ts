@@ -179,7 +179,7 @@ export const scene = defineScene<FinalParams, FinalModel>({
       controls: [],
       beats: [
         ...show(0.8, "both have Bo", 1.8, both),
-        rest(2.6, threeHave),
+        ...show(0.6, "three have Bo", 2, threeHave),
         ...show(0.8, "one says no", 1.8, oneSays),
         rest(2.2, never),
         ...show(0.8, "Bo is final", 2.2, final),

@@ -71,7 +71,7 @@ export function draw(form: Form, shot: Shot, areas: readonly RowArea[] = []): Dr
       const y = mix(from, top, smoother(k));
       const corner: Place = [line.left + place * line.pitch, y];
       const strength = smooth(within(k, 0, 0.3));
-      const light = shot.bright[id] * (1 - lost);
+      const light = smooth(shot.bright[machine][id]);
       const final = smooth(shot.final[machine][id]);
       const box = (key: string, tone: Tone, more: { light?: number; strength: number }) =>
         boxAt<Tone>(`${key} ${machine} ${id}`, corner, [line.width, height], radius, tone, more);

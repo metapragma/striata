@@ -72,8 +72,8 @@ export interface Shot {
   readonly leads: Lights<Machine>;
   readonly notes: Readonly<Record<Machine, Lights<Note>>>;
   readonly final: Readonly<Record<Machine, Lights<LineId>>>;
-  /** 1: the scene talks about this line. */
-  readonly bright: Lights<LineId>;
+  /** 1: the scene talks about this line of this machine. */
+  readonly bright: Readonly<Record<Machine, Lights<LineId>>>;
 }
 
 /** A moment of rest, in the words of the idea. */
@@ -90,6 +90,8 @@ interface Moment {
   /** So many lines from the start of the list are final. The list that has them. */
   readonly final?: { readonly places: number; readonly of: Machine };
   readonly talksAbout?: readonly LineId[];
+  /** The lines of a lost machine are quiet, but they count too. */
+  readonly alsoLost?: boolean;
 }
 
 function shotFor({
@@ -102,6 +104,7 @@ function shotFor({
   notes = {},
   final = { places: 0, of: "A" },
   talksAbout = LINE_IDS,
+  alsoLost = false,
 }: Moment): Shot {
   const answers = asks === undefined || !votes ? {} : votesFor(lists, lost, asks);
   const noteOf = (machine: Machine): Note | undefined => {
@@ -139,7 +142,9 @@ function shotFor({
         finals.filter((line) => lists[machine].includes(line)),
       ),
     ),
-    bright: lit(LINE_IDS, talksAbout),
+    bright: forAll(MACHINES, (machine) =>
+      lit(LINE_IDS, lost.includes(machine) && !alsoLost ? [] : talksAbout),
+    ),
   };
 }
 
@@ -193,7 +198,8 @@ const MOMENTS: readonly (readonly [name: string, moment: Moment])[] = [
   ["C gets votes", { ...LOST_A, asks: "C" }],
 
   ["both have Bo", { ...LOST_A, talksAbout: ["bo"] }],
-  ["one says no", { ...LOST_A, asks: "E", talksAbout: ["bo"] }],
+  ["three have Bo", { ...LOST_A, talksAbout: ["bo"], alsoLost: true }],
+  ["one says no", { ...LOST_A, asks: "E", talksAbout: ["bo"], alsoLost: true }],
   ["Bo is final", { ...LOST_A, final: FINAL }],
 
   ["C leads", { ...LOST_A, leaders: { C: 3 }, final: FINAL }],

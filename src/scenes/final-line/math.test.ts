@@ -504,6 +504,9 @@ describe("the words", () => {
       "line B bo",
       "line C bo",
     ]);
+    // The lost machine counts too.
+    const three = lit("Three have it. Three must say yes.").map(({ key }) => key);
+    expect(three).toEqual(["line A bo", "line B bo", "line C bo"]);
     const has = listsAt("Three have it. Three must say yes.").filter((words) =>
       words.includes("Bo"),
     );
