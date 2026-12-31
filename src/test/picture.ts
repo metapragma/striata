@@ -155,16 +155,26 @@ export function doubleKeys({ surfaces, lines, dots, labels, areas, moving }: Dra
   });
 }
 
-/** How well each part shows. A surface that grows from nothing comes in slowly too. */
-function strengthsOf(drawing: Drawing<string>): ReadonlyMap<string, number> {
+type Lines = "lines too" | "no lines";
+
+/** How well each part shows, and the light of a surface. A part that grows from nothing comes in slowly too. */
+function strengthsOf(drawing: Drawing<string>, lines: Lines): ReadonlyMap<string, number> {
+  const along = (places: readonly Place[], axis: 0 | 1): number => {
+    const all = places.map((place) => place[axis]);
+    return Math.max(...all) - Math.min(...all);
+  };
+  const seen = lines === "lines too" ? [...drawing.lines, ...(drawing.moving?.lines ?? [])] : [];
   const all = [
-    ...[...drawing.surfaces, ...(drawing.moving?.surfaces ?? [])].map(
-      ({ key, outline, strength }) => {
-        const x = outline.map(([one]) => one);
-        const width = Math.max(...x) - Math.min(...x);
-        return [`surface ${key}`, strength * Math.min(1, width / 2)] as const;
+    ...[...drawing.surfaces, ...(drawing.moving?.surfaces ?? [])].flatMap(
+      ({ key, outline, strength, light }) => {
+        const shows = strength * Math.min(1, along(outline, 0) / 2);
+        return [[`surface ${key}`, shows] as const, [`light ${key}`, shows * light] as const];
       },
     ),
+    ...seen.map(({ key, points, strength }) => {
+      const long = Math.max(along(points, 0), along(points, 1));
+      return [`line ${key}`, strength * Math.min(1, long / 2)] as const;
+    }),
     ...[...drawing.dots, ...(drawing.moving?.dots ?? [])].map(
       ({ key, strength }) => [`dot ${key}`, strength] as const,
     ),
@@ -177,9 +187,16 @@ function strengthsOf(drawing: Drawing<string>): ReadonlyMap<string, number> {
  * The parts of a film that come or go at once. `pictureAt` gives the picture at a place
  * from 0 to `last`. If a part changes a lot in a small step, the function looks into the
  * step again and again: a fast motion becomes small there, and a jump stays.
+ *
+ * "lines too": it also looks at the lines. Do not use this if a line can break into two
+ * lines, because the second one is then new.
  */
-export function jumpsOf(pictureAt: (place: number) => Drawing<string>, last: number): string[] {
-  const at = (place: number) => ({ place, strengths: strengthsOf(pictureAt(place)) });
+export function jumpsOf(
+  pictureAt: (place: number) => Drawing<string>,
+  last: number,
+  lines: Lines = "no lines",
+): string[] {
+  const at = (place: number) => ({ place, strengths: strengthsOf(pictureAt(place), lines) });
   type Moment = ReturnType<typeof at>;
   const changeOf = (key: string, a: Moment, b: Moment): number =>
     Math.abs((a.strengths.get(key) ?? 0) - (b.strengths.get(key) ?? 0));

@@ -9,6 +9,7 @@
  */
 import { DEVICES, timeFor, timeWords } from "../../math/disk/time";
 import type { Drawing } from "../../math/drawing";
+import { rangeOf } from "../../math/range";
 import { draw, type Moment, questionOf } from "./math/draw";
 import { ASKED, FILM } from "./math/film";
 import { TALL, WIDE } from "./math/form";
@@ -106,7 +107,7 @@ export function model(params: IndexParams): IndexModel {
     own: {
       key: side === 0 ? "id" : "name",
       // A link can have the two ends in any order.
-      range: { from: Math.min(from, to), to: Math.max(from, to) },
+      range: rangeOf(from, to),
       order,
       sorted: sorted === 1,
     },
