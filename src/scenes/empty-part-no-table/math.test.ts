@@ -132,12 +132,12 @@ describe("the page of the person", () => {
   });
 
   it("is in the picture at the stop of the last step", () => {
-    const { start } = scene.steps.find(({ id }) => id === "try") ?? { start: 0 };
+    const stop = scene.steps.find(({ id }) => id === "try")?.still ?? 0;
     for (const [page, caption] of [
       [0, "1 more page: how many entries?"],
       [43, "A new part for page 42: 40 entries."],
     ] as const) {
-      const frame = scene.frame(start, { page });
+      const frame = scene.frame(stop, { page });
       expect(frame.caption).toBe(caption);
       const still = model(frame.params as PartsParams);
       expect(still).toEqual(model({ ...at("own"), page }));

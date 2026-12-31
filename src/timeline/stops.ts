@@ -1,21 +1,18 @@
 /**
  * Where the "previous step" button goes. Pure.
- * `starts` are the start times of the steps, in ascending order.
  */
+import type { Stop } from "./playback";
 
-/** Seconds. Inside this time after a step starts, "previous" goes one step further back. */
+/** Seconds. Inside this time after a step stands still, "previous" goes one step further back. */
 export const PREVIOUS_SLACK_SECONDS = 0.25;
 
+const START: Stop = { start: 0, still: 0 };
+
 /**
- * The start of the current step, or the start of the step before it if the
- * current step has only just started.
+ * The current step, or the step before it if the first motion of the current step is only just
+ * over. A person who goes from step to step then comes back in the same way.
+ * `stops` are the steps in ascending order.
  */
-export function previousStop(starts: readonly number[], t: number): number {
-  let stop = 0;
-  for (const start of starts) {
-    if (start + PREVIOUS_SLACK_SECONDS < t) {
-      stop = start;
-    }
-  }
-  return stop;
+export function previousStop(stops: readonly Stop[], t: number): Stop {
+  return stops.findLast(({ still }) => still + PREVIOUS_SLACK_SECONDS < t) ?? stops[0] ?? START;
 }

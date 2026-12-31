@@ -60,6 +60,8 @@ export function scrubber(page: Page): Locator {
 export interface StepTimes {
   readonly id: string;
   readonly start: number;
+  /** Where a film stands after a button. */
+  readonly still: number;
   readonly end: number;
 }
 
@@ -70,6 +72,7 @@ export async function readSteps(page: Page): Promise<StepTimes[]> {
     buttons.map(async (button) => ({
       id: (await button.getAttribute("data-step-id")) ?? "",
       start: Number(await button.getAttribute("data-start")),
+      still: Number(await button.getAttribute("data-still")),
       end: Number(await button.getAttribute("data-end")),
     })),
   );

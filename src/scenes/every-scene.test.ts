@@ -231,19 +231,19 @@ describe.each(scenes.map((scene) => [scene.id, scene] as const))("the scene %s",
   it("can do what the words ask, where a step button stops", () => {
     const direct = scene.controls.filter(({ kind }) => kind === "direct").map(({ key }) => key);
     const dead = scene.steps
-      .map(({ start }) => scene.frame(start, NONE))
+      .map(({ still }) => scene.frame(still, NONE))
       .filter(({ caption }) => /\bclick\b/i.test(caption))
       .filter(({ controls }) => !controls.some((key) => direct.includes(key)));
     expect(dead.map(({ caption }) => caption)).toEqual([]);
   });
 
   it("offers a control where a step button stops in the last step, if a question does not come first", () => {
-    const { start, end } = scene.steps.at(-1) ?? { start: 0, end: 0 };
+    const { start, still, end } = scene.steps.at(-1) ?? { start: 0, still: 0, end: 0 };
     const first = momentsOf(scene).find(
       ({ t, controls }) => t >= start && t < end && controls.length > 0,
     );
-    const stops = scene.frame(start, NONE).controls.length > 0;
-    expect(stops || first === undefined || first.question !== null).toBe(true);
+    const offers = [start, still].every((t) => scene.frame(t, NONE).controls.length > 0);
+    expect(offers || first === undefined || first.question !== null).toBe(true);
   });
 
   it("has room for each caption in the picture", () => {

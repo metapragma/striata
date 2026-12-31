@@ -491,7 +491,7 @@ describe("the steps", () => {
 
   it("show the names of both tables when the person can pick a flight", () => {
     const step = scene.steps.find(({ id }) => id === "try");
-    const { params: values, controls } = scene.frame(step?.start ?? 0, {});
+    const { params: values, controls } = scene.frame(step?.still ?? 0, {});
     expect(controls).toEqual(["pick"]);
     for (const { labels } of formsOf(values as JoinParams)) {
       const names = labels.filter(({ style }) => style === "name");

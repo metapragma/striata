@@ -447,15 +447,15 @@ describe("the picture", () => {
   });
 
   it("has left the step before when a person goes to a step", () => {
-    for (const { start } of scene.steps.slice(1)) {
+    for (const { still } of scene.steps.slice(1)) {
       // The shot of the step is there, without a rest of an old note.
-      expect(Number.isInteger(atTime(start).shot)).toBe(true);
+      expect(Number.isInteger(atTime(still).shot)).toBe(true);
     }
-    const startOf = (step: string) =>
-      model(atTime(scene.steps.find(({ id }) => id === step)?.start ?? 0)).drawing;
-    expect(textOf(startOf("up"), "behind game")).toBe("12 behind");
-    expect(textOf(startOf("up"), "time game")).toBe("6 min");
-    const { surfaces } = startOf("pause");
+    const stopOf = (step: string) =>
+      model(atTime(scene.steps.find(({ id }) => id === step)?.still ?? 0)).drawing;
+    expect(textOf(stopOf("up"), "behind game")).toBe("12 behind");
+    expect(textOf(stopOf("up"), "time game")).toBe("6 min");
+    const { surfaces } = stopOf("pause");
     expect(surfaces.find(({ key }) => key === "mark game")?.light).toBe(0);
   });
 

@@ -172,7 +172,10 @@ for (const scene of CHECKED) {
     });
 
     test("plays, stops, and goes to a step", async ({ page }) => {
+      test.setTimeout(MANY_MOMENTS);
       const errors = collectErrors(page);
+      // The film runs through the first motion of a step before it stands.
+      const run = { timeout: 30_000 };
       await openScene(page, scene.id, 0);
       const time = scrubber(page);
 
@@ -187,8 +190,10 @@ for (const scene of CHECKED) {
       expect(last).toBeDefined();
       if (last !== undefined) {
         await page.locator(`[data-step-id="${last.id}"]`).click();
-        await expect(time).toHaveValue(String(last.start));
+        await expect(time).toHaveValue(String(last.still), run);
+        await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
         await settle(page);
+        expect(await time.inputValue()).toBe(String(last.still));
       }
 
       // "Next step" leaves the step also from its first moment, at which its caption only starts to come.
@@ -197,7 +202,7 @@ for (const scene of CHECKED) {
         await seek(page, first.end);
         await page.getByRole("button", { name: "Next step", exact: true }).click();
         const duration = (await time.getAttribute("max")) ?? "";
-        await expect(time).toHaveValue(third === undefined ? duration : String(third.start));
+        await expect(time).toHaveValue(third === undefined ? duration : String(third.still), run);
       }
       expect(errors).toEqual([]);
     });
@@ -236,13 +241,15 @@ for (const scene of CHECKED) {
       expect(errors).toEqual([]);
     });
 
-    test("a link with a step opens the scene at the start of the step", async ({ page }) => {
+    test("a link with a step opens the scene at the first still picture of the step", async ({
+      page,
+    }) => {
       const errors = collectErrors(page);
       await openScene(page, scene.id, 0);
-      for (const { id, start } of await readSteps(page)) {
+      for (const { id, still } of await readSteps(page)) {
         await page.goto(`/?${new URLSearchParams({ scene: scene.id, step: id })}`);
         await settle(page);
-        await expect(scrubber(page)).toHaveValue(String(start));
+        await expect(scrubber(page)).toHaveValue(String(still));
         await expect(page.locator(`[data-step-id="${id}"]`)).toHaveAttribute(
           "aria-current",
           "step",
@@ -281,6 +288,12 @@ for (const scene of CHECKED) {
           const forward = transport.getByRole("link").first();
           await expect(forward).toBeInViewport({ ratio: 1 });
           await expect(forward).toHaveText(/^(Next scene|All scenes)$/);
+          // The title of the next scene has room for some words, or it is not there.
+          const title = transport.locator(".transport-after > span").filter({ visible: true });
+          const rooms = await title.evaluateAll((all) =>
+            all.map((words) => words.parentElement?.clientWidth ?? 0),
+          );
+          expect(rooms.filter((room) => room < 144)).toEqual([]);
         });
       }
       expect(errors).toEqual([]);

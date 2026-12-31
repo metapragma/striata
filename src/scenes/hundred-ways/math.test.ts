@@ -624,7 +624,7 @@ describe("the captions", () => {
   });
 
   it("shows the picture of the person at the stop of the last step", () => {
-    const start = scene.steps.at(-1)?.start ?? 0;
-    expect((scene.frame(start, {}).params as WaysParams).shot).toBe(shotOf("try"));
+    const still = scene.steps.at(-1)?.still ?? 0;
+    expect((scene.frame(still, {}).params as WaysParams).shot).toBe(shotOf("try"));
   });
 });
