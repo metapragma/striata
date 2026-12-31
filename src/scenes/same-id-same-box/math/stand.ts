@@ -5,6 +5,7 @@ import {
   ALL,
   countOf,
   type Lit,
+  linksBetween,
   NO_SHOT,
   namesAt,
   plateOf,
@@ -13,7 +14,6 @@ import {
 } from "../../../math/shots/parts";
 import {
   inTurn,
-  type LinkPart,
   type Parts,
   type PlatePart,
   type RowPart,
@@ -153,23 +153,8 @@ export function rowsAt(form: Form, { stand, put, lit, besideWord = false }: Rows
   ]);
 }
 
-/** Lines between equal ids. `way` 0: the line is ready at its flight. */
-export const linksOf = (
-  pairs: readonly Pair[],
-  { way = 1, light = () => 1 }: { way?: number; light?: (pair: Pair) => number } = {},
-): Parts<LinkPart> =>
-  Object.fromEntries(
-    pairs.map((pair) => [
-      linkKey(pair),
-      {
-        left: pilotKey(pair[0]),
-        right: flightKey(pair[1]),
-        way,
-        light: light(pair),
-        strength: 1,
-      },
-    ]),
-  );
+/** Lines between equal ids. */
+export const linksOf = linksBetween(pilotKey, flightKey);
 
 /**
  * The names of a table and of its columns, above its rows or above the boxes. They do

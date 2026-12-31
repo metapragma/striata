@@ -69,7 +69,11 @@ const rowWords = (look: Look, key: string, { side, words }: RowOf, part: RowPart
     words,
     part.start,
     part.light,
-  ).map((word) => ({ ...word, strength: word.strength * part.strength * part.words }));
+  ).map((word) => ({
+    ...word,
+    strength:
+      word.strength * part.strength * part.words * (word.key === `${key}-id` ? 1 : part.more),
+  }));
 
 /** The line between two rows, with a dot at each end. */
 function drawLink(look: Look, key: string, link: LinkPart, moment: Moment) {
@@ -140,18 +144,28 @@ export function drawMoment(
     light: part.light,
     strength: part.strength,
   });
+  // A line goes over the other rows with its row, so that its dot stays whole.
   const links = Object.entries(moment.links)
     // A bright line lies on the quiet lines.
     .sort(([, a], [, b]) => a.light - b.light)
-    .map(([key, link]) => drawLink(look, key, link, moment));
+    .map(([key, link]) => ({
+      ...drawLink(look, key, link, moment),
+      isOver: moment.over.has(link.left) || moment.over.has(link.right),
+    }));
+  const linesOf = (isOver: boolean) => {
+    const own = links.filter((link) => link.isOver === isOver);
+    return {
+      lines: visible(own.flatMap(({ lines }) => lines)),
+      dots: visible(own.flatMap(({ dots }) => dots)),
+    };
+  };
   return {
     boxes: [],
     surfaces: visible([
       ...Object.entries(moment.plates).map(([key, plate]) => plateOf(key, plate)),
       ...still.map(surface),
     ]),
-    lines: visible(links.flatMap(({ lines }) => lines)),
-    dots: visible(links.flatMap(({ dots }) => dots)),
+    ...linesOf(false),
     labels: visible([
       ...Object.entries(moment.words).map(([key, word]) => textOfWord(key, word)),
       ...still.flatMap(({ key, part, own }) => rowWords(look, key, own, part)),
@@ -171,8 +185,20 @@ export function drawMoment(
         ),
         ...over.map(surface),
       ]),
-      lines: [],
+      ...linesOf(true),
       labels: visible(over.flatMap(({ key, part, own }) => rowWords(look, key, own, part))),
     },
+  };
+}
+
+/** The table and the words of each row of a scene, by its key. */
+export function rowsBy(entries: Iterable<readonly [key: string, row: RowOf]>) {
+  const rows = new Map(entries);
+  return (key: string): RowOf => {
+    const row = rows.get(key);
+    if (row === undefined) {
+      throw new Error(`The scene has no row "${key}".`);
+    }
+    return row;
   };
 }
