@@ -210,14 +210,15 @@ export function draw(form: Form, moment: Moment): Drawing<Tone> {
       ...heads,
       ...jobs.flatMap(({ labels }) => labels),
       ...[...answers, ...buttons].map(({ text }) => text),
-      ...NOTE_IDS.flatMap((id) =>
-        noteLines<Tone>(
-          `note ${id}`,
-          id === "own" ? besidePills : form,
-          NOTES[id],
-          "text",
-          afterOther(shot.notes[id]),
-        ),
+      ...NOTE_IDS.filter((id) => id !== "own" && id !== "noMails").flatMap((id) =>
+        noteLines<Tone>(`note ${id}`, form, NOTES[id], "text", afterOther(shot.notes[id])),
+      ),
+      ...noteLines<Tone>(
+        "note own",
+        besidePills,
+        NOTES[countsAll && lifts ? "noMails" : "own"],
+        "text",
+        afterOther(shot.notes.own),
       ),
     ]),
     areas: [

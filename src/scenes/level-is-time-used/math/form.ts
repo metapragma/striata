@@ -70,7 +70,7 @@ export const WIDE: Form = {
   pills: { at: [CAPTION[0], 46], height: 7.6, room: 4.6, gap: 2.4, size: value.size },
   half: -CAPTION[0],
   note: { y: 47, size: note.size, line: null },
-  beside: [27, 47.2],
+  beside: [27.6, 47.2],
 };
 
 export const TALL: Form = {

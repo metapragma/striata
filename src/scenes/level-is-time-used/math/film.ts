@@ -15,6 +15,8 @@ export const NOTES = {
   waits: ["Each mail is short,", "and the CPU is never free."],
   since: ["The levels count from 0 again.", "The CPU time goes on."],
   own: ["A new run.", "The game makes breaks."],
+  // The person has chosen both rules: then the lift changes nothing.
+  noMails: ["No new mails:", "the lift does not help."],
 } as const;
 type NoteId = keyof typeof NOTES;
 export const NOTE_IDS = Object.keys(NOTES) as readonly NoteId[];

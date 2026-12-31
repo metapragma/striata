@@ -504,6 +504,18 @@ describe("the words", () => {
     expect([got(false, false), got(false, true), got(true, false), got(true, true)]).toEqual([
       2, 4, 5, 5,
     ]);
+    // The lift does not help if all minutes count, and only then a note says so.
+    for (const [countsAll, lifts] of [
+      [0, 0],
+      [0, 1],
+      [1, 0],
+      [1, 1],
+    ] as const) {
+      const { tall } = model({ ...TRY, countsAll, lifts });
+      const helps = got(countsAll === 1, true) > got(countsAll === 1, false);
+      const says = textOf(tall, "note own 1") === NOTES.noMails[1];
+      expect(says).toBe(lifts === 1 && !helps);
+    }
   });
 });
 
