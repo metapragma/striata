@@ -88,8 +88,8 @@ export function DrawingPage<Tone extends string>(props: DrawingProps<Tone>) {
             pressed={area.pressed}
             tabStop={area.tabStop}
             onPress={() => {
-              const own = area.pressed === true && control.giveBack(Object.keys(area.set));
-              if (!own) {
+              const goesBack = area.pressed === true || area.startsAgain === true;
+              if (!(goesBack && control.giveBack(Object.keys(area.set)))) {
                 control.set(area.set);
               }
             }}

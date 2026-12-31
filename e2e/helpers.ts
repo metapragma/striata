@@ -291,3 +291,20 @@ export async function weakTexts(page: Page, least: number): Promise<string[]> {
     { ground, least },
   );
 }
+
+/** Opens a scene at the first moment of the question in a step. */
+export async function openQuestion(page: Page, sceneId: string, stepId: string): Promise<void> {
+  await openScene(page, sceneId, 0);
+  const step = (await readSteps(page)).find(({ id }) => id === stepId);
+  if (step === undefined) {
+    throw new Error(`The scene has no step "${stepId}".`);
+  }
+  const ask = page.getByTestId("ask");
+  for (let t = step.start; t < step.end; t += 0.5) {
+    await seek(page, t);
+    if ((await ask.count()) > 0) {
+      return;
+    }
+  }
+  throw new Error(`The step "${stepId}" asks no question.`);
+}

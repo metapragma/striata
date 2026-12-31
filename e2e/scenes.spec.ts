@@ -282,12 +282,18 @@ for (const scene of SCENES) {
       const errors = collectErrors(page);
       const dead: string[] = [];
       let pressed = 0;
+      const giveBack = page.getByRole("button", { name: "Give control back", exact: true });
       await openScene(page, scene.id, 0);
       for (const t of await momentsOf(page, 4)) {
         await seek(page, t);
         // The first and the last area of the moment. A test of the model can check all of them.
         const last = (await areas(page).count()) - 1;
         for (const index of last < 0 ? [] : new Set([0, last])) {
+          // A press can take the other areas away, such as a power cut. So the steps get
+          // the control back before the next press.
+          if ((await giveBack.count()) > 0 && (await giveBack.isEnabled())) {
+            await giveBack.click();
+          }
           await seek(page, t);
           const asks = await page.getByTestId("ask").isVisible();
           const target = areas(page).nth(index);
