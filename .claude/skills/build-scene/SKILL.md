@@ -31,7 +31,7 @@ and it cannot prove that a scene teaches. Write "read by a program" in the pull 
 
 ## 1. Read before you write
 
-- The research file of the section, `research/choices.md`, `CLAUDE.md`, and "The look" and
+- The research file of the section and its `choices.md`, `CLAUDE.md`, and "The look" and
   "Add a scene" in `README.md`.
 - The pages of the book again, with your own eyes. Write down each condition, exception and
   "only if". The easiest way to be wrong is to leave one of them out.
@@ -124,9 +124,8 @@ code. Then write in the pull request that no second reader checked it.
 ## 6. Pull request and merge
 
 1. One pull request has one scene, or two that need each other. It changes the folder of the
-   scene, the research file and one row at the end of `research/choices.md`. A change in a
-   shared part goes first, in its own small pull request, because other scenes are built at
-   the same time.
+   scene, the research file and one row in `choices.md` beside it. A change in a shared part
+   goes first, in its own small pull request, because other scenes are built at the same time.
 2. Merge `main` into your branch. A missing new field in a file shows no conflict, so run
    the checks on the merged state: `pnpm check`. While you work, `pnpm e2e --grep <scene id>`
    runs only the browser tests of your scene.
