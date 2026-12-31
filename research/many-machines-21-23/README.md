@@ -1,5 +1,5 @@
 ---
-section: Database System Concepts, 7th edition, chapters 10, 21 and 23, pages 475 to 479, 1004 to 1012, 1017 to 1019, 1101 to 1105 and 1123 to 1127
+section: Database System Concepts, 7th edition, chapters 10, 21 and 23, pages 475 to 479, 1004 to 1012, 1017 to 1019, 1101 to 1107, 1123 to 1127 and 1161
 scenes: [who-is-asked, majorities-meet, nobody-knows]
 date: 2026-12-30
 ---
@@ -276,20 +276,21 @@ a picture that shows the reader the result can hide the problem.
 **Evidence.** Calculated over all states that three machines and a coordinator can reach: of all
 that the living machines can know, only one case has no safe action: all promised, and none has
 the result. We count the pasts by what the desk has written: nothing, commit or abort. A desk
-that comes back with nothing written must abort. So abort is wrong in one past, and commit is
-wrong in two. Measured, indirect: a picture helped with puzzles about several possibilities when
-each possibility was drawn as a shape that fits into a place (74% against 46% with text, 48
-students). In an earlier test, a picture with symbols did not help (28% against 32%) ([Bauer and
-Johnson-Laird 1993](https://escholarship.org/content/qt9k823473/qt9k823473.pdf)). The puzzles
-were about people and circuits, and not about computers. So we draw each past as its own page,
-and we use no sign for "or".
+that comes back with nothing written can abort alone, or it can ask again. So abort is wrong in
+one past, and commit is not safe in two. Measured, indirect: a picture helped with puzzles about
+several possibilities when each possibility was drawn as a shape that fits into a place (74%
+against 46% with text, 48 students). In an earlier test, a picture with symbols did not help
+(28% against 32%) ([Bauer and Johnson-Laird
+1993](https://escholarship.org/content/qt9k823473/qt9k823473.pdf)). The puzzles were about
+people and circuits, and not about computers. So we draw each past as its own page, and we use
+no sign for "or".
 
 **Recommendation.** A for the reason. The desk is covered first, so the reader knows only what
 the living machines know, and the person chooses an action before the pasts come. Then the two
 cases with a safe action. Then B for "when?". The last step is a group that keeps the decision
-(argument, not researched here).
+(the book has it in sections 23.2.2 and 23.8.5; no picture of it was researched here).
 
 Say these limits in the scene: the desk can still abort alone after all promises, so the past
-with abort is real. A desk that comes back with nothing written must abort. The waiting ends when
-the desk comes back, or another lost machine that has the result or has not promised. Until then
-the locks stay. The promise is on disk before it is sent.
+with abort is real. A desk that comes back with nothing written can still abort. The waiting
+ends when the desk comes back, or another lost machine that has the result or has not promised.
+Until then the locks stay. The promise is on disk before it is sent.

@@ -53,7 +53,7 @@ const reply = ({ act }: NobodyModel): string => {
 };
 
 const wrote = "One desk. What did it write before?";
-const nothing = "Perhaps nothing: then it will abort.";
+const nothing = "Perhaps nothing: it can still abort.";
 const commit = "Perhaps commit, and told nobody.";
 const abort = "Perhaps abort, if a yes came late.";
 const same = "To them, these pasts look the same.";
@@ -61,7 +61,7 @@ const same = "To them, these pasts look the same.";
 const abortNow = "So abort now?";
 const breaksOne = "If it wrote commit, that is wrong.";
 const commitNow = "So commit now?";
-const breaksTwo = "Wrong if it wrote abort or nothing.";
+const breaksTwo = "Unsafe if it wrote abort or nothing.";
 const wait = "No action is safe. They must wait.";
 const locks = "Their data stays locked for others.";
 const back = "They wait until the desk is back.";

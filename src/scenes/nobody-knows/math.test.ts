@@ -332,7 +332,7 @@ describe("the picture", () => {
           (onPage(picture, past) ?? "abort") === action ? "safe" : "not safe",
         );
         expect(marksIn(picture)).toEqual(marks);
-        // "If it wrote commit, that is wrong." and "Wrong if it wrote abort or nothing."
+        // "If it wrote commit, that is wrong." and "Unsafe if it wrote abort or nothing."
         expect(marks.filter((mark) => mark === "not safe")).toHaveLength(wrong);
       }
     }
