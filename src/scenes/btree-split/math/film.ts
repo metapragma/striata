@@ -111,7 +111,7 @@ function wordsOf(form: Form): Readonly<Record<string, Words>> {
     "signs are full": noteOf(form, `It has ${ROOM} signs and no free place.`),
     [`${LAST.id} comes`]: way,
     [`${LAST.id} is in`]: way,
-    question: noteOf(form, "Each half must get the same number of signs."),
+    question: noteOf(form, "The two halves must be as even as possible."),
     "cut signs": noteOf(form, `Row ${MIDDLE} is still in its page.`, "So no data is lost."),
     higher: noteOf(
       form,

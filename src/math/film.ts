@@ -18,17 +18,22 @@ export interface Film<Picture> {
 
 type Named<Shot> = readonly (readonly [name: string, shot: Shot])[];
 
-/** All shots have the same parts. Two shots cannot have the same name. */
-export const filmOf = <Shot>(shots: Named<Shot>): Film<Shot> =>
-  filmWith(shots, (before, after, k) => mixAll(before, after, smoother(k)));
+/**
+ * All shots have the same parts. Two shots cannot have the same name. `between`: the
+ * picture between two shots, if it is not only a mix of their numbers.
+ */
+export const filmOf = <Shot>(
+  shots: Named<Shot>,
+  between: (before: Shot, after: Shot, k: number) => Shot = mixAll,
+): Film<Shot> => filmWith(shots, (before, after, k) => between(before, after, smoother(k)));
 
 /**
- * The same, with an own way from one shot to the next one, for `k` from 0 to 1. At a
- * moment of rest, both shots are the same shot, and `k` is 0.
+ * The same for a picture that has another form than a shot. `k` goes from 0 to 1 and is
+ * not soft yet. At a moment of rest, both shots are the same shot, and `k` is 0.
  */
 export function filmWith<Shot, Picture>(
   shots: Named<Shot>,
-  mix: (before: Shot, after: Shot, k: number) => Picture,
+  picture: (before: Shot, after: Shot, k: number) => Picture,
 ): Film<Picture> {
   const names = shots.map(([name]) => name);
   const double = names.find((name, i) => names.indexOf(name) !== i);
@@ -50,7 +55,7 @@ export function filmWith<Shot, Picture>(
       if (before === undefined || after === undefined) {
         throw new Error("The film has no shots.");
       }
-      return mix(before[1], after[1], place - Math.floor(place));
+      return picture(before[1], after[1], place - Math.floor(place));
     },
   };
 }

@@ -59,6 +59,10 @@ export function textOf(drawing: Drawing<string>, key: string): string | undefine
   return found === undefined ? undefined : wordsOf(found);
 }
 
+/** How strong the surface with this key is, or 0 if the picture does not have it. */
+export const strengthOf = ({ surfaces }: Drawing<string>, key: string): number =>
+  surfaces.find((surface) => surface.key === key)?.strength ?? 0;
+
 /** The sides of the surface with this key. For a part of a row, these are the sides of the whole row. */
 export function boxOf(drawing: Drawing<string>, key: string) {
   const all = [...drawing.surfaces, ...(drawing.moving?.surfaces ?? [])];
@@ -103,6 +107,24 @@ export function textsOnTexts(drawing: Drawing<string>): string[] {
   );
 }
 const TOUCH = 0.4;
+
+/**
+ * The surfaces that get bright or dark for a short time only, and then go back.
+ * The pictures follow each other in time. A light that stays needs more than
+ * `span` pictures. A flash says "look here", and nothing is there.
+ */
+export function flashesIn(pictures: readonly Drawing<string>[], span: number): string[] {
+  const lights = pictures.map(({ surfaces }) => new Map(surfaces.map((s) => [s.key, s.light])));
+  return lights.slice(span, -span).flatMap((now, n) =>
+    [...now].flatMap(([key, light]) => {
+      const [before, after] = [lights[n]?.get(key), lights[n + 2 * span]?.get(key)];
+      const [up, down] = [light - (before ?? light), light - (after ?? light)];
+      return up * down > 0 && Math.min(Math.abs(up), Math.abs(down)) > 0.5
+        ? [`${key} in picture ${n + span}`]
+        : [];
+    }),
+  );
+}
 
 /** The keys that two parts of the same list have. */
 export function doubleKeys({ surfaces, lines, dots, labels, areas, moving }: Drawing<string>) {

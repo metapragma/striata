@@ -36,7 +36,7 @@ export const IN_THE_WAY = {
 export const NOTES = {
   step: "A step reads a price and writes it in one go.",
   benFinds: `Before Ada, Ben would find ${START}, not ${IN_THE_WAY.good}.`,
-  conflict: "Two people, one price: a conflict.",
+  conflict: "Both change one price: a conflict.",
   same: `Ben still finds ${IN_THE_WAY.good}. Ada still finds ${START}.`,
   adaFinds: `Before Ben, Ada would find ${START}, not ${IN_THE_WAY.web}.`,
   orders: "Shop says Ada first. Web says Ben first.",
