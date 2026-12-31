@@ -52,6 +52,23 @@ export const cornersOf = (
   [left, top + height],
 ];
 
+/** Equal boxes side by side: the upper left corner of the first one, the size of each one, and the space between them. */
+export interface BoxRow {
+  readonly left: number;
+  readonly top: number;
+  readonly size: readonly [width: number, height: number];
+  readonly gap: number;
+}
+/** The upper left corner and the size of a box in a row. The first box is 1. */
+export const boxInRow = ({ left, top, size, gap }: BoxRow, i: number) =>
+  [[left + (i - 1) * (size[0] + gap), top] as const, size] as const;
+/** The corners of a click area for this box. The areas of two boxes meet in the middle between them. */
+export function areaInRow(row: BoxRow, i: number): readonly Place[] {
+  const [[left, top], [width, height]] = boxInRow(row, i);
+  const { gap } = row;
+  return cornersOf([left - gap / 2, top - gap / 2], [width + gap, height + gap]);
+}
+
 /** The place of a text in a box: from its left end or from its right end, and from its top to the baseline. */
 export interface Spot {
   readonly x: number;

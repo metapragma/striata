@@ -266,7 +266,7 @@ describe("the film", () => {
       alike: "In a row, the neighbours are of different kinds.",
       packed: "A large column then needs fewer blocks.",
       find: "Sale 7? 3 and 4 are 7, so its day is Tue.",
-      change: "6 places, not 4: a full block has no room for that.",
+      change: "6 places, not 4. In a full block, there is no room.",
       rights: "r: this user may read the file. w: may write.",
       "file down": "Cut down: each file has a list of its users.",
       "user down": "A real list leaves out the empty cells.",
@@ -536,7 +536,7 @@ describe("the film", () => {
     // 1200 sales, one place for each value, and 12 places in a block.
     const blocks = (columns: number) => (1200 * columns) / ROOM;
     expect(NOTES.large).toBe(`With 1200 sales: ${blocks(1)} blocks, and not ${blocks(6)}.`);
-    expect(NOTES.change).toMatch(`${DAYS_AFTER.length} places, not ${DAYS.length}: `);
+    expect(NOTES.change).toMatch(`${DAYS_AFTER.length} places, not ${DAYS.length}. `);
   });
 
   it("has the rights of the users as another table with the same cells", () => {
