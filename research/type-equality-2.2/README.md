@@ -82,7 +82,8 @@ number, for each value of n. What can be different: the form in which the work e
   it depends on the way in which the addition is written ([the
   course](https://www.ma.imperial.ac.uk/~buzzard/xena/formalising-mathematics-2024/Part_B/equality.html), practice).
 - "The place of a value does not matter." 125 students saw code that looks at a value before it checks the bound. With one joined
-  condition, 35% saw that the code is wrong. With the right order, 91% judged the code correctly. For a given input, 46% saw the error ([the study](https://par.nsf.gov/servlets/purl/10223173), measured, part: a condition in the run, not a type).
+  condition, 35% saw that the code is wrong. With the right order, 91% judged the code correctly. For a given input,
+  46% saw the error ([the study](https://par.nsf.gov/servlets/purl/10223173), measured, part: a condition in the run, not a type).
 - "The cover hides one number." In a class of 16 children, 4 gave a fixed number for an amount that nobody told them ([the
   study](https://web.cortland.edu/andersmd/psy501/early.pdf), measured, part: children, no comparison group). So the scene gives n four different
   values.
@@ -98,11 +99,11 @@ number, for each value of n. What can be different: the form in which the work e
 - Before the search: two machines side by side, with a pile and a covered pile. Fails: gravity gives a wrong order in 6 of 18 sums, and a cover
   with a height is right for one value of n only.
 - **A. Two rows of tiles, and a machine that looks at the front of one row** ([sketch](rows.svg)). Passes. Its weak points: a cover that
-  fades can look endless, so the scene opens it in the run. And a stop can look like a crash. So the sum that waits stands in the row of the result, and a note
-  says why the compiler refuses the code.
+  fades can look endless, so the scene opens it in the run. And a stop can look like a crash. So the sum that waits
+  stands in the row of the result, and a note says why the compiler refuses the code.
 - B. A table with a row for each value of n ([sketch](table.svg)). Passes for the question "is it the same for some values of n". Fails
-  for the question of the scene: in each row, both sides are the same, so a person asks why the compiler does not agree. The scene shows four values of n for a short
-  time.
+  for the question of the scene: in each row, both sides are the same, so a person asks why the compiler does not agree. The
+  scene shows four values of n for a short time.
 - C. Two lines of text: 0 + b is b, and (1 more than a) + b is 1 more than (a + b). This is the usual form in books and papers. Fails as the
   first picture: a reader knows that a + b is b + a, and the lines look like laws for both directions. The stop is not visible, because
   nothing happens.
