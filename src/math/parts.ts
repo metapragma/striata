@@ -1,6 +1,6 @@
 /**
  * Parts that flat scenes share: a piece of a row, a text in the middle of its
- * height, a piece of work with its name, and words in a pill.
+ * height, a jump, a piece of work with its name, and words in a pill.
  *
  * Pure: no graphics, no DOM.
  */
@@ -13,7 +13,7 @@ import {
   shifted,
   typeset,
 } from "./drawing";
-import { smooth, within } from "./motion";
+import { mix, smooth, within } from "./motion";
 import { roundedBox } from "./outline";
 
 /** Half of the height of the digits and of the large letters, for the size 1: a text with this baseline is in the middle. */
@@ -42,6 +42,17 @@ export const inMiddle = <Tone extends string>(
   more: Partial<Pick<Label<Tone>, "anchor" | "strength">> = {},
 ): Label<Tone> =>
   typeset<Tone>(key, shifted(at, 0, HALF * size), words, tone, "value", { size, ...more });
+
+/** The first part of a jump from a place to another one at the same height. A short jump is lower. */
+export function arcOf([x, y]: Place, end: number, high: number, done: number): readonly Place[] {
+  const parts = 32;
+  const height = Math.min(high, 0.75 * (end - x));
+  return Array.from({ length: parts + 1 }, (_, i): Place => {
+    // Half of an ellipse, so a long way has a flat top.
+    const turn = Math.PI * (i / parts) * done;
+    return [mix(x, end, (1 - Math.cos(turn)) / 2), y - height * Math.sin(turn)];
+  });
+}
 
 /** The words of a piece of work: in the piece if it is long enough, and beside it while it is short. */
 export function wordsOfWork<Tone extends string>(

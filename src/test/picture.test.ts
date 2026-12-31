@@ -1,8 +1,8 @@
 import { fc, test } from "@fast-check/vitest";
-import { describe, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { type Drawing, label, type Place } from "../math/drawing";
 import { real } from "./arbitraries";
-import { doubleKeys, outsideOf, textsOnTexts } from "./picture";
+import { doubleKeys, jumpsOf, outsideOf, textsOnTexts } from "./picture";
 
 const EMPTY: Drawing<"red"> = {
   boxes: [],
@@ -138,4 +138,34 @@ test("the search for a key that is there two times looks into each list", () => 
     expect(doubleKeys(drawing)).toEqual([]);
     expect(doubleKeys(two)).toEqual(drawing.boxes.length > 0 ? [] : ["a"]);
   }
+});
+
+describe("the film test", () => {
+  /** A row, its light and a line, each from 0 to 1 in the film. */
+  const pictureOf = (strength: number, light: number, line: number): Drawing<"red"> => {
+    const outline: readonly Place[] = [
+      [0, 0],
+      [9, 9],
+    ];
+    return {
+      ...EMPTY,
+      surfaces: [{ key: "a", outline, tone: "red", light, strength }],
+      lines: [{ key: "a", points: outline, width: 1, tone: "red", strength: line }],
+    };
+  };
+  const atOnce = (k: number) => (k < 0.5 ? 0 : 1);
+
+  it("finds a part and a light that come at once", () => {
+    const keysOf = (jumps: readonly string[]) => jumps.map((jump) => jump.replace(/ at .*/, ""));
+    expect(keysOf(jumpsOf((k) => pictureOf(atOnce(k), 0, 0), 1))).toEqual(["surface a"]);
+    expect(keysOf(jumpsOf((k) => pictureOf(1, atOnce(k), 0), 1))).toEqual(["light a"]);
+    expect(keysOf(jumpsOf((k) => pictureOf(1, 1, atOnce(k)), 1))).toEqual([]);
+    expect(keysOf(jumpsOf((k) => pictureOf(1, 1, atOnce(k)), 1, "lines too"))).toEqual(["line a"]);
+  });
+
+  it("has nothing against a part that comes fast but softly", () => {
+    const softly = (k: number) => Math.min(1, Math.max(0, 20 * (k - 0.5)));
+    const film = (k: number) => pictureOf(softly(k), softly(k), softly(k));
+    expect(jumpsOf(film, 1, "lines too")).toEqual([]);
+  });
 });

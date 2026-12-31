@@ -18,6 +18,7 @@ import { afterOther } from "../../../math/film";
 import { mix, smooth, unit, within } from "../../../math/motion";
 import { roundedBox } from "../../../math/outline";
 import { HALF } from "../../../math/parts";
+import { type Range, rangeAfter } from "../../../math/range";
 import { ASKED, BILLS, type BillId, NOTE_IDS, NOTES, type Shot } from "./film";
 import type { Form } from "./form";
 import { byIndex, sortedFirst, WHOLE } from "./large";
@@ -33,9 +34,7 @@ import {
   KEYS,
   type Key,
   placeIn,
-  type Range,
   ROWS,
-  rangeAfter,
   rowsOf,
   sortedLike,
 } from "./table";
@@ -640,7 +639,7 @@ function areasOf(form: Form, places: Places, moment: Moment): readonly Area[] {
     return entriesOf(moment, question).map(({ row, place, sorted }) => {
       const entry = place + 1;
       const { from, to } =
-        own.key === key ? rangeAfter(own.range, entry) : { from: entry, to: entry };
+        own.key === key ? rangeAfter(own.range, entry, COUNT) : { from: entry, to: entry };
       const side = sideOf(key);
       const y = places.inIndex(question.sorted === 1 ? sorted : place);
       const [outer, inner] = [form.half, places.index.inner];
