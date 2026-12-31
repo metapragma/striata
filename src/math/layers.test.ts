@@ -30,4 +30,11 @@ describe("a line around a box", () => {
     ]);
     expect(line).toMatchObject({ key: "l", width: 0.5, tone: "a", strength: 0.7 });
   });
+
+  it("goes along the round corners of the box, and closes", () => {
+    const { points } = lineAround("l", [0, 0], [2, 1], 0.5, "a", 1, 0.1);
+    const { outline } = box("l");
+    expect(points.slice(0, outline.length)).toEqual(outline);
+    expect(points.slice(outline.length)).toEqual(outline.slice(0, 2));
+  });
 });

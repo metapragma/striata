@@ -4,8 +4,8 @@
  *
  * Pure: no graphics, no DOM.
  */
-import { cornersOf } from "./cards";
 import type { Label, Line, Paint, Place, Surface } from "./drawing";
+import { roundedBox } from "./outline";
 
 export interface Layer<Tone extends string> {
   readonly surfaces: readonly Surface<Tone>[];
@@ -22,16 +22,18 @@ export const joined = <Tone extends string>(
   labels: parts.flatMap(({ labels }) => labels ?? []),
 });
 
-/** A line around a box, from the upper left corner of the box. */
+/** A line around a box, from the upper left corner of the box. `radius`: how round its corners are. */
 export function lineAround<Tone extends string>(
   key: string,
-  at: Place,
-  size: readonly [width: number, height: number],
+  [left, top]: Place,
+  [across, down]: readonly [width: number, height: number],
   width: number,
   tone: Paint<Tone>,
   strength: number,
+  radius = 0,
 ): Line<Tone> {
-  const corners = cornersOf(at, size);
-  // The line repeats its first two corners, so the first corner is closed too.
+  const middle: Place = [left + across / 2, top + down / 2];
+  const corners = roundedBox(middle, [across, down], [radius, radius, radius, radius]);
+  // The line repeats its first two places, so it is closed where it starts, too.
   return { key, points: [...corners, ...corners.slice(0, 2)], width, tone, strength };
 }
