@@ -12,7 +12,8 @@ orders end with the same expressions, they end with the same numbers, for all nu
 
 This is one small idea, so one maker did the three parts of the research, with one limit for all of them.
 Programs opened the pages and gave quotes. The conditions of the idea come from notes that another reader made
-with the book. The sentences of the scene are not compared with the pages yet.
+with the book. Later, another reader compared the sentences of the scene with the
+pages 189 to 192, and found no error. Page 188 is not compared yet.
 
 ## Result
 

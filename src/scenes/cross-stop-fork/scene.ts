@@ -128,7 +128,7 @@ export const scene = defineScene<MovesParams, MovesModel>({
       controls: [],
       beats: [
         go(1.6, "ordinary", ordinary),
-        rest(2.4, ordinary),
+        rest(4.4, ordinary),
         go(0.8, "affine", affine),
         rest(3.4, affine),
         go(0.8, "relevant", relevant),

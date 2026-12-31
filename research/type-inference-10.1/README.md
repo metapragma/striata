@@ -101,11 +101,13 @@ Attack on the table:
 - The mix is an answer in other languages: with overloading, one name can have two types. The note says it. Some
   languages also have a type for "an int or a bool", and there `return true` and `return x` can stand together.
 - The scene needs one more rule: `+` takes only ints. In Standard ML, `+` also takes other numbers. The scene says
-  "The language is like ML. For example, + takes only ints".
+  "The language is like OCaml. For example, + takes only ints". It does not say "ML", because many people read
+  that as machine learning.
 - "One type covers all" is a theorem for the core of ML, and not a result of 16 tiles. The scene says "Proved for the
-  core of ML".
-- "In a data cube, “all” says the same" is only a hint for a person who knows the scene `all-is-a-place`. There,
-  "all" is a place with a sum, and a hole that stands two times has no partner.
+  core of such a language".
+- "All" of the scene `all-is-a-place` is like a hole, but the scene does not say it. That scene is about another
+  book, so a new person does not know it. Also, "all" is a place with a sum, and a hole that stands two times has
+  no partner there.
 
 **Evidence.**
 
