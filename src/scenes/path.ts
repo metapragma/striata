@@ -110,18 +110,41 @@ function firstOf<Entry extends SceneListing>(
  * A scene is on the way through one book only: the one that its source names first. So
  * the way through a book has no ring, and it shows each of these scenes one time.
  */
-export function wayOf<Entry extends SceneListing>(
+function pathOf<Entry extends SceneListing>(
   scene: Entry,
   entries: readonly Entry[],
-): Way<Entry> {
+): { readonly path: readonly Entry[]; readonly place: number } {
   const mainBook = (entry: Entry) => sourcesOf(entry)[0]?.book;
   const path = shelvesOf(entries)
     .filter(({ key }) => key === mainBook(scene))
     .flatMap(({ chapters }) => chapters.flatMap(({ scenes }) => scenes))
     .filter((entry) => mainBook(entry) === mainBook(scene));
-  const place = path.findIndex(({ id }) => id === scene.id);
+  return { path, place: path.findIndex(({ id }) => id === scene.id) };
+}
+
+export function wayOf<Entry extends SceneListing>(
+  scene: Entry,
+  entries: readonly Entry[],
+): Way<Entry> {
+  const { path, place } = pathOf(scene, entries);
   return {
     before: firstOf(scene, entries),
     next: place === -1 ? null : (path[place + 1] ?? null),
   };
+}
+
+/**
+ * The scene to go on with, for a person who was in `last`: this scene, or the next one
+ * of its book that the person did not see. After the last scene, the scenes at the start
+ * of the book follow. Null if the person saw the full book.
+ */
+export function goOnWith<Entry extends SceneListing>(
+  last: Entry,
+  isSeen: (entry: Entry) => boolean,
+  entries: readonly Entry[],
+): Entry | null {
+  const { path, place } = pathOf(last, entries);
+  const open = path.map((entry) => !isSeen(entry));
+  const next = open.indexOf(true, Math.max(place, 0));
+  return path[next === -1 ? open.indexOf(true) : next] ?? null;
 }

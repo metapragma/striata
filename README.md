@@ -9,13 +9,15 @@ picture yourself, and the numbers and the sentences follow. The idea decides the
 pictures are flat, and an idea with three dimensions gets a 3D picture.
 
 The app runs in the browser only. There is no server and no account: your browser keeps
-the moment at which you stopped.
+the moment at which you stopped, and which scenes you saw.
 
 ## What is there
 
 - **The start page** shows the scenes by book and chapter, in the order to learn them, with
-  the question and the length of each. The start of a scene names the scenes to see first,
-  and its end leads to the next one.
+  the question and the length of each. A scene that you saw is quiet and has the word
+  "seen". If you come back, "Go on" is at the top: the scene that you did not finish, or
+  the next one of its book. The start of a scene names the scenes to see first, and its
+  end leads to the next one.
 - **The scenes** are in `src/scenes/`, one folder for each. `src/scenes/books.ts`
   names the books, about databases, operating systems and types, and their chapters. Not
   every chapter has a scene yet. New scenes come often, so the list is not here: see the

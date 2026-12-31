@@ -190,8 +190,8 @@ const SAVE_DELAY_MS = 500;
 
 /**
  * Opens the scene where the person stopped, and saves the position while it
- * changes and when the person leaves. A finished scene starts again. A link that
- * names a moment has priority, so nothing is restored then.
+ * changes and when the person leaves. A finished scene starts again, and it stays a
+ * seen scene. A link that names a moment has priority, so the position is not restored then.
  */
 function useSavedProgress(scene: Scene, store: PlayerStore, link: Link): void {
   const sceneId = scene.id;
@@ -200,6 +200,7 @@ function useSavedProgress(scene: Scene, store: PlayerStore, link: Link): void {
     const progress = progressStore();
     let current = true;
     let touched = false;
+    let seen = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let pending: number | null = null;
 
@@ -207,28 +208,27 @@ function useSavedProgress(scene: Scene, store: PlayerStore, link: Link): void {
       clearTimeout(timer);
       timer = undefined;
       if (pending !== null) {
-        progress.save(sceneId, { t: pending }).catch(() => undefined);
+        progress.save(sceneId, { t: pending, seen }).catch(() => undefined);
         pending = null;
       }
     };
 
-    if (restore) {
-      progress.load(sceneId).then(
-        (saved) => {
-          // The person can start to use the player before the saved position arrives.
-          if (current && !touched && saved !== null && saved.t < scene.duration) {
-            store.getState().seek(saved.t);
-            // The values of the link were given for the moment that opens. The start
-            // of the scene dropped the values that it does not offer, so they are set again.
-            const values = controlled(scene, link.overrides);
-            if (Object.keys(values).length > 0) {
-              store.getState().takeControls(values);
-            }
+    progress.load(sceneId).then(
+      (saved) => {
+        seen ||= saved?.seen ?? false;
+        // The person can start to use the player before the saved position arrives.
+        if (restore && current && !touched && saved !== null && saved.t < scene.duration) {
+          store.getState().seek(saved.t);
+          // The values of the link were given for the moment that opens. The start
+          // of the scene dropped the values that it does not offer, so they are set again.
+          const values = controlled(scene, link.overrides);
+          if (Object.keys(values).length > 0) {
+            store.getState().takeControls(values);
           }
-        },
-        () => undefined,
-      );
-    }
+        }
+      },
+      () => undefined,
+    );
 
     const unsubscribe = store.subscribe((state, previous) => {
       if (state.t === previous.t) {
@@ -236,6 +236,7 @@ function useSavedProgress(scene: Scene, store: PlayerStore, link: Link): void {
       }
       touched = true;
       pending = state.t;
+      seen ||= state.t >= state.duration;
       // One save for each interval, also while the scene plays.
       timer ??= setTimeout(flush, SAVE_DELAY_MS);
     });

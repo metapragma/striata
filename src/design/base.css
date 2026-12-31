@@ -167,10 +167,21 @@ input[type="range"]::-moz-range-thumb {
   line-height: 1.2;
 }
 
+.books {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 /* The start page: a shelf for each book, and in it the chapters with their scenes. */
 .shelf {
   display: grid;
   padding-block: var(--space-3);
+}
+
+/* A button at the top of the page brings the name of a book to the top of the window. */
+.shelf h2 {
+  scroll-margin-top: var(--space-3);
 }
 
 .chapter {
@@ -199,6 +210,12 @@ input[type="range"]::-moz-range-thumb {
     grid-template-columns: 15rem minmax(0, 1fr);
     /* The name and the first title stand on one line. */
     align-items: baseline;
+  }
+
+  /* The name stays in the window as long as one of its scenes. */
+  .chapter h3 {
+    position: sticky;
+    top: var(--space-3);
   }
 }
 
@@ -241,6 +258,12 @@ input[type="range"]::-moz-range-thumb {
 
 .scene-card > p {
   grid-column: 1 / -1;
+}
+
+/* The scenes that are new for the person stay bright. */
+.scene-card[data-seen] > a,
+.scene-card[data-seen] > p {
+  color: var(--muted);
 }
 
 /* The 3D picture. The size is fixed by the layout, not by the content. */
