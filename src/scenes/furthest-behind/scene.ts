@@ -9,7 +9,10 @@ import { Overlay } from "./overlay";
 
 type FairBeat = Beat<FairParams, FairModel>;
 
-/** The picture goes to a shot, and the time can go on. The model gives the shot its soft start. */
+/**
+ * The picture goes to a shot, and the time can go on. The model gives the shot its soft start. The first
+ * shot of a step comes fast: a person who goes to a step stands still just after its start.
+ */
 const go = (
   duration: number,
   shot: string,
@@ -115,8 +118,8 @@ export const scene = defineScene<FairParams, FairModel>({
       title: "Count the minutes",
       controls: [],
       beats: [
-        go(0.8, "counts", count),
-        rest(2, count),
+        go(0.2, "counts", count),
+        rest(2.6, count),
         go(0.6, "smallest first", smallest, 0.4),
         runs(3.2, PLAIN_END, smallest),
         rest(0.8, smallest),
@@ -132,14 +135,15 @@ export const scene = defineScene<FairParams, FairModel>({
       controls: ["who"],
       beats: [
         ...[
-          go(0.6, "again", still, PLAIN_END + 0.4),
-          runs(2, TOGETHER - 1, still),
+          go(0.2, "again", still),
+          rest(0.3, still),
+          runs(2.4, TOGETHER - 1, still),
           rest(0.6, still),
           go(0.6, "ask", ask),
         ].map((beat) => ({ ...beat, controls: [] })),
         { ...rest(12, ask), ask: "who" as const },
         go(0.6, "next", reply),
-        rest(2.8, reply),
+        rest(3.4, reply),
         go(0.6, "last one", third, TOGETHER - 0.6),
         runs(1, TOGETHER, third),
         rest(1, third),
@@ -155,8 +159,10 @@ export const scene = defineScene<FairParams, FairModel>({
       title: "A pause",
       controls: [],
       beats: [
-        go(1.4, "pause", pause),
-        rest(1.8, pause),
+        go(0.2, "pause", pause),
+        rest(0.4, pause),
+        go(1.4, "farther", pause),
+        rest(1.6, pause),
         go(0.6, "two share", two, PAUSE.from + 0.4),
         runs(4.2, PAUSE.to, two),
         rest(0.4, two),
@@ -173,15 +179,19 @@ export const scene = defineScene<FairParams, FairModel>({
       title: "Move up after a pause",
       controls: [],
       beats: [
-        go(1.4, "once more", again, PAUSE.to),
-        rest(1.4, again),
+        go(0.1, "not yet", again),
+        { duration: 0.05, to: { now: PAUSE.to }, caption: again, ease: linear },
+        go(0.08, "once more", again),
+        rest(2.4, again),
         go(1.6, "up", better),
         rest(3, better),
         go(0.6, "all run", all, PAUSE.to + 0.4),
         runs(4.6, STORY_END, all),
         rest(0.8, all),
         go(0.6, "price", price),
-        rest(3.4, price),
+        rest(3, price),
+        go(0.6, "often", price),
+        rest(3, price),
       ],
     },
     {

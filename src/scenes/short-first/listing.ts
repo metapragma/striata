@@ -6,8 +6,8 @@ export const listing: SceneListing = {
   question: "Why is the order important, if the work is the same?",
   source: {
     book: "three-easy-pieces",
-    chapter: "7, sections 7.2 to 7.7",
-    pages: [[95, 102]],
+    chapter: "7, sections 7.2 to 7.7 and 7.9",
+    pages: [[95, 103]],
   },
   first: ["who-stops-it"],
   place: 10,

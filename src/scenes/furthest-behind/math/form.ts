@@ -29,6 +29,8 @@ export interface Form extends NoteForm {
   readonly wordSize: number;
   /** The place of the CPU times: the middle of the column, or its right end. */
   readonly times: number;
+  /** The width of the longest CPU time, with a space before it. */
+  readonly timeRoom: number;
   /** The baseline of the numbers of the count, and the way down from there to the word "Count". */
   readonly ticks: number;
   readonly countDown: number;
@@ -56,6 +58,7 @@ export const WIDE: Form = {
   namePill: 8,
   wordSize: 4.6,
   times: 70.6,
+  timeRoom: 0,
   ticks: 36.6,
   countDown: 0,
   pills: { at: [CAPTION[0], 45.6], height: 7.6, room: 4.6, gap: 2.4, size: value.size },
@@ -81,6 +84,7 @@ export const TALL: Form = {
   namePill: 6.4,
   wordSize: 3.3,
   times: 37.4,
+  timeRoom: 15.3,
   ticks: 22,
   countDown: 4,
   pills: { at: [-37.4, 31.4], height: 7, room: 2.6, gap: 1.6, size: 3.7 },

@@ -13,7 +13,15 @@ import {
 import { afterOther, forAll } from "../../../math/film";
 import { mix, smooth, within } from "../../../math/motion";
 import { cutOut } from "../../../math/outline";
-import { areaOf, inMiddle, type NoteForm, noteLines, piece, pillsOf } from "../../../math/parts";
+import {
+  areaOf,
+  inMiddle,
+  type NoteForm,
+  noteLines,
+  piece,
+  pillsOf,
+  wordsOfWork,
+} from "../../../math/parts";
 import { NOTE_IDS, NOTES, type Shot } from "./film";
 import { type Form, xOf, yOf } from "./form";
 import {
@@ -54,8 +62,8 @@ const AGAIN = "Start again";
 const TICKS = [0, 3, 6, 9, 12, 18, 24, 30] as const;
 const NEAR = 12;
 const FAR = 30;
-/** Between the words and the end of their piece. */
-const EDGE = 0.8;
+/** Between a mark and the word after it. */
+const BESIDE = 1.6;
 
 /** The way to the right: how far the rows go now. */
 const reachOf = ({ far }: Shot): number => mix(NEAR, FAR, far);
@@ -94,6 +102,7 @@ interface Parts {
 /** One row: the place for the count, a piece for each minute on the CPU, and the mark at the count. */
 function rowOf(form: Form, moment: Moment, job: Job): Parts {
   const { shot, run, shares, now, pause } = moment;
+  const seen = shot.seen[job];
   const reach = reachOf(shot);
   const x = (count: number): number => xOf(form, reach, count);
   const y = yOf(form, job);
@@ -108,18 +117,11 @@ function rowOf(form: Form, moment: Moment, job: Job): Parts {
     const passed = now - own.minute;
     // The piece is bright while it grows.
     const light = smooth(within(passed, 0, 0.15)) * (1 - smooth(within(passed, 0.75, 1)));
-    const words = (key: string, text: string, strength: number): Label<Tone> => {
-      const label = inMiddle<Tone>(
-        `${key} ${job} ${own.k}`,
-        [(x(own.from) + end) / 2, y],
-        text,
-        inkOn(light),
-        wordSize,
-      );
-      const [first, last] = edgesOf(label);
-      const room = end - x(own.from) - (last - first);
-      return { ...label, strength: shot.seen * strength * smooth(within(room, EDGE, 2 * EDGE)) };
-    };
+    const words = (key: string, text: string, strength: number): readonly Label<Tone>[] =>
+      wordsOfWork<Tone>(`${key} ${job} ${own.k}`, text, [x(own.from), end], y, wordSize, {
+        inside: inkOn(light),
+        beside: null,
+      }).map((label) => ({ ...label, strength: label.strength * seen * strength }));
     return {
       surface: {
         key: `turn ${job} ${own.k}`,
@@ -127,11 +129,11 @@ function rowOf(form: Form, moment: Moment, job: Job): Parts {
         whole,
         tone: "work",
         light,
-        strength: shot.seen,
+        strength: seen,
       } satisfies Surface<Tone>,
       labels: [
-        words("minute", "1 min", afterOther(1 - shot.weighted)),
-        words("number", counted, afterOther(shot.weighted)),
+        ...words("minute", "1 min", afterOther(1 - shot.weighted)),
+        ...words("number", counted, afterOther(shot.weighted)),
       ],
     };
   });
@@ -149,7 +151,7 @@ function rowOf(form: Form, moment: Moment, job: Job): Parts {
     ),
     tone: "work",
     light: isGame ? 1 - shot.asleep : 1,
-    strength: shot.seen * shot.counted,
+    strength: seen * shot.counted,
   };
 
   /** Quiet or clear words in the empty part of the row, from their left end or in their middle. */
@@ -163,9 +165,9 @@ function rowOf(form: Form, moment: Moment, job: Job): Parts {
   ): Label<Tone> =>
     inMiddle<Tone>(`${key} ${job}`, [at, y], words, tone, wordSize, {
       anchor,
-      strength: shot.seen * strength,
+      strength: seen * strength,
     });
-  const afterMark = x(count) + width / 2 + 2 * EDGE;
+  const afterMark = x(count) + width / 2 + BESIDE;
   const next = run.turns[Math.round(now)]?.job;
   const { from: start, to: back } = PAUSE;
   const others = Math.min(
@@ -190,7 +192,15 @@ function rowOf(form: Form, moment: Moment, job: Job): Parts {
       ...(next === job ? [says("next", afterMark, "next", "text", shot.next, "start")] : []),
       ...(isGame
         ? [
-            says("pause", afterMark, "pause", "muted", afterOther(shot.asleep), "start"),
+            says(
+              "pause",
+              afterMark,
+              "pause",
+              "muted",
+              // The word needs the empty place after the mark.
+              afterOther(shot.asleep) * afterOther(shot.far),
+              "start",
+            ),
             says(
               "behind",
               middle,
@@ -237,20 +247,20 @@ function headOf(form: Form, { shot, run, shares, now }: Moment, job: Job): Head 
       `${minutes} min`,
       { from: "text", to: "answer", k: shot.exact },
       nameSize,
-      { anchor: inOneLine ? "end" : "middle", strength: shot.seen * shot.counted },
+      { anchor: inOneLine ? "end" : "middle", strength: shot.seen[job] * shot.counted },
     ),
   };
 }
 
-/** The words "CPU time": above the column of the times, or beside the first one. */
-function timesOf(form: Form, { shot }: Moment, first: Head): Label<Tone> {
+/** The words "CPU time": above the column of the times, or beside the place of the first one. */
+function timesOf(form: Form, { shot }: Moment): Label<Tone> {
   const [x, y, anchor] = form.inOneLine
-    ? ([edgesOf(first.time)[0] - 1.4, form.top + form.shareDown, "end"] as const)
+    ? ([form.times - form.timeRoom, form.top + form.shareDown, "end"] as const)
     : ([form.times, form.top - form.thickness / 2 - 3.4, "middle"] as const);
   return typeset<Tone>("times", [x, y], "CPU time", "muted", "note", {
     size: form.smallSize,
     anchor,
-    strength: shot.seen * shot.counted,
+    strength: shot.counted,
   });
 }
 
@@ -294,7 +304,7 @@ function lineOf(form: Form, { shot, run }: Moment): Line<Tone> {
     width: 0.45,
     tone: "text",
     // It goes when the game arrives there.
-    strength: shot.seen * shot.line * (1 - smooth(within(shot.up, 0.8, 1))),
+    strength: shot.line * (1 - smooth(within(shot.up, 0.8, 1))),
   };
 }
 
@@ -353,7 +363,7 @@ export function draw(form: Form, moment: Moment): Drawing<Tone> {
     lines: visible([lineOf(form, moment)]),
     dots: [],
     labels: visible([
-      timesOf(form, moment, heads.game),
+      timesOf(form, moment),
       ...JOBS.flatMap((job) => [heads[job].name, heads[job].share, heads[job].time]),
       ...rows.flatMap(({ labels }) => labels),
       ...ticksOf(form, shot),

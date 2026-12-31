@@ -1,5 +1,6 @@
 /** The shots of the scene, in order. The time on the CPU is not in a shot: it moves evenly. */
 import { filmOf, lit, shotsFrom } from "../../../math/film";
+import { JOBS, type PerJob } from "./run";
 
 /** The short texts. In the tall form, each of them can have two lines. */
 export const NOTES = {
@@ -12,16 +13,17 @@ export const NOTES = {
   gap: ["While all want the CPU,", "no count is more than 6 ahead."],
   ready: ["Of 3 minutes, the video gets 2", "and the backup gets 1."],
   longer: ["After a longer pause,", "they wait even longer."],
-  never: ["To the smallest of their counts.", "A count never goes down."],
+  level: ["It gets the smallest count", "of the others."],
+  lost: ["The game had 9 of 24 min.", "Without a pause, it gets 12."],
   often: ["A job that often pauses", "can get less than its share."],
-  own: ["A new run,", "without a pause."],
+  own: ["A new run without a pause.", "A share can be 1, 2 or 3."],
 } as const;
 type NoteId = keyof typeof NOTES;
 export const NOTE_IDS = Object.keys(NOTES) as readonly NoteId[];
 
 export interface Shot {
-  /** 1: the pieces and the marks show. 0: they are away, and another run can start. */
-  readonly seen: number;
+  /** For each job, 1: its pieces, its mark and its CPU time show. 0: they are away, and the time can jump. */
+  readonly seen: PerJob;
   /** 1: the share of each job shows. */
   readonly shares: number;
   /** 1: each job has a mark at its count, and its CPU time shows. */
@@ -50,7 +52,7 @@ export interface Shot {
 }
 
 const START: Shot = {
-  seen: 1,
+  seen: lit(JOBS, JOBS),
   shares: 0,
   counted: 0,
   weighted: 0,
@@ -84,19 +86,22 @@ export const FILM = filmOf(
     ["exact", { exact: 1, ...note("exact") }],
     ["close", { exact: 0, ...note("gap") }],
 
-    ["pause", { far: 1, asleep: 1 }],
+    ["pause", { asleep: 1 }],
+    ["farther", { far: 1 }],
     ["two share", note("ready")],
     ["far behind", { asleep: 0, behind: 1, line: 1 }],
     ["alone", { behind: 0 }],
     ["others wait", { line: 0, ...note("longer") }],
 
-    ["once more", { behind: 1, line: 1 }],
-    ["up", { behind: 0, up: 1, ...note("never") }],
+    ["not yet", { seen: lit(JOBS, ["video", "backup"]) }],
+    ["once more", { seen: lit(JOBS, JOBS), behind: 1, line: 1 }],
+    ["up", { behind: 0, up: 1, ...note("level") }],
     ["all run", {}],
-    ["price", note("often")],
+    ["price", note("lost")],
+    ["often", note("often")],
 
-    ["away", { seen: 0, shares: 0, line: 0 }],
-    ["own", { seen: 1, shares: 1, up: 0, next: 1, free: 1, ...note("own") }],
+    ["away", { seen: lit(JOBS, []) }],
+    ["own", { seen: lit(JOBS, JOBS), up: 0, next: 1, free: 1, ...note("own") }],
   ]),
 );
 

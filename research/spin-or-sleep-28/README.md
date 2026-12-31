@@ -136,6 +136,7 @@ The colors are the same as in the scenes before: coral has the lock first, celad
 A second reader, who did not write this file, opened each linked source again and calculated the example data with an own script. The tables were
 right. Eight sentences here and in the scene were not exact or had no source, and all are corrected. A third reader checked the corrected text and found seven smaller faults. They are
 corrected, too, except that two short captions still have no verb. The reader saw the sources mostly as summaries of
-the pages. Not checked: the page numbers of version 1.10.
+the pages. After that, another reader compared the sentences of the scene and the page numbers with
+version 1.10 of the book.
 
 The chapter of the book was read in a copy on the web from 2021.

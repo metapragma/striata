@@ -135,9 +135,14 @@ The colors are the same as in the two scenes about scheduling before: coral is t
 
 ## Check of this file
 
-Four readers, who did not write this file, checked it and the scene. One opened each linked source again, one compared the sentences of the scene with the chapter, one
-calculated the tables and all choices of the last step with an own simulation, and one saw only the pictures. All tables were right. Nine sentences here and in the scene were not exact or not
-clear, and they are corrected. The most important one: "equal counts mean exact shares" is not true after a pause. The readers are programs. They saw the sources partly as summaries of the pages. Not checked:
-the page numbers of version 1.10.
+Readers who did not write this file checked it and the scene. One opened each linked source again. One compared the sentences of the scene with the chapter. One calculated the tables
+and all choices of the last step with an own simulation. One looked for faults in the code. Two others saw only the pictures, one time each, and answered questions with new
+data: all answers were right.
+
+All tables were right. Some sentences here and in the scene were not exact or not clear, and they are corrected. The most important one: "equal counts mean exact shares" is not
+true after a pause. The readers of the pictures were not sure why a count never goes down, and how a person sees that the time goes back. So the scene does not say the first one
+any more, and it shows the second one without a motion backwards.
+
+The readers are programs. They saw the sources partly as summaries of the pages. Not checked: the page numbers of version 1.10.
 
 The chapter of the book was read in a copy on the web from 2021.

@@ -5,6 +5,7 @@ import { expectClose } from "../../test/approx";
 import {
   boxOf,
   doubleKeys,
+  flashesIn,
   jumpsOf,
   labelsOf,
   notesOnPills,
@@ -15,7 +16,7 @@ import {
 } from "../../test/picture";
 import { type FairParams, model, type Tone } from "./math";
 import { FILM, NOTES, shotOf } from "./math/film";
-import { TALL, WIDE, xOf } from "./math/form";
+import { TALL, WIDE, xOf, yOf } from "./math/form";
 import {
   JOBS,
   type Job,
@@ -170,6 +171,7 @@ const PLAYED = Array.from({ length: Math.floor(scene.duration / 0.05) }, (_, i) 
   const { params, caption } = scene.frame(t, {});
   return { t, caption, params: params as unknown as FairParams };
 });
+const FILMED = PLAYED.map(({ params: p }) => model(p));
 const moment = fc.constantFrom(...PLAYED).map(({ params }) => params);
 const TRY: FairParams = {
   shot: shotOf("own"),
@@ -220,8 +222,9 @@ describe("the picture", () => {
       const minutes = order.flatMap((one, minute) => (one === job && minute < now ? [minute] : []));
       for (const [form, picture] of formsOf(p)) {
         const drawn = picture.surfaces.filter(({ key }) => key.startsWith(`turn ${job} `));
-        expect(drawn.length).toBe(seen === 0 ? 0 : minutes.length);
-        for (const [i, minute] of (seen === 0 ? [] : minutes).entries()) {
+        const isSeen = seen[job] > 0;
+        expect(drawn.length).toBe(isSeen ? minutes.length : 0);
+        for (const [i, minute] of (isSeen ? minutes : []).entries()) {
           const [left, right] = sidesOf(picture, `turn ${job} ${i}`);
           // With the weights, the count of the machine. Before that, all minutes are one after the other.
           const from = weighted === 1 ? (counts[minute]?.[job] ?? 0) : i * step;
@@ -304,7 +307,8 @@ describe("the picture", () => {
     const { counts, now } = expectedOf(p);
     for (const [, picture] of formsOf(p)) {
       const shown = JOBS.filter((job) => showsText(picture, `next ${job}`) > 0.5);
-      const isTold = FILM.at(p.shot).next === 1 && FILM.at(p.shot).seen === 1;
+      const isTold =
+        FILM.at(p.shot).next === 1 && JOBS.every((job) => FILM.at(p.shot).seen[job] === 1);
       expect(shown.length).toBe(isTold ? 1 : shown.length);
       for (const job of shown) {
         const all = counts[Math.floor(now)] ?? SHARES;
@@ -381,8 +385,70 @@ describe("the picture", () => {
 
   it("has nothing that comes or goes at once, as it plays", () => {
     const EVERY = 4;
-    const pictureAt = (place: number) => model(atTime(place * EVERY)).drawing;
-    expect(jumpsOf(pictureAt, (scene.duration - 0.01) / EVERY, "lines too")).toEqual([]);
+    for (const form of ["drawing", "tall"] as const) {
+      const pictureAt = (place: number) => model(atTime(place * EVERY))[form];
+      expect(jumpsOf(pictureAt, (scene.duration - 0.01) / EVERY, "lines too")).toEqual([]);
+    }
+  });
+
+  it("moves each mark and each text, and none of them jumps", () => {
+    const LIMIT = 2;
+    for (const form of ["drawing", "tall"] as const) {
+      const filmed = new Map(PLAYED.map(({ t }, i) => [t, FILMED[i]?.[form]]));
+      const found = new Map<number, ReadonlyMap<string, number>>();
+      /** The places of all that a person can see at a time. */
+      const placesAt = (t: number): ReadonlyMap<string, number> => {
+        const known = found.get(t);
+        if (known !== undefined) {
+          return known;
+        }
+        const picture = filmed.get(t) ?? model(atTime(t))[form];
+        const marks = JOBS.filter((job) => strengthOf(picture, `mark ${job}`) > 0.05);
+        const texts = labelsOf(picture).filter(({ strength }) => strength > 0.05);
+        const places = new Map([
+          ...marks.map((job) => [`mark ${job}`, markOf(picture, job)] as const),
+          ...texts.map(({ key, at: [x] }) => [key, x] as const),
+        ]);
+        found.set(t, places);
+        return places;
+      };
+      const wayOf = (key: string, from: number, to: number): number => {
+        const [before, after] = [placesAt(from).get(key), placesAt(to).get(key)];
+        return before === undefined || after === undefined ? 0 : Math.abs(after - before);
+      };
+      const jumps = PLAYED.slice(1).flatMap(({ t }, i) => {
+        const before = PLAYED[i]?.t ?? 0;
+        return [...placesAt(t).keys()].filter((key) => {
+          // A fast motion becomes small in a small step, and a jump stays.
+          let [low, high] = [before, t];
+          for (let k = 0; k < 8 && wayOf(key, low, high) > LIMIT; k++) {
+            const middle = (low + high) / 2;
+            [low, high] =
+              wayOf(key, low, middle) > wayOf(key, middle, high) ? [low, middle] : [middle, high];
+          }
+          return wayOf(key, low, high) > LIMIT;
+        });
+      });
+      expect(jumps).toEqual([]);
+    }
+  });
+
+  it("never lets a piece flash", () => {
+    const pictures = FILMED.map(({ drawing }) => drawing);
+    expect(flashesIn(pictures, 5)).toEqual([]);
+  });
+
+  it("has left the step before when a person goes to a step", () => {
+    for (const { start } of scene.steps.slice(1)) {
+      // The shot of the step is there, without a rest of an old note.
+      expect(Number.isInteger(atTime(start).shot)).toBe(true);
+    }
+    const startOf = (step: string) =>
+      model(atTime(scene.steps.find(({ id }) => id === step)?.start ?? 0)).drawing;
+    expect(textOf(startOf("up"), "behind game")).toBe("12 behind");
+    expect(textOf(startOf("up"), "time game")).toBe("6 min");
+    const { surfaces } = startOf("pause");
+    expect(surfaces.find(({ key }) => key === "mark game")?.light).toBe(0);
   });
 
   it("goes back in time only one time, and tells it", () => {
@@ -393,6 +459,12 @@ describe("the picture", () => {
     expect(new Set(back.map(({ caption }) => caption))).toEqual(
       new Set(["Once more: the game comes back."]),
     );
+    // Nobody sees how: the game is away then.
+    for (const { params: p } of back) {
+      for (const [, picture] of formsOf(p)) {
+        expect([showsText(picture, "time game"), strengthOf(picture, "mark game")]).toEqual([0, 0]);
+      }
+    }
   });
 
   const expectInOrder = (p: FairParams) => {
@@ -446,6 +518,40 @@ describe("the words", () => {
   const hadIn = (order: readonly Job[], from: number, to: number) =>
     JOBS.map((job) => order.slice(from, to).filter((one) => one === job).length);
 
+  it("have each note at its caption", () => {
+    const told = PLAYED.flatMap(({ caption, params: p }, i) => {
+      const isAtRest = PLAYED[i + 1]?.params.shot === p.shot;
+      const id = noteAt(p);
+      return isAtRest && id !== undefined ? [`${caption} ${id}`] : [];
+    });
+    expect([...new Set(told)]).toEqual([
+      "Their shares are 3, 2 and 1. part",
+      "The smallest count goes next. equal",
+      "But then all jobs get the same. wrong",
+      "So one minute counts 2, 3 or 6. divided",
+      "The game: it is furthest behind. why",
+      "All are at 6, after 3, 2 and 1 min. exact",
+      "The counts stay close together. gap",
+      "The two others share the CPU. ready",
+      "For 6 minutes, the others wait. longer",
+      "Better: it moves up to the others. level",
+      "But the pause is not paid back. lost",
+      "But the pause is not paid back. often",
+      "Click a name: its share changes. own",
+    ]);
+  });
+
+  it("say who goes first if two counts are equal", () => {
+    expect(NOTES.equal).toEqual(["If two counts are equal,", "the upper job goes first."]);
+    const { order, counts } = story(false);
+    const upper = order.slice(0, PAUSE.from).map((_, minute) => {
+      const now = counts[minute] ?? SHARES;
+      const first = JOBS.filter((job) => now[job] === Math.min(...Object.values(now)));
+      return first.reduce((a, b) => (yOf(WIDE, a) < yOf(WIDE, b) ? a : b));
+    });
+    expect(order.slice(0, PAUSE.from)).toEqual(upper);
+  });
+
   it("say the shares, and what they are worth", () => {
     expect(at("Their shares are 3, 2 and 1.").shot).toBe(shotOf("shares"));
     expect(Object.values(SHARES)).toEqual([3, 2, 1]);
@@ -464,13 +570,13 @@ describe("the words", () => {
 
   it("say what a minute counts", () => {
     const { drawing } = model(at("So one minute counts 2, 3 or 6."));
-    const numbers = JOBS.map((job) => textOf(drawing, `number ${job} 0`));
+    const numbers = JOBS.map((job) => textOf(drawing, `number ${job} 0 words`));
     expect(numbers).toEqual(["2", "3", "6"]);
     const [any] = /\d+/.exec(NOTES.divided[0]) ?? [];
     expect(numbers).toEqual(JOBS.map((job) => String(Number(any) / SHARES[job])));
-    expect(JOBS.map((job) => Number(textOf(drawing, `number ${job} 0`)) * SHARES[job])).toEqual([
-      6, 6, 6,
-    ]);
+    expect(
+      JOBS.map((job) => Number(textOf(drawing, `number ${job} 0 words`)) * SHARES[job]),
+    ).toEqual([6, 6, 6]);
   });
 
   it("ask at a moment at which the smallest count is not the least CPU time", () => {
@@ -547,6 +653,15 @@ describe("the words", () => {
     // In all, the game now has less than its share, and without the repair it had exactly its share.
     expect(hadIn(order, 0, STORY_END)).toEqual([9, 10, 5]);
     expect(hadIn(story(false).order, 0, STORY_END)).toEqual([12, 8, 4]);
+    const [had] = hadIn(order, 0, STORY_END);
+    const [without] = hadIn(machine(SHARES, STORY_END, null).order, 0, STORY_END);
+    expect(NOTES.lost).toEqual([
+      `The game had ${had} of ${STORY_END} min.`,
+      `Without a pause, it gets ${without}.`,
+    ]);
+    // At this moment, the times in the picture are the same.
+    const price = model(at("But the pause is not paid back.")).drawing;
+    expect(JOBS.map((job) => textOf(price, `time ${job}`))).toEqual(["9 min", "10 min", "5 min"]);
   });
 
   test.prop([tried])("say in the last step what is true", (p) => {
@@ -573,20 +688,35 @@ describe("the words", () => {
 describe("a click", () => {
   test.prop([tried])("gives a job its next share, or goes on by one minute", (p) => {
     for (const [, { areas }] of formsOf(p)) {
-      const after = { 1: 2, 2: 3, 3: 1 }[p.game] ?? 0;
       expect(areas.map(({ set }) => Object.keys(set ?? {}))).toEqual([
         ["game"],
         ["video"],
         ["backup"],
         ["minute"],
       ]);
-      expect(areas[0]).toMatchObject({ label: `Game: share ${after}`, set: { game: after } });
+      for (const [i, [job, name]] of [
+        ["game", "Game"],
+        ["video", "Video"],
+        ["backup", "Backup"],
+      ].entries()) {
+        const after = { 1: 2, 2: 3, 3: 1 }[p[job as Job]] ?? 0;
+        expect(areas[i]).toMatchObject({
+          label: `${name}: share ${after}`,
+          set: { [job as Job]: after },
+        });
+      }
       expect(areas[3]).toMatchObject(
         p.minute === OWN_END
           ? { label: "Start again", set: { minute: 0 } }
           : { label: "Next minute", set: { minute: p.minute + 1 } },
       );
     }
+  });
+
+  it("can set each share that the note names", () => {
+    const ranges = scene.controls.filter(({ key }) => JOBS.includes(key as Job));
+    expect(ranges).toMatchObject(JOBS.map((key) => ({ key, min: 1, max: 3 })));
+    expect(NOTES.own).toEqual(["A new run without a pause.", "A share can be 1, 2 or 3."]);
   });
 
   it("has its places as soon as a person can come to the last step", () => {
