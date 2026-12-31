@@ -780,7 +780,7 @@ describe("the picture", () => {
           FIELDS.map((field) => {
             const isThere = calls[i][field];
             return [
-              `${i === 0 ? "First" : "Second"} record, field ${field}: ${isThere ? "take it away" : "put it in"}`,
+              `${i === 0 ? "First" : "Second"} record: change the field ${field}`,
               {
                 [`${i === 0 ? "first" : "second"}${field[0]?.toUpperCase()}${field.slice(1)}`]:
                   isThere ? 0 : 1,

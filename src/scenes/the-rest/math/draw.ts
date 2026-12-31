@@ -598,14 +598,14 @@ function fieldAreas(form: Form, calls: Moment["calls"], call: 0 | 1): readonly A
   const pair = form.calls[call];
   const has = calls[call];
   return FIELDS.map((field, i): Area => {
-    const words = `${call === 0 ? "First" : "Second"} record, field ${field}`;
     return {
       key: `field ${call + 1} ${field}`,
       corners: cornersOf(
         [pair.in - pair.width / 2, (pair.rows[i] ?? 0) - form.height / 2],
         [pair.width, form.height],
       ),
-      label: has[field] ? `${words}: take it away` : `${words}: put it in`,
+      // The label stays the same: `pressed` says if the record is not as in the steps.
+      label: `${call === 0 ? "First" : "Second"} record: change the field ${field}`,
       pressed: has[field] !== FIRST_CALLS[call][field],
       tabStop: true,
       set: { [FIELD_PARAMS[call][field]]: has[field] ? 0 : 1 },

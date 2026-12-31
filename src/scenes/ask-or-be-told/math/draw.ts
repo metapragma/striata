@@ -3,6 +3,7 @@ import {
   type Area,
   type Drawing,
   edgesOf,
+  inkOn,
   type Label,
   type Line,
   type Paint,
@@ -104,7 +105,7 @@ function gateIn(
     `${key} gate`,
     [left, (top + bottom) / 2 + HALF_WORD * form.gate],
     words,
-    { from: "text", to: "dark", k: light },
+    inkOn(light),
     "note",
     { size: form.gate, anchor: "start" },
   );

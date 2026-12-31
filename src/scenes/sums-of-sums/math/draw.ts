@@ -3,8 +3,8 @@ import { boxAt, cornersOf } from "../../../math/cards";
 import {
   type Area,
   type Drawing,
+  inkOn,
   type Label,
-  type Paint,
   type Place,
   typeset,
   visible,
@@ -79,13 +79,6 @@ export function momentOf(shot: Shot, choice: Choice): Moment {
   };
 }
 
-/** The ink on a surface on its way from quiet to bright. It changes fast, so it always stands out. */
-const inkFrom = (light: number): Paint<Tone> => ({
-  from: "text",
-  to: "dark",
-  k: within(light, 0.4, 0.6),
-});
-
 /** The left end and the width of some columns that stand side by side. */
 function spanOf({ columns: { left, width, pitch } }: Form, flights: readonly number[]) {
   const [first, last] = [flights[0] ?? 0, flights.at(-1) ?? 0];
@@ -145,7 +138,7 @@ function drawSquares(form: Form, { shot, gone }: Moment): Layer<Tone> {
         `hours ${flight}`,
         [middleOf(form, [flight]), form.squares.ground - height / 2],
         `${HOURS[flight]}`,
-        inkFrom(shot.bright[flight] ?? 0),
+        inkOn(shot.bright[flight] ?? 0),
         form.hours,
         // The number is the height of its column. When the squares level, it is not.
         {
@@ -261,7 +254,7 @@ function drawTotals(form: Form, moment: Moment): Layer<Tone> {
             `${row} ${k} ${one}`,
             [left + width / 2, y],
             one,
-            inkFrom(light),
+            inkOn(light),
             // The word is longer than a number, and a machine can be narrow.
             one === NONE ? form.word : number,
             { strength: there * afterOther(strength) },

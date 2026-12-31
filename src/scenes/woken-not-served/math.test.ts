@@ -212,7 +212,7 @@ function seenIn(picture: Picture): string {
     const isAwake = surface?.light === 1;
     expect(surface?.light).toBe(isAwake ? 1 : 0);
     // The name is dark on a bright surface, and light on a quiet one.
-    expect(ink).toEqual({ from: "text", to: "dark", k: isAwake ? 1 : 0 });
+    expect(ink).toBe(isAwake ? "dark" : "text");
     expect(isAwake || isOnBench).toBe(true);
     const bread = breadOver(person);
     const mark = bread === undefined ? "" : surfaceOf(picture, `${bread} taken`) ? "*" : "+";

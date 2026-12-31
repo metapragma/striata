@@ -3,9 +3,9 @@ import { boxAt, cornersOf } from "../../../math/cards";
 import {
   type Area,
   type Drawing,
+  inkOn,
   type Label,
   type Line,
-  type Paint,
   type Place,
   type Surface,
   typeset,
@@ -48,13 +48,6 @@ export function momentOf(shot: Shot, copies: number): Shot {
   );
   return { ...shot, used: forAll(LINES, () => 1), pays: stored, kept: stored };
 }
-
-/** The ink on a surface on its way from quiet to bright. It changes fast, so it always stands out. */
-const inkFrom = (light: number): Paint<Tone> => ({
-  from: "text",
-  to: "dark",
-  k: within(light, 0.4, 0.6),
-});
 
 const between = ([a, b]: Place, [c, d]: Place, k: number): Place => [mix(a, c, k), mix(b, d, k)];
 /** The middle of a box in its column. */
@@ -113,7 +106,7 @@ function drawPost(
   const { size } = form.post;
   return {
     surface: boxAt<Tone>(key, [x - size / 2, y - size / 2], [size, size], RADIUS, "write", look),
-    text: inMiddle<Tone>(key, [x, y], words, inkFrom(look.light), form.number, {
+    text: inMiddle<Tone>(key, [x, y], words, inkOn(look.light), form.number, {
       strength: look.strength * look.words,
     }),
   };
@@ -177,7 +170,7 @@ function drawPersons(form: Form, shot: Shot): Layer<Tone> {
     labels: [
       ...persons.flatMap(({ name, left, inside, row, light, now, work }) => {
         const [x, top] = [left + inside, boxes.top + row * boxes.pitch];
-        const ink = inkFrom(light);
+        const ink = inkOn(light);
         const small = (key: string, text: string, strength: number) =>
           typeset<Tone>(`${key} ${name}`, [x, top + words.down[1]], text, ink, "data", {
             anchor: "start",
