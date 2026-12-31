@@ -20,9 +20,9 @@ export const NOTES = {
   runs: ["Each run starts on a line and stays on lines.", "So both modules always say the same."],
   wrong: ["If the front list is empty,", "it only removes the last job of the back."],
   check: ["So the check of the lines finds the error", "without a long run."],
-  proof: ["Other lines could work. Here the proof is", "the two different answers: y and x."],
+  proof: ["In another case, other lines could work.", "Here the answers y and x are the proof."],
   open: ["The module with one list has no front list.", "So the user sees a difference at once."],
-  hidden: ["You can replace a module. If the check", "with lines passes, no user sees it."],
+  hidden: ["If the check with lines passes, all answers", "stay the same. The time can change."],
   own: ["Press the buttons.", "Then change to the wrong “take”."],
 } as const satisfies Record<string, readonly string[]>;
 export type NoteId = keyof typeof NOTES;
