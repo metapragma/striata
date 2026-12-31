@@ -21,6 +21,8 @@ import { placesOf } from "../../../math/pages/form";
 import {
   ALONE,
   addressText,
+  arrived,
+  cornersOfPage,
   linesTo,
   noteBeside,
   numberAt,
@@ -53,9 +55,6 @@ import {
 import type { Tone } from "./tones";
 
 type Text = Label<Tone>;
-
-/** The part of the way to a frame after which the frame gets bright. */
-const ARRIVES = 0.8;
 
 export interface Moment {
   readonly shot: Shot;
@@ -154,7 +153,7 @@ const lightOfFrame = (readings: readonly Reading[], frame: number): number =>
     0,
     ...readings
       .filter(({ way }) => way.frame === frame)
-      .map(({ light, done }) => light * smooth(within(done, ARRIVES, 1))),
+      .map(({ light, done }) => light * arrived(done)),
   );
 
 const tablesOf = ({ shot, own }: Moment, program: Program) =>
@@ -549,7 +548,7 @@ function addressPart(form: Form, moment: Moment): readonly Text[] {
           );
         return [main, ...notes.map(([words, own]) => beside(words, own))];
       };
-      const comes = asks * smooth(within(done, ARRIVES, 1));
+      const comes = asks * arrived(done);
       const found = placeOf(way);
       return [
         ...line("address", 0, digits, "text", asks, [
@@ -627,19 +626,18 @@ function areasOf(form: Form, moment: Moment): readonly Area[] {
   }
   const places = placesOf(form);
   const now = tableAfter(own, own.program)[own.page] ?? null;
-  const wide = form.half - places.tile.inner;
   const pages = PROGRAMS.flatMap((program) =>
-    Array.from({ length: SHOWN }, (_, page): Area => {
-      const left = sideOf(program) < 0 ? -form.half : places.tile.inner;
-      return {
+    Array.from(
+      { length: SHOWN },
+      (_, page): Area => ({
         key: `${program} ${page}`,
-        corners: cornersOf([left, places.row(page) - form.row / 2], [wide, form.row]),
+        corners: cornersOfPage(form, sideOf(program), page),
         label: `Read the address ${page * PAGE + PLACE} of the ${program}`,
         pressed: own.picked && own.program === program && own.page === page,
         tabStop: true,
         set: { picked: 1, program: PROGRAMS.indexOf(program), page, frame: 0 },
-      };
-    }),
+      }),
+    ),
   );
   const frames = Array.from({ length: FRAMES }, (_, frame) => frame)
     .filter((frame) => frame !== SYSTEM)

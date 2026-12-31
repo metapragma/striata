@@ -4,7 +4,7 @@ import { expectClose } from "../../test/approx";
 import { between } from "../../test/arbitraries";
 import { edgesOf, type Place } from "../drawing";
 import { placesOf, TALL, WIDE } from "./form";
-import { addressText, linesTo, noteBeside, rowOf } from "./parts";
+import { addressText, arrived, cornersOfPage, linesTo, noteBeside, rowOf } from "./parts";
 
 const forms = fc.constantFrom(WIDE, TALL);
 const heights = (outline: readonly Place[]) => {
@@ -53,6 +53,34 @@ describe("the rows of a piece", () => {
       }
       expectClose(heights(rows[0]?.outline ?? []).top + 100, whole.top + 100);
       expectClose(heights(rows.at(-1)?.outline ?? []).bottom + 100, whole.bottom + 100);
+    },
+  );
+});
+
+describe("the frame at the end of a line", () => {
+  test.prop([between(0, 0.8), between(0, 1), between(0, 1)])(
+    "changes only when the line is near, and never back",
+    (far, one, other) => {
+      expect(arrived(far)).toBe(0);
+      expect(arrived(1)).toBe(1);
+      expect(arrived(Math.min(one, other))).toBeLessThanOrEqual(arrived(Math.max(one, other)));
+    },
+  );
+});
+
+describe("the click area of a page", () => {
+  test.prop([forms, fc.constantFrom(-1 as const, 1 as const), fc.integer({ min: 0, max: 8 })])(
+    "has the page and its row, and ends where the next page starts",
+    (form, side, page) => {
+      const places = placesOf(form);
+      const corners = cornersOfPage(form, side, page);
+      const { top, bottom } = heights(corners);
+      const xs = corners.map(([x]) => side * x);
+      expectClose(Math.min(...xs), places.tile.inner);
+      expectClose(Math.max(...xs), form.half);
+      expect(places.page.middle + form.page.width / 2).toBeLessThanOrEqual(form.half + 1e-9);
+      expectClose((top + bottom) / 2 + 100, places.row(page) + 100);
+      expectClose(bottom + 100, heights(cornersOfPage(form, side, page + 1)).top + 100);
     },
   );
 });
