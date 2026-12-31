@@ -26,8 +26,9 @@ What the research changed:
   tests uses exactly this: numbers that name the places are the only test that is necessary.
 - The rule is not true for each language with generics. A course gives a function of the generic type
   that prints, one that stops with an error, and one that runs for ever. It also shows that the "="
-  of its language breaks the rule. So the scene says "if it returns", and it says that some languages
-  let a function look.
+  of its language breaks the rule. A function with a memory or with random numbers can also change its
+  wires from call to call. So a note names these conditions, and the scene says that a function in Java
+  can look at a value.
 - A function for numbers comes beside the generic one. It sorts, so its wires change with the values.
   Without this step, a person can think that all functions are wires.
 
@@ -111,4 +112,5 @@ Inside, it is only a T. The four functions stand side by side one time. Then one
 one test opens it. At the end, a person connects the wires and changes the values.
 
 **What the scene must not say.** That each language with generics keeps this rule. In Java or
-TypeScript, a generic function can look at a value, for example with `instanceof` or `typeof`.
+TypeScript, a generic function can look at a value, for example with `instanceof` or `typeof`. It cannot
+look at T: these languages remove T before the program runs.

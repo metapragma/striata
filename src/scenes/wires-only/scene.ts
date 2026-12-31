@@ -61,7 +61,7 @@ const one = "Now only one T goes in.";
 const only = "Then only this T can come out.";
 const back = "So it must give the key back.";
 const name = "The type alone tells us this.";
-const limit = "Some languages let it look at T.";
+const limit = "In Java, it can look at the value.";
 
 const connect = "Now change the wires.";
 const explore = ({ values, results }: WiresModel): string =>

@@ -9,15 +9,15 @@ export const VALUE_IDS = Object.keys(VALUES) as readonly ValuesId[];
 export const NOTES = {
   code: ["As code:", "function f<T>(a: T, b: T): [T, T]"],
   blind: ["It cannot compare the two values,", "and it cannot ask for their type."],
-  stops: ["It can also stop with an error or never end.", "Then there is no result."],
+  stops: ["This is true without errors, endless runs,", "memory and random numbers."],
   larger: ["It returns the larger number", "two times."],
   different: ["The two values of this test", "must be different."],
   borrowed: [
-    "So a type can make a function give back",
-    "what it borrowed, for example a register.",
+    "So a type can make a function give a value",
+    "back, for example the value in a register.",
   ],
-  name: ["Results come only from the inputs, for each T.", "This rule has the name parametricity."],
-  limit: ["For example, Java and TypeScript. Java also has", "null. There, the rule can fail."],
+  name: ["The function does the same for each type T.", "This rule has the name parametricity."],
+  limit: ["It can in TypeScript, too. And Java has null.", "There, the rule can fail."],
   own: ["Click a result to change its wire.", "Click an input for other values."],
 } as const satisfies Record<string, readonly string[]>;
 export type NoteId = keyof typeof NOTES;
