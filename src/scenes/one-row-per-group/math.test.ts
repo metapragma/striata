@@ -366,7 +366,7 @@ describe("the steps", () => {
           key,
         );
         const [id, code] = (ROWS[away - 1] ?? "").split(" ");
-        const without = away === 0 ? "" : `, without ${id} ${code}`;
+        const without = away === 0 ? "" : ` without ${id} ${code}`;
         expect(caption).toBe(
           key === 0 && away === 0
             ? "Or click on a row to take it away."
