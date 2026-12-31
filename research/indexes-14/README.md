@@ -1,6 +1,6 @@
 ---
-section: Database System Concepts, 7th edition, chapter 14, sections 14.2 and 14.3.2, pages 625 to 633 and 640, and chapter 15, sections 15.2, 15.3.1 and 15.3.2, pages 692 to 693 and 695 to 699
-scenes: [crossing-lines]
+section: Database System Concepts, 7th edition, chapter 14, sections 14.2, 14.3.1 and 14.3.2, pages 625 to 640, and chapter 15, sections 15.2, 15.3.1 and 15.3.2, pages 692 to 693 and 695 to 699
+scenes: [crossing-lines, hundred-ways]
 date: 2026-12-31
 ---
 
@@ -11,9 +11,10 @@ date: 2026-12-31
 | Idea | Recommended picture | Strength of the evidence | Choice |
 | --- | --- | --- | --- |
 | 1. When an index is slower | The file between its two indexes, with a line from each entry to its block. Beside each index, the list of the blocks that it reads. Then the time for a large table | Calculated that the list is exact. Practice for the lines, and argument that both together are clear. Measured, indirect, against the lines: crossings make a line hard to follow | **Chosen: the file between two indexes, with the lists**, as recommended. The owner can still change it |
+| 2. Why a few pages are enough | A row for each question that halves the keys, first with one question on a page. Then the questions come together in three pages, and each page becomes one strip that is cut into 100 parts | Calculated that the number of the questions stays and the number of the pages falls. Measured, indirect, for the strips, for the falling numbers and for a guess first. For the zoom, the result is mixed. Argument for the twenty questions | **Chosen: the twenty questions, and then strip under strip**, as recommended. The owner can still change it |
 
-**No study was found that tests a picture of an index with learners.** The recommendation is a
-reason, not proof.
+**No study was found that tests a picture of an index with learners.** Also no study was found that
+tests a picture of the height of a B+-tree. The recommendations are reasons, not proof.
 
 What the research changed:
 
@@ -32,6 +33,12 @@ What the research changed:
 - "A database skips the index" is not always true. In our test, PostgreSQL 16 with its normal values
   took the index with sorted places for 1% of the rows. With the prices of this disk, it read the
   whole table. So the scene says only that a database compares the ways.
+- A B+-tree does not save questions. In a full tree with 990,000 keys, a search asks 13 to 21 questions,
+  about 19 on average, and halving a sorted list of a million keys asks 20 at most. Only the number of the
+  pages is smaller. So the scene shows the same questions two times, and only the pages change.
+- "A million, ten thousand, one hundred, one" is not a tree with four levels. Three levels with 100 ways
+  hold at most 990,000 keys, because a page of the last level has 99. So the film starts with 990,000 keys
+  and 3 pages. A million keys always need 4, with full pages and with pages that are half full.
 - Milliseconds in a small file are false. With 4 blocks, the index loses from the second jump on. So
   the small file counts blocks, and only the large table has a time.
 
@@ -195,3 +202,139 @@ asks an index and changes the order of the file.
 **Check.** Three programs that did not write this file or the scene read them: one opened the sources
 again, one compared the scene with the slides of the authors of the book, and one watched the scene
 without any plan. The book itself was not open for this check. The points that they found are corrected.
+
+## Idea 2: Why a few pages are enough
+
+**Idea.** A full page divides the keys that are left by a hundred, and not by two. So three pages lead to
+one key in 990,000, and four pages to one in a million.
+
+The question of the scene: "How does a database find one key in a million so fast?" The answer: one page
+has many signs and answers about seven questions, so three or four pages answer all twenty questions, and
+only a new page is slow.
+
+**Structure.** Without the words of the topic: a long list in order, and a way to one element. Each step
+cuts what is left into equal parts and keeps one of them. Objects: the list, the parts, the signs between
+the parts, the pages. Operations: ask a question, keep a part, put questions together on one page. The
+same: the questions. What changes: how many pages they need.
+
+**The tree of the film** (calculated, from us). A page has at most 99 signs, so 100 ways, and a page of
+the last level has at most 99 keys.
+
+| Keys | Pages on each level | Keys that are left | Pages for one key |
+| --- | --- | --- | --- |
+| 990,000 | 1, 100, 10,000 | 990,000, then 9,900, then 99, then 1 | 3 |
+| 1,000,000 | 1, 2, 102, 10,102 | 1,000,000, then 500,000, then about 9,800, then 99, then 1 | 4 |
+| 99,000,000 | 1, 100, 10,000, 1,000,000 | 99,000,000, then 990,000, then 9,900, then 99, then 1 | 4 |
+| 990,000 with one sign on a page | not in the scene | a half after each page | 20 for the key of the film |
+
+The last row is not a B+-tree, but a search tree with one key on each page. It needs 20 pages at most. A
+B+-tree with one sign and one key on a page would need 21. A search stops when it asks for the key itself,
+so some keys need fewer questions. For this reason the person cannot choose "one sign" in the last step.
+
+With 100 ways, 4 levels hold at most 99,000,000 keys, and 5 levels need at least 12,500,000. So a million
+keys never need 5. Of the 1,010,101 pages of the largest tree, 10,101 are above the last level, which is
+1%. The time is 4.1 ms for each page, as in [the research about the disk](../disk-12.3/README.md). The
+keys of the scene are spread equally over the pages. In a real tree, a page can be half full. Then 990,000
+keys can need 4 pages, and the scene says so.
+
+**Usual errors.**
+
+- People guess too much for a logarithm. 178 adults estimated the values of seven functions, and the
+  logarithm was the least exact of them. For most of the answers, a straight line was the best of the
+  compared curves ([Marupudi, Bye and Varma
+  2024](https://escholarship.org/content/qt3ww645qn/qt3ww645qn.pdf), measured, indirect, parts read:
+  numbers and no trees).
+- "The tree asks fewer questions than halving." It does not, see above. No study of this error was found
+  (argument, from us).
+- "A page has three or four ways, and the tree is high." This is what the usual figure shows. With 4 ways,
+  a million keys need 11 levels or more (calculated, from us). That the figure causes the error is an
+  argument.
+- "A million" has no size for many people. About half of the adults in one study placed large numbers on a
+  line in proportion. Nearly all others put one million about halfway between one thousand and one billion
+  ([Landy, Silbert and Goldin 2013](https://eric.ed.gov/?id=EJ1014519), measured, abstract only, the
+  number of the people is not known to us).
+
+**Candidates.**
+
+- Strip under strip: all keys in order are one strip, and a page cuts it into 100 parts. The part with the
+  key opens to the full width, and it is the strip of the next page. Beside each strip is the number of
+  the keys that are left. Passes for "how fast does the rest get small". The full number of ways fits on
+  the screen. No opened source draws a B+-tree so. Limits: a part has no room for a name, and the strips
+  have the same width, so the numbers must say how much smaller the rest is.
+- Twenty questions in three pages: one row for each question. First each row lies on its own page, and
+  then 6 or 7 rows lie on one page. Passes for "why is it fast, if it does not ask less". It is the only
+  candidate that shows that the questions stay. It is new. Limits: 20 rows are thin. And after 7 rows, the
+  part that is left opens to the full width again. Without a mark, this looks like a new start, so the
+  scene draws how the part opens, and says it.
+- Signs over signs, from the last level up, as in [these
+  slides](https://courses.cs.duke.edu/fall22/compsci316d/Lectures/07b-index.pdf) (practice, only the text
+  read). Passes for "where do the levels come from" and "why can the upper pages be in memory". Fails for
+  the way of one search: at true length, the top is 0.1 pixel wide.
+- The tree of boxes with 3 to 7 ways, as in [this tool](https://vkiou.github.io/BPlusTree) (practice).
+  Fails: 100 ways cannot be drawn, and few ways show the opposite of the idea. It stays good for the split
+  of a page.
+- A mark that falls from level to level, with counters and a chart, as in [this
+  page](https://vgrippa.github.io/myflames/teach/index/btree.html) (practice, read by a tool). Passes for
+  "how many pages for my table". Fails for "why so few".
+- A curve of the height with a logarithmic axis. Fails: the axis needs the knowledge that is missing. In a
+  test with 2,000 people, 41% answered a basic question correctly with a logarithmic axis, and 84% with a
+  linear one ([Romano and others
+  2020](https://blogs.lse.ac.uk/covid19/2020/05/19/the-public-doesnt-understand-logarithmic-graphs-often-used-to-portray-covid-19),
+  measured, indirect: deaths over time, general public).
+- One line in true proportion, without a zoom. Fails after two pages: on 1,000 pixels, the rest is 10
+  pixels wide and then 0.1.
+- A flight from page to page in 3D. Fails: only one level is visible at a time, so nobody sees the number
+  of the levels.
+- Two digits of the place for each page, as in a postal code. Fails: it is true only for full pages.
+
+![Strip under strip: one page for each strip, and the part with the key opens to the next page](strip-under-strip.svg)
+
+![The same twenty questions: each on its own page, and in three pages](twenty-questions.svg)
+
+2D is enough. A third axis could only carry the level, and the strips show it already.
+
+**Evidence.**
+
+- Calculated, from us: the tables above. The unit test of the scene builds small trees with all of their
+  keys and compares the way to a random key.
+- Measured, indirect, for the zoom: students drew ten time lines, each inside the next one. One month
+  later they made fewer very large errors than a group with the usual lesson. Their exact answers were a
+  little better on one question (37% against 30%), and not better on two others ([Resnick and others
+  2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5357664/), 107 students, parts read, about the age of the
+  earth). The two groups had different teachers. So the scene does not claim that the zoom makes a million
+  exact.
+- Measured, indirect, for a guess first: in the same paper, students who first chose one of four places
+  and then saw the right one were more exact than an earlier class (74 and 80 students against 75).
+  Students who only saw the finished picture were not. On 12 other questions there was no difference. The
+  classes were from different semesters, so the groups were not random. The scene asks for the number of
+  the pages before it shows them.
+- Measured, indirect, for the numbers beside the strips: people judge a falling row of numbers better than
+  a growing one ([Timmers and Wagenaar
+  1977](https://research.tue.nl/en/publications/inverse-statistics-and-misperception-of-exponential-growth/),
+  abstract only, the number of the people is not known to us). So the numbers beside the strips are the
+  keys that are left. Only two captions say how many keys a tree can hold.
+- Measured, indirect, for a strip below a strip: 12 people used this form on long line graphs. They found
+  a repeated pattern more exactly than with one overview and one detail, but not clearly faster. When they
+  compared marked parts, they were faster, and nearly all answers were right with both forms ([Javed and
+  Elmqvist](https://cs.au.dk/~elm/pdf/stackzoom-journal.pdf), parts read, a test of the authors' own
+  tool).
+- Measured, indirect, against a search by the person: 19 people looked for one of 512 pages in a menu. Two
+  levels were faster than three. The menu with 32 entries on its first page took 46 s, and the one with 16
+  took 36 s, but this difference was not significant ([Larson and Czerwinski
+  1998](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/12/chi98_webdesign.pdf), parts
+  read). That a person needs time to read 100 entries, and a database needs nearly none, is an argument
+  from us. So the person never searches in a page by eye.
+- Rules from `references/learning-rules.md`: ask for a guess before the answer, and show two cases side by
+  side.
+
+**Recommendation.** The twenty questions, and then strip under strip. The first picture says why it is
+fast: the same questions, on fewer pages. The second one says how: each page leaves one part of a hundred.
+The rows of a page fall together into its strip, so the first picture becomes the second one before the
+eyes of the person. Order: one question; one sign on each page, 20 pages; the question "how many pages if
+a page has 99 signs?"; three pages; the strips; a million keys, with a new page on top that has 2 parts;
+99 million keys, with four full levels; the pages that are already in memory; and then the person changes
+the signs on a page and the number of the keys.
+
+**Check.** Four programs that did not write this file or the scene read them: one calculated all numbers
+again, one opened the sources again, one watched the scene without any plan, and one read the code. The
+book itself was not open for this check. The points that they found are corrected.
