@@ -155,12 +155,12 @@ function readIn(picture: Drawing<string>) {
     names: halves.map(({ words: all }) => all.map((one) => one.text).join(" ")),
     bright: tiles.flatMap(({ isBright, word }) => (isBright ? [word] : [])).join(" "),
     file: tiles.find(({ key }) => key === "file"),
-    lines: picture.lines.filter(({ strength }) => strength > 0.2),
+    /** All lines, but not the edge of a pill. */
+    lines: picture.lines.filter(({ key, strength }) => strength > 0.2 && !key.endsWith(" edge")),
     note: words
       .filter(({ key }) => key.startsWith("note"))
       .map((one) => one.text)
       .join(" "),
-    pills: surfaces.filter(({ key }) => key.startsWith("function-") || /^function \d/.test(key)),
   };
 }
 type Seen = ReturnType<typeof readIn>;
@@ -361,11 +361,14 @@ describe("the picture", () => {
         expect(text?.set).toEqual(p.module === 1 ? { text: 1 - p.text } : { module: 1 });
         expect(file?.set).toEqual({ module: FILE });
         expect([list?.set, asText?.set]).toEqual([{ fn: 0 }, { fn: 1 }]);
-        // A function that is selected has the color of the function.
-        const pills = picture.surfaces.filter(({ key }) => /^function (?!type|value)/.test(key));
-        expect(pills.map(({ tone }) => tone)).toEqual(
-          BITS.map((fn) => (fn === p.fn ? "function" : "place")),
-        );
+        // A function that is selected has the color of the function. The other one has only an edge.
+        const isPill = ({ key }: { readonly key: string }) => /^function \d/.test(key);
+        expect(picture.surfaces.filter(isPill).map(({ key, tone }) => [key, tone])).toEqual([
+          [`function ${p.fn}`, "function"],
+        ]);
+        expect(picture.lines.filter(isPill).map(({ key }) => key)).toEqual([
+          `function ${1 - p.fn} edge`,
+        ]);
         expect(file?.pressed).toBe(p.module === FILE);
         expect([list?.pressed, asText?.pressed]).toEqual([p.fn === 0, p.fn === 1]);
         // The words for a person who does not see the picture.
@@ -612,9 +615,17 @@ describe("the picture", () => {
     for (const p of [...SHOTS, ...CHOICES]) {
       for (const picture of picturesOf(p)) {
         const { tiles, halves, words } = readIn(picture);
-        const pills = picture.surfaces
-          .filter(({ key }) => /^function (?!type|value)/.test(key))
-          .map(({ key }) => boxOf(picture, key));
+        const pills = [
+          ...picture.surfaces.map(({ key, outline }) => ({ key, points: outline })),
+          ...picture.lines,
+        ]
+          .filter(({ key }) => /^function \d/.test(key))
+          .map(({ points }) => {
+            const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)];
+            const [left, right] = [Math.min(...xs), Math.max(...xs)];
+            return { left, right, top: Math.min(...ys), bottom: Math.max(...ys) };
+          });
+        expect(pills.length).toBe(p.shot === LAST ? 2 : 0);
         const notes = words
           .filter(({ key }) => key.startsWith("note"))
           .map(({ letters: [[left, top], [right, bottom]] }) => ({ left, right, top, bottom }));

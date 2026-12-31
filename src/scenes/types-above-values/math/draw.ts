@@ -14,7 +14,7 @@ import { afterOther } from "../../../math/film";
 import { joined, type Layer } from "../../../math/layers";
 import { mix, mixAll, smooth, smoother, within } from "../../../math/motion";
 import { roundedBox, startOfWay } from "../../../math/outline";
-import { areaOf, inMiddle, noteLines, pillsOf } from "../../../math/parts";
+import { areaOf, choiceLayer, inMiddle, noteLines, pillsOf } from "../../../math/parts";
 import { HALVES, type Half, type Moment, NOTES, type Shot, type Thing } from "./film";
 import type { Form, Span } from "./form";
 import { FUNCTIONS, type Known, MODULES, needsType, PIVOT, resultOf, TABLE } from "./modules";
@@ -611,20 +611,6 @@ const pills = (form: Form, moment: Moment) =>
     (i) => i === moment.after.fn,
   );
 
-function drawPills(form: Form, moment: Moment): Parts {
-  const all = pills(form, moment);
-  return {
-    surfaces: all.map(({ key, outline, on, strength }) => ({
-      key,
-      outline,
-      tone: on ? "function" : "place",
-      light: 1,
-      strength,
-    })),
-    labels: all.map(({ text }) => text),
-  };
-}
-
 function drawNotes(form: Form, { before, after, k }: Moment): Parts {
   const note = (id: Shot["note"], strength: number) =>
     id === null ? [] : noteLines<Tone>(`note ${id}`, form, NOTES[id], "text", strength);
@@ -644,7 +630,7 @@ export function draw(form: Form, moment: Moment): Drawing<Tone> {
     ...CELLS.map((id) => drawCell(form, moment, id)),
     drawFile(form, moment),
     drawTable(form, moment),
-    drawPills(form, moment),
+    choiceLayer<Tone>(pills(form, moment), { filled: "function", edge: "muted" }),
     drawNotes(form, moment),
   ]);
   const moving = joined<Tone>([
