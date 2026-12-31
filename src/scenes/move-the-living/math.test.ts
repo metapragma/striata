@@ -264,28 +264,37 @@ const middleOf = (text: Label<Tone>): readonly [number, number] => {
 const pageAt = (picture: Picture, place: readonly [number, number]): number | undefined =>
   ALL_PAGES.find((page) => isIn(place, boxOf(picture, `place ${page}`)));
 
+const sidesOf = (corners: Area["corners"]) => {
+  const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)];
+  return {
+    left: Math.min(...xs),
+    right: Math.max(...xs),
+    top: Math.min(...ys),
+    bottom: Math.max(...ys),
+  };
+};
+
 /** What a person sees in the pages: the address, the word, the color, and if the word still counts. */
 function pagesOf(picture: Picture): readonly string[] {
+  // The sides of each page and the middle of each surface, one time for all pages.
+  const places = ALL_PAGES.map((page) => boxOf(picture, `place ${page}`));
+  const bright = picture.surfaces
+    .filter(({ strength, tone }) => strength > 0.5 && tone !== "button")
+    .map((surface) => {
+      const { left, right, top, bottom } = sidesOf(surface.whole ?? surface.outline);
+      return { surface, middle: [(left + right) / 2, (top + bottom) / 2] as const };
+    });
   const seen: string[][] = ALL_PAGES.map(() => []);
   const texts = labelsOf(picture).filter(
     ({ key, strength }) => / (address|word)$/.test(key) && strength > 0.5,
   );
   for (const text of texts) {
-    const page = pageAt(picture, middleOf(text));
-    if (page !== undefined) {
-      seen[page - 1]?.push(textIn(text));
-    }
+    const middle = middleOf(text);
+    seen[places.findIndex((place) => isIn(middle, place))]?.push(textIn(text));
   }
   return ALL_PAGES.map((page, i) => {
-    const place = boxOf(picture, `place ${page}`);
-    const [on] = picture.surfaces
-      .filter(({ strength }) => strength > 0.5)
-      .filter(({ key, tone }) => {
-        const { left, right, top, bottom } = boxOf(picture, key);
-        const middle = [(left + right) / 2, (top + bottom) / 2] as const;
-        return tone !== "button" && isIn(middle, place);
-      })
-      .slice(-1);
+    const place = places[i];
+    const on = bright.findLast(({ middle }) => place && isIn(middle, place))?.surface;
     // The last surface is on top. An empty page has its dark place on top, and no word.
     if (on?.key === `place ${page}` && seen[i]?.length === 0) {
       return on.tone === "empty" ? "" : on.tone;
@@ -912,15 +921,6 @@ describe("the picture of the person", () => {
     }
   });
 
-  const sidesOf = (corners: Area["corners"]) => {
-    const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)];
-    return {
-      left: Math.min(...xs),
-      right: Math.max(...xs),
-      top: Math.min(...ys),
-      bottom: Math.max(...ys),
-    };
-  };
   /** The one area at the middle of a surface, and what a click there does. */
   const clickOn = (picture: Picture, key: string): Area | undefined => {
     const { left, right, top, bottom } = boxOf(picture, key);
@@ -951,11 +951,11 @@ describe("the picture of the person", () => {
             : `Take the newer word back: ${word} counts again`,
         );
         const next = pagesOf(model({ ...params, ...area?.set })[form]);
-        for (const one of CHOICES.flatMap(pagesIn)) {
-          const color = counts(page) ? "old word" : "word";
-          const now = one === page ? `${wordAt(page)} (${color})` : before[one - 1];
-          expect([page, one, next[one - 1]]).toEqual([page, one, now]);
-        }
+        const now = `${wordAt(page)} (${counts(page) ? "old word" : "word"})`;
+        // All other pages look as before. The empty block can have other copies.
+        const seen = (pages: readonly string[]) =>
+          CHOICES.flatMap(pagesIn).map((i) => pages[i - 1]);
+        expect([page, seen(next)]).toEqual([page, seen(before.with(page - 1, now))]);
       }
     }
   });
