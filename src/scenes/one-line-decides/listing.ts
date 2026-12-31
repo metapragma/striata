@@ -2,7 +2,7 @@ import type { SceneListing } from "../define";
 
 export const listing: SceneListing = {
   id: "one-line-decides",
-  title: "Recovery: one line decides",
+  title: "Recovery: when is it safe?",
   question: "From which moment does a change survive a crash?",
   source: [
     {
