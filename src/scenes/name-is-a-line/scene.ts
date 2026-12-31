@@ -210,7 +210,7 @@ export const scene = defineScene<NameParams, NameModel>({
         ]),
         { ...rest(12, asksHolds), ask: "holds" as const },
         go(0.5, "holds", replyHolds),
-        rest(2, replyHolds),
+        rest(2.6, replyHolds),
         ...quiet([
           go(0.5, "finds nothing", findsNothing),
           rest(1.8, findsNothing),
@@ -229,7 +229,7 @@ export const scene = defineScene<NameParams, NameModel>({
       id: "try",
       title: "Cut the lines yourself",
       controls: ["noQuick", "noPlan", "noTrip", "ended"],
-      beats: [...quiet([go(0.25, "try", explore)]), rest(6, explore)],
+      beats: [...quiet([go(0.25, "try", explore)]), rest(5.4, explore)],
     },
   ],
   model,

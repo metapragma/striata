@@ -23,7 +23,9 @@ export const NOTES = {
   hard: "In Unix: hard links, all in one file system.",
   unlink: "So in Unix, the call to remove a name is unlink.",
   symbolic: "Unix calls this shortcut a symbolic link.",
-  rights: "Who may read it? Unix normally checks only here.",
+  rights: "Who may read it? Unix normally checks only now.",
+  // `ls -l` shows only the number of the names.
+  counts: "Unix counts names and open programs apart.",
   full: "So a file without a name can still fill a disk.",
   old: "Its words can stay until new words replace them.",
   nothing: "The shortcut finds no name now.",
@@ -168,7 +170,7 @@ const FILM = filmOf<Shot>(
 
     ["open", stand(OPEN, { bright: ["program", PLAN], counted: true, note: "rights" })],
     ["cut trip", stand(NO_NAME, { bright: [PLAN] })],
-    ["holds", stand(NO_NAME, { bright: ["program", PLAN], counted: true })],
+    ["holds", stand(NO_NAME, { bright: ["program", PLAN], counted: true, note: "counts" })],
     ["finds nothing", stand(NO_NAME, { bright: ["quick", 9], counted: true })],
     ["full", stand(NO_NAME, { bright: ["program", PLAN], counted: true, note: "full" })],
     ["cut program", before(stand(NOTHING, { bright: [PLAN], counted: true }), PLAN)],
