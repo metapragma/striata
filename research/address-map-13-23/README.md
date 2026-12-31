@@ -1,5 +1,5 @@
 ---
-section: Operating Systems, Three Easy Pieces, version 1.10, sections 13.3, 15.3, 15.5, 16.4, 18.1, 18.3, 19.5, 21.1 to 21.5, 23.1 and 23.2, pages 152 to 154, 175 to 181, 192, 216 to 222, 239 to 240, 262 to 268, 293 to 297 and 304 of the PDF
+section: Operating Systems, Three Easy Pieces, version 1.10, sections 13.3, 15.3, 15.5, 16.4, 16.6, 18.1, 18.3, 19.5, 21.1 to 21.5, 22.10, 22.11, 23.1 and 23.2 and the start of chapter 26, pages 152 to 154, 175 to 181, 192 to 194, 216 to 222, 239 to 240, 262 to 268, 286, 293 to 298, 304 and 317 to 318 of the PDF
 scenes: [one-address-two-places, first-touch]
 date: 2026-12-31
 ---
@@ -309,3 +309,7 @@ part. It is from the source and the documents of Linux, which have links above.
 
 Three more readers, also programs, came after these corrections. One read the scene as a person who does
 not know the topic, one checked the facts again, and one read the code. Their points are corrected too.
+
+At the end, another program compared the two scenes with the pages of the PDF. No sentence of the scenes
+was wrong. Five places in the book were missing in the source lines, and they are there now. A person has
+not done this comparison.
