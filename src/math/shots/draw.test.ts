@@ -44,6 +44,7 @@ const part = (start: Place, more: Partial<RowPart> = {}): RowPart => ({
   up: 0,
   down: 0,
   words: 1,
+  more: 1,
   ...more,
 });
 const moment = (more: Partial<Moment>): Moment => ({
@@ -182,6 +183,14 @@ describe("a row", () => {
         ["first", "right"],
       ]);
       expect(drawing.moving?.labels.map(wordsOf)).toEqual(["10", "OS1", "Mon"]);
+      // Its line goes with it, so that the dot at its end stays whole.
+      const link = { left: "ada", right: "first", way: 1, light: 1, strength: 1 };
+      const links = { up: link, still: { ...link, right: "second" } };
+      const lined = drawMoment(look, moment({ rows, links, over: new Set(["first"]) }), rowOf);
+      expect(lined.lines.map(({ key }) => key)).toEqual(["still"]);
+      expect(lined.dots).toHaveLength(2);
+      expect(lined.moving?.lines.map(({ key }) => key)).toEqual(["up"]);
+      expect(lined.moving?.dots).toHaveLength(2);
       // A total has no word for the day.
       expect(drawing.labels.map(wordsOf)).toEqual(["Ada", "10", "10", "2 flights"]);
     },

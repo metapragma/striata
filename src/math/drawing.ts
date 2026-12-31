@@ -181,11 +181,12 @@ export interface Drawing<Tone extends string> {
   readonly dots: readonly Dot<Tone>[];
   readonly labels: readonly Label<Tone>[];
   readonly areas: readonly Area[];
-  /** Parts that are on their way over the other parts: plates, surfaces, lines, labels. */
+  /** Parts that are on their way over the other parts: plates, surfaces, lines, dots, labels. */
   readonly moving?: {
     readonly plates: readonly Plate[];
     readonly surfaces: readonly Surface<Tone>[];
     readonly lines: readonly Line<Tone>[];
+    readonly dots?: readonly Dot<Tone>[];
     readonly labels: readonly Label<Tone>[];
   };
 }

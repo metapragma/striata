@@ -39,7 +39,9 @@ export function outsideOf(drawing: Drawing<string>, right: number): string[] {
       ({ key, outline }) => [key, outline] as const,
     ),
     ...[...lines, ...(moving?.lines ?? [])].map(({ key, points }) => [key, points] as const),
-    ...dots.map(({ key, at, radius }) => [key, around(at, 2 * radius, 2 * radius)] as const),
+    ...[...dots, ...(moving?.dots ?? [])].map(
+      ({ key, at, radius }) => [key, around(at, 2 * radius, 2 * radius)] as const,
+    ),
     ...[...areas, ...(moving?.plates ?? [])].map(({ key, corners }) => [key, corners] as const),
     ...[...labels, ...(moving?.labels ?? [])].map((text) => [text.key, lettersOf(text)] as const),
   ];
@@ -144,6 +146,7 @@ export function doubleKeys({ surfaces, lines, dots, labels, areas, moving }: Dra
     moving?.plates,
     moving?.surfaces,
     moving?.lines,
+    moving?.dots,
     moving?.labels,
   ];
   return lists.flatMap((list) => {
@@ -162,7 +165,9 @@ function strengthsOf(drawing: Drawing<string>): ReadonlyMap<string, number> {
         return [`surface ${key}`, strength * Math.min(1, width / 2)] as const;
       },
     ),
-    ...drawing.dots.map(({ key, strength }) => [`dot ${key}`, strength] as const),
+    ...[...drawing.dots, ...(drawing.moving?.dots ?? [])].map(
+      ({ key, strength }) => [`dot ${key}`, strength] as const,
+    ),
     ...labelsOf(drawing).map(({ key, strength }) => [`text ${key}`, strength ?? 1] as const),
   ];
   return new Map(all);

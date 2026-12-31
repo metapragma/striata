@@ -30,6 +30,8 @@ export interface RowPart {
   readonly down: number;
   /** The strength of its words. Rows that have melted have words of the shot in their place. */
   readonly words: number;
+  /** The strength of its words that are not the id. A row that stands for its id has 0. */
+  readonly more: number;
 }
 
 /** A line from a row of the left table to a row of the right table. It follows the two rows. */
@@ -104,13 +106,14 @@ const weaker = <I extends Item>(item: I, k: number): I => ({
 const goes = (k: number): number => 1 - smooth(within(k, ...GOES));
 const comes = (k: number): number => smooth(within(k, ...COMES));
 
-/** A row on its way. Its words go and come as a part does, so they are away before other words come. */
+/** Words go and come as a part does, so they are away before other words come. */
+const mixWords = (before: number, after: number, k: number): number =>
+  after < before ? mix(after, before, goes(k)) : mix(before, after, comes(k));
+
 const mixRows = (before: RowPart, after: RowPart, k: number): RowPart => ({
   ...mixAll(before, after, smoother(k)),
-  words:
-    after.words < before.words
-      ? mix(after.words, before.words, goes(k))
-      : mix(before.words, after.words, comes(k)),
+  words: mixWords(before.words, after.words, k),
+  more: mixWords(before.more, after.more, k),
 });
 
 /** A line on its way. A line that goes does not run back: it becomes weak. */

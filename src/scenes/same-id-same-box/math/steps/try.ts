@@ -4,8 +4,8 @@ import {
   choicesAt,
   drawChoices,
   type NamedShot,
+  resultOf,
   withWords,
-  word,
 } from "../../../../math/shots/parts";
 import type { Shot } from "../../../../math/shots/shot";
 import type { Form } from "../form";
@@ -41,15 +41,7 @@ export function tryShot(form: Form, rules: Rules): Shot {
       jumps: () => true,
     },
     { ...pilots?.words, ...flights?.words },
-    {
-      [`chosen number ${lost.length}`]: word(
-        chips.count,
-        `${lost.length}`,
-        none ? "answer" : "text",
-        "giant",
-      ),
-      "chosen words": word(chips.words, "lines leave", "text", "name"),
-    },
+    resultOf(chips, "chosen", lost.length, "lines leave", none),
   );
 }
 
