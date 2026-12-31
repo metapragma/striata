@@ -47,6 +47,14 @@ export function within(progress: number, from: number, to: number): number {
 }
 
 /**
+ * True if something that starts at `from` has started. The time of a film can be a very small number and
+ * not 0. Nobody can see a part that is so short, and it has no outline.
+ */
+export function hasStarted(from: number, now: number): boolean {
+  return now - from > 1e-9;
+}
+
+/**
  * The progress of one item when `count` items start one after the other.
  * Item `index` starts when the item before it has done 1 / `overlap` of its
  * way. At progress 0 no item has started. At progress 1 all items are done.

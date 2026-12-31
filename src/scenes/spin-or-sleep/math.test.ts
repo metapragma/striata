@@ -235,6 +235,8 @@ describe("the picture", () => {
         ? oneCpu(row === "one spin" ? "spin" : "sleep")
         : benOn(p.need, LIMITS[row as Way]);
   const ROWS = ["Ada", ...WAYS, "one spin", "one sleep"];
+  /** A shorter piece than this has no outline. */
+  const SHORT = 1e-9;
 
   test.prop([params, fc.constantFrom(...ROWS)])(
     "draws each piece from its start to its end, and not after now",
@@ -244,7 +246,7 @@ describe("the picture", () => {
         const drawn = picture.surfaces.filter(
           ({ key }) => /^\w+ \d+$/.test(key.slice(row.length + 1)) && key.startsWith(`${row} `),
         );
-        const pieces = piecesOf(p, row).filter(({ from }) => from < p.now);
+        const pieces = piecesOf(p, row).filter(({ from }) => p.now - from > SHORT);
         const shown = strengthOf(picture, `${row} ground`) * (row === "Ada" ? works : ben);
         if (shown < 0.01) {
           continue;
@@ -265,6 +267,16 @@ describe("the picture", () => {
       }
     },
   );
+
+  it("has an outline for each piece, also a moment after its start", () => {
+    // The film can have such a time at the start of a motion.
+    for (const now of [0, 6e-16, 1e-12, 1e-6, 2, 2 + 1e-12]) {
+      for (const [, picture] of formsOf({ ...TRY, shot: shotOf("Ben spins"), now })) {
+        const empty = picture.surfaces.filter(({ outline }) => outline.length < 3);
+        expect([now, empty.map(({ key }) => key)]).toEqual([now, []]);
+      }
+    }
+  });
 
   it("names the person in each piece if there is only one CPU", () => {
     const { drawing } = model({ ...TRY, shot: shotOf("free soon") });

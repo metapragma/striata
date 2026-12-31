@@ -2,7 +2,17 @@ import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
 import { expectClose } from "../test/approx";
 import { anyNumber, between, real } from "../test/arbitraries";
-import { clamp, mix, mixAll, smooth, smoother, staggered, unit, within } from "./motion";
+import {
+  clamp,
+  hasStarted,
+  mix,
+  mixAll,
+  smooth,
+  smoother,
+  staggered,
+  unit,
+  within,
+} from "./motion";
 
 /** Two numbers, the smaller one first. */
 function ordered(numbers: fc.Arbitrary<number>): fc.Arbitrary<readonly [number, number]> {
@@ -130,6 +140,19 @@ describe("smoother", () => {
     if (k > 0.001 && k < 0.499) {
       expect(smoother(k)).toBeLessThan(smooth(k));
     }
+  });
+});
+
+describe("hasStarted", () => {
+  it("is true from the first moment that a person can see", () => {
+    expect([1.9, 2, 2 + 1e-12, 2.001, 3].map((now) => hasStarted(2, now))).toEqual([
+      false,
+      false,
+      false,
+      true,
+      true,
+    ]);
+    expect(hasStarted(0, 5.921189464667496e-16)).toBe(false);
   });
 });
 
