@@ -88,7 +88,7 @@ export const isIn = ([x, y]: Place, { left, right, top, bottom }: Sides): boolea
 /**
  * The texts that lie on another text, if no moving surface covers one of them. The words
  * of the moving rows are compared with each other. A text that is almost gone does not
- * count. The same words at the same place look like one text.
+ * count.
  */
 export function textsOnTexts(drawing: Drawing<string>): string[] {
   const { labels, moving } = drawing;
@@ -96,17 +96,16 @@ export function textsOnTexts(drawing: Drawing<string>): string[] {
   const seen = (texts: readonly Label<string>[]) =>
     texts
       .filter(({ strength }) => strength > 0.15)
-      .map((text) => ({ key: text.key, words: wordsOf(text), box: lettersOf(text) }));
+      .map((text) => ({ key: text.key, box: lettersOf(text) }));
   const still = seen(labels).filter(
     ({ box }) => !covers.some((cover) => box.every((corner) => isIn(corner, cover))),
   );
   return [still, seen(moving?.labels ?? [])].flatMap((texts) =>
-    texts.flatMap(({ key, words, box: [[left, top], [right, bottom]] }, i) =>
+    texts.flatMap(({ key, box: [[left, top], [right, bottom]] }, i) =>
       texts
         .slice(i + 1)
         .filter(
-          ({ words: other, box: [from, to] }) =>
-            !(words === other && left === from[0] && top === from[1]) &&
+          ({ box: [from, to] }) =>
             Math.min(right, to[0]) - Math.max(left, from[0]) > TOUCH &&
             Math.min(bottom, to[1]) - Math.max(top, from[1]) > TOUCH,
         )

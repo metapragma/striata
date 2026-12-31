@@ -165,6 +165,20 @@ describe("the way from one shot to the next one", () => {
     },
   );
 
+  test.prop([row, row, inside])("lets a copy start as the other row", (old, next, k) => {
+    const [a, b] = [
+      { ...EMPTY, rows: { a: old } },
+      { ...EMPTY, rows: { a: old, b: next }, copies: { b: "a" } },
+    ];
+    expect(mixShots(a, b, k).rows.a).toEqual(old);
+    // As if the row had been there two times.
+    expect(mixShots(a, b, k).rows.b).toEqual(
+      mixShots({ ...a, rows: { a: old, b: old } }, b, k).rows.b,
+    );
+    expect(mixShots(b, b, 0).rows).toEqual(b.rows);
+    expect(mixShots(b, b, k).rows.b).toEqual(next);
+  });
+
   test.prop([shot, shot, inside])("never moves a row that jumps", (a, b, k) => {
     const turns = Object.fromEntries(KEYS.map((key) => [key, [0, 1] as const]));
     const { rows: now } = mixShots(a, { ...b, turns, jumps: () => true }, k);

@@ -81,10 +81,12 @@ export interface Shot {
   readonly below?: (key: string) => boolean;
   /** On the way to this shot, these rows do not move. They go out, and come back at their new place. */
   readonly jumps?: (key: string) => boolean;
+  /** New rows that start as a copy of another row, by the key of the other row. */
+  readonly copies?: Parts<string>;
 }
 
 /** A shot on its way, with the keys of the rows that go over the other rows. */
-export interface Moment extends Omit<Shot, "turns" | "below" | "jumps"> {
+export interface Moment extends Omit<Shot, "turns" | "below" | "jumps" | "copies"> {
   readonly over: ReadonlySet<string>;
 }
 
@@ -142,14 +144,21 @@ function mixParts<I extends Item>(
 
 /** The picture on the way from one shot to the next one. `k` goes from 0 to 1. */
 export function mixShots(before: Shot, after: Shot, k: number): Moment {
-  const { turns = {}, below = () => false, jumps = () => false } = after;
+  const { turns = {}, below = () => false, jumps = () => false, copies = {} } = after;
+  const old = { ...before.rows };
+  for (const [key, source] of Object.entries(copies)) {
+    const row = before.rows[source];
+    if (row !== undefined && before.rows[key] === undefined) {
+      old[key] = row;
+    }
+  }
   const progress = (key: string): number => within(k, ...(turns[key] ?? [0, 1]));
   const isAway = (key: string): boolean => {
-    const [a, b] = [before.rows[key]?.start, after.rows[key]?.start];
+    const [a, b] = [old[key]?.start, after.rows[key]?.start];
     return a !== undefined && b !== undefined && Math.hypot(a[0] - b[0], a[1] - b[1]) > 0;
   };
   return {
-    rows: mixParts(before.rows, after.rows, progress, mixRows, (key) => jumps(key) && isAway(key)),
+    rows: mixParts(old, after.rows, progress, mixRows, (key) => jumps(key) && isAway(key)),
     links: mixParts(before.links, after.links, progress, mixLinks),
     plates: mixParts(before.plates, after.plates, progress),
     words: mixParts(before.words, after.words, progress),

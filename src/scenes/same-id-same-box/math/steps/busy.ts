@@ -105,9 +105,6 @@ export function busySteps(form: Form): NamedShot[] {
     moved,
     load(RANGES, [`At best, the ${PIECE.length} flights`, "have a machine alone."]),
   );
-  // The copy waits on the row of the pilot, with the same words. Then it goes to the other machine.
-  const pilot = moved.rows[pilotKey(BUSY_PILOT)];
-  const waits: Parts<RowPart> = pilot === undefined ? {} : { [COPY]: pilot };
   const copy = row(
     placeInBox(form, SHARED, "pilots", OTHER, sizesOf(SHARED.pilots)[OTHER] ?? 0),
     1,
@@ -143,12 +140,13 @@ export function busySteps(form: Form): NamedShot[] {
         ),
       },
     ],
-    ["never", { ...never, rows: { ...never.rows, ...waits } }],
+    ["never", never],
     [
       "copies",
       {
         ...cut,
         rows: { ...cut.rows, [COPY]: copy },
+        copies: { [COPY]: pilotKey(BUSY_PILOT) },
         // The copy goes over the rows on its way. The piece crosses the other flights of its
         // machine. So they go out first, and come back at their new place.
         turns: { [COPY]: [0, 1], ...Object.fromEntries(PIECE.map((key) => [key, [0.3, 1]])) },

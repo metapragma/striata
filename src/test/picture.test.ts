@@ -112,10 +112,8 @@ describe("the search for words on words", () => {
     expect(textsOnTexts({ ...EMPTY, labels, moving: cover })).toEqual([]);
     const beside = { ...none, surfaces: [plate("a", [30, 0])] };
     expect(textsOnTexts({ ...EMPTY, labels, moving: beside })).toHaveLength(1);
-    // The other word is almost gone, or it says the same.
+    // The other word is almost gone.
     expect(textsOnTexts({ ...EMPTY, labels: [ada, word("Ben", [1, 1], "Ben", 0.1)] })).toEqual([]);
-    expect(textsOnTexts({ ...EMPTY, labels: [ada, word("copy", [0, 0], "Ada")] })).toEqual([]);
-    expect(textsOnTexts({ ...EMPTY, labels: [ada, word("copy", [1, 0], "Ada")] })).toHaveLength(1);
     // The words of two rows that move.
     expect(textsOnTexts({ ...EMPTY, moving: { ...none, labels } })).toHaveLength(1);
   });
