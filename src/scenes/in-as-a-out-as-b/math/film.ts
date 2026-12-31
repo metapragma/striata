@@ -23,6 +23,7 @@ export const NOTES = {
   waits: ["A program that waits for a disk", "stops in the same call."],
   real: ["In real kernels, the upper note", "names a small start function."],
   click: ["Each new click: the timer rings,", "and the kernel calls switch."],
+  stays: ["If the program stays,", "many kernels do not call switch."],
 } as const;
 export type NoteId = keyof typeof NOTES;
 export const NOTE_IDS = Object.keys(NOTES) as readonly NoteId[];
@@ -173,5 +174,12 @@ export function tried({ from: before, to, over }: Turns): {
     does: { program: to, step },
     piles: { Music: pileOf("Music"), Game: pileOf("Game"), Mail: pileOf("Mail") },
   };
-  return { shot: shotAt(machine, { ...CHOICE, ...note("click"), from: before }), step };
+  return {
+    shot: shotAt(machine, {
+      ...CHOICE,
+      ...note(before === to ? "stays" : "click"),
+      from: before,
+    }),
+    step,
+  };
 }

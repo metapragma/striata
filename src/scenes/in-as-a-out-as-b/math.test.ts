@@ -533,7 +533,9 @@ describe("the question and the choice", () => {
           expect(brightIn(picture)).toEqual(NAMES.filter((name) => name !== to));
           expect(surfaceOf(picture, "arrow") === undefined).toBe(before === to);
           expect(wordsOf(picture, "note ").join(" ")).toBe(
-            "Each new click: the timer rings, and the kernel calls switch.",
+            before === to
+              ? "If the program stays, many kernels do not call switch."
+              : "Each new click: the timer rings, and the kernel calls switch.",
           );
           for (const { key, corners } of picture.areas) {
             expect(surfaceOf(picture, key)?.outline).toEqual(corners);
