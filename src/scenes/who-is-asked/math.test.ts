@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Drawing } from "../../math/drawing";
 import { boxOf, doubleKeys, outsideOf, textOf } from "../../test/picture";
 import { model, type WhoParams } from "./math";
-import { FILM, shotOf } from "./math/film";
+import { asks, FILM, shotOf } from "./math/film";
 import { questionOf } from "./math/pick";
 import {
   AFTER_MOVE,
@@ -54,12 +54,27 @@ const contentOf = (machine: Machine, rule: Rule, hasList: boolean, pilots: reado
   ]);
 
 describe("the rules", () => {
-  test.prop([ids])("put each id where the words of the rule say", (id) => {
-    const [from, to] = ruleWords("ranges", machineOf("ranges", id)).split(" to ").map(Number);
-    expect(from).toBeLessThanOrEqual(id);
-    expect(to).toBeGreaterThanOrEqual(id);
-    const machine = machineOf("hash", id);
-    expect(ruleWords("hash", machine)).toBe(`remainder ${id - 4 * Math.floor(id / 4)}`);
+  // Also an id of a new pilot, which is higher than all others.
+  test.prop([fc.oneof(ids, fc.integer({ min: 1, max: 1000 }))])(
+    "put each id where the words say",
+    (id) => {
+      const words = ruleWords("ranges", machineOf("ranges", id));
+      const [from = Number.NaN, to = Number.POSITIVE_INFINITY] =
+        words.match(/\d+/g)?.map(Number) ?? [];
+      expect(words).toBe(to === Number.POSITIVE_INFINITY ? `from ${from}` : `${from} to ${to}`);
+      expect(from).toBeLessThanOrEqual(id);
+      expect(to).toBeGreaterThanOrEqual(id);
+      // The words name the first id of the machine, and the last one if there is a last one.
+      expect(machineOf("ranges", from)).toBe(machineOf("ranges", id));
+      expect(machineOf("ranges", Math.min(to, 1000))).toBe(machineOf("ranges", id));
+      const machine = machineOf("hash", id);
+      expect(ruleWords("hash", machine)).toBe(`remainder ${id - 4 * Math.floor(id / 4)}`);
+    },
+  );
+
+  it("start each range after the end of the range before it", () => {
+    const words = MACHINES.map((machine) => ruleWords("ranges", machine));
+    expect(words).toEqual(["1 to 20", "21 to 40", "41 to 60", "from 61"]);
   });
 
   it("give each machine four of the ids on the line", () => {
@@ -200,7 +215,7 @@ describe("the picture", () => {
     for (const [name, rule] of [
       ["dealt", "ranges"],
       ["dealt again", "hash"],
-      ["list", "ranges"],
+      ["list", "hash"],
       ["free", "ranges"],
     ] as const) {
       const { drawing, tall } = at(name);
@@ -224,8 +239,12 @@ describe("the picture", () => {
     expect(colored(at("few, answers").drawing)).toEqual([3]);
     expect(colored(at("kyiv, answers").drawing)).toEqual(MACHINES);
     expect(colored(at("kyiv again, answers").drawing)).toEqual([0]);
-    expect(colored(at("kyiv, found").drawing)).toEqual([0, 2]);
-    expect(colored(at("changed").drawing)).toEqual(changedBy("ranges", true));
+    expect(colored(at("kyiv again, found").drawing)).toEqual([0, 2]);
+    // "But Oslo has 6 pilots. Their rows are on all 4 machines."
+    expect(colored(at("most, answers").drawing)).toEqual([2]);
+    expect(colored(at("most, found").drawing)).toEqual(MACHINES);
+    expect(brightRows(at("most, found").drawing)).toHaveLength(6);
+    expect(colored(at("changed").drawing)).toEqual(changedBy("hash", true));
   });
 
   test.prop([asking])("shows the answer to the question of the person", (p) => {
@@ -274,6 +293,12 @@ describe("the picture", () => {
       }
     },
   );
+
+  it("does not change when the person gets the picture", () => {
+    const start = (key: string) => scene.controls.find((control) => control.key === key)?.initial;
+    const by = RULES.find((_, i) => i === start("rule")) ?? "ranges";
+    expect(asks(by, start("list") === 1, null)).toEqual(FILM.at(shotOf("free")));
+  });
 
   it("gives the person areas only in the last step", () => {
     FILM.names.forEach((_, shot) => {

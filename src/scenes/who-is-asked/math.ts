@@ -10,7 +10,7 @@
  */
 import type { Drawing } from "../../math/drawing";
 import { draw } from "./math/draw";
-import { asks, FEW, FILM, MOST, NEWEST, OF_MOST, shotOf } from "./math/film";
+import { asks, FEW, FILM, LIST, MOST, NEWEST, OF_MOST, shotOf } from "./math/film";
 import { TALL, WIDE } from "./math/form";
 import { type Picked, questionOf } from "./math/pick";
 import {
@@ -69,8 +69,8 @@ const FEW_COUNTS = {
   withRow: new Set(asked.hash.found.map((id) => machineOf("hash", id))).size,
 };
 const CHANGED = {
-  alone: changedBy("ranges", false).length,
-  list: changedBy("ranges", true).length,
+  alone: changedBy(LIST.rule, false).length,
+  list: changedBy(LIST.rule, true).length,
 };
 
 const FREE = shotOf("free");

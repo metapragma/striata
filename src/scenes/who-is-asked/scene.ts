@@ -2,9 +2,9 @@ import { linear } from "../../timeline/easing";
 import { type Beat, defineScene } from "../define";
 import { listing } from "./listing";
 import { model, type WhoModel, type WhoParams } from "./math";
-import { shotOf } from "./math/film";
+import { LIST, shotOf } from "./math/film";
 import { LAST_ID } from "./math/pick";
-import { BASES, MACHINES } from "./math/rules";
+import { BASES, MACHINES, RULES } from "./math/rules";
 import { Overlay } from "./overlay";
 
 type WhoBeat = Beat<WhoParams, WhoModel>;
@@ -25,22 +25,22 @@ const asked = (name: string, caption: Caption): WhoBeat[] => [
   go(0.6, `${name}, answers`, caption),
 ];
 
-const share = "Four machines share one table.";
+const share = "Four machines share a pilot table.";
 const ranges = "Each machine has a range of ids.";
 const who = "Who is pilot 50?";
 const onlyOne = "Only one machine can have it.";
 const few = "And who are the pilots 65 to 80?";
-const near = "One again. Near ids are together.";
+const near = "One again: its range has them all.";
 const newest = ({ newest: [one, two] }: WhoModel): string =>
   `${one} and ${two} are the newest pilots.`;
-const last = "New ids are always at the end.";
-const busy = "So one machine gets all new pilots.";
+const last = "Here, each new id is the highest.";
+const busy = "One machine gets all the new work.";
 
 const other = "So take another rule.";
-const divide = "Divide the id by 4.";
+const divide = "Four machines: divide the id by 4.";
 const remainder = "The remainder tells us where.";
 const apart = "The newest pilots are apart now.";
-const hash = "Such a rule is called a hash.";
+const hash = "This is hash partitioning.";
 const still = "Pilot 50: still one machine.";
 const again = "Now the pilots 65 to 80 again.";
 const howMany = "How many machines must look?";
@@ -57,14 +57,13 @@ const reply = ({ answer, machines, few: { ranges: before, withRow } }: WhoModel)
   }
 };
 const nothing = "Two of them find no pilot.";
-const before = "But nobody knows that before.";
+const mustLook = "They must look to know that.";
 const tears = "A hash tears near ids apart.";
 
-const byBase = "Now ask by the base, not by the id.";
+const byBase = "Each pilot has a home base, too.";
 const kyiv = "Who is in Kyiv?";
-const noHelp = "The ids do not say where to look.";
+const noHelp = "Kyiv does not say where to look.";
 const allLook = ({ machines }: WhoModel): string => `So all ${machines} look, for one row.`;
-const same = "With ranges, it is the same.";
 
 const second = "So make a second list, by base.";
 const says = "It names the ids of each base.";
@@ -72,15 +71,15 @@ const divided = "It is divided, too, but by base.";
 const kyivAgain = "Again: who is in Kyiv?";
 const first = "First ask the list. It says 50.";
 const then = "Then ask the machine with 50.";
-const hundred = "With 100 machines, it is still 2.";
-const global = "This is a global index.";
+const hundred = "With 100 machines, Kyiv is still 2.";
+const global = "This is called a global index.";
 const most = ({ most: { base, count } }: WhoModel): string => `But ${base} has ${count} pilots.`;
-const inList = "In the list, one machine has all.";
-const whole = ({ most: { base } }: WhoModel): string => `No rule by base can divide ${base}.`;
+const spread = ({ machines }: WhoModel): string => `Their rows are on all ${machines} machines.`;
+const onlyFew = "The list helps only for few rows.";
 const moves = "Bo moves from Lima to Rome.";
 const changes = ({ changed: { alone, list } }: WhoModel): string =>
   `${list} machines must change, not ${alone}.`;
-const price = "Faster to ask, slower to change.";
+const price = "Fewer to ask, more to change.";
 
 const explore = ({ own, machines }: WhoModel): string => {
   if (own === null) {
@@ -120,7 +119,7 @@ export const scene = defineScene<WhoParams, WhoModel>({
       },
     },
     rule: {
-      initial: 0,
+      initial: RULES.indexOf(LIST.rule),
       snap: true,
       control: { kind: "choice", label: "Rule", options: ["Ranges", "Hash"] },
     },
@@ -150,7 +149,7 @@ export const scene = defineScene<WhoParams, WhoModel>({
         rest(1.8, near),
         go(0.7, "newest", newest),
         rest(1.6, newest),
-        rest(2, last),
+        rest(2.2, last),
         rest(2.4, busy),
       ],
     },
@@ -164,7 +163,7 @@ export const scene = defineScene<WhoParams, WhoModel>({
           go(0.05, "away, ready", other),
           rest(1, other),
           go(0.7, "divide", divide),
-          rest(1.4, divide),
+          rest(1.6, divide),
           go(0.6, "divide, ready", remainder),
           go(3.6, "dealt again", remainder),
           rest(1, remainder),
@@ -182,7 +181,7 @@ export const scene = defineScene<WhoParams, WhoModel>({
         ...asked("how many", reply),
         rest(1.6, reply),
         rest(2.2, nothing),
-        rest(2.2, before),
+        rest(2.2, mustLook),
         rest(2.4, tears),
       ],
     },
@@ -198,10 +197,6 @@ export const scene = defineScene<WhoParams, WhoModel>({
         rest(2.2, noHelp),
         ...asked("kyiv", allLook),
         rest(1.8, allLook),
-        go(0.5, "kyiv, rows go", same),
-        go(0.5, "kyiv, other rule", same),
-        go(0.5, "kyiv with ranges", same),
-        rest(2, same),
       ],
     },
     {
@@ -212,24 +207,28 @@ export const scene = defineScene<WhoParams, WhoModel>({
         go(1, "list", second),
         rest(1.4, second),
         rest(2, says),
-        rest(2.2, divided),
+        go(0.6, "list, bases", divided),
+        rest(1.7, divided),
         go(0.6, "kyiv again", kyivAgain),
         rest(1, kyivAgain),
         ...asked("kyiv again", first),
         rest(1.4, first),
-        go(1, "kyiv, second trip", then),
-        go(0.6, "kyiv, found", then),
+        go(1, "kyiv again, second trip", then),
+        go(0.6, "kyiv again, found", then),
         rest(1.6, then),
         rest(2.4, hundred),
         rest(2.4, global),
         go(0.7, "most", most),
-        rest(1.6, most),
-        rest(2.2, inList),
-        rest(2.4, whole),
+        rest(1.2, most),
+        ...asked("most", spread),
+        go(1, "most, second trip", spread),
+        go(0.6, "most, found", spread),
+        rest(1.2, spread),
+        rest(2.2, onlyFew),
         go(0.7, "before the move", moves),
-        rest(1, moves),
+        rest(0.9, moves),
         go(1.6, "moved", moves),
-        rest(0.6, moves),
+        rest(0.4, moves),
         go(0.7, "changed", changes),
         rest(1.8, changes),
         rest(2.4, price),
