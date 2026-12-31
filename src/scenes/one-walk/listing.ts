@@ -9,7 +9,7 @@ export const listing: SceneListing = {
     chapter: "15, sections 15.5.4 and 15.6.3",
     pages: [
       [708, 710],
-      [720, 723],
+      [720, 722],
     ],
   },
   first: ["join-look-up"],

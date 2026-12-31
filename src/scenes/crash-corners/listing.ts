@@ -7,7 +7,7 @@ export const listing: SceneListing = {
   source: [
     {
       book: "three-easy-pieces",
-      chapter: "42, sections 42.1, 42.2 and 42.4",
+      chapter: "42, sections 42.1 to 42.4",
       pages: [
         [565, 571],
         [581, 581],

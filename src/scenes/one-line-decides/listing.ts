@@ -7,9 +7,9 @@ export const listing: SceneListing = {
   source: [
     {
       book: "database-system-concepts",
-      chapter: "19, sections 19.3.4, 19.5.1 and 19.5.2",
+      chapter: "19, sections 19.3.4, 19.3.5, 19.5.1 and 19.5.2",
       pages: [
-        [917, 917],
+        [917, 918],
         [926, 927],
       ],
     },
