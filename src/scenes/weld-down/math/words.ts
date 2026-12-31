@@ -48,10 +48,10 @@ interface Piece {
 }
 
 /** The space beside an arrow, and the length of an arrow, as a part of the size. */
-const BESIDE = 0.3;
-const LENGTH = 0.8;
+const BESIDE = 0.26;
+const LENGTH = 0.76;
 const PILL = 0.22;
-const LETTER_GAP = 0.06;
+const LETTER_GAP = 0.1;
 
 /** The ground of a place that a person can change. */
 interface Pill {
