@@ -7,20 +7,19 @@ import {
   type Drawing,
   inkOn,
   type Label,
-  type Paint,
   type Place,
-  type Plate,
   type Surface,
   shifted,
   typeset,
   visible,
 } from "../../../math/drawing";
 import { afterOther } from "../../../math/film";
+import { type Look, type Parts, type Size, together, wordTile } from "../../../math/flash/tile";
 import { mix, smooth, within } from "../../../math/motion";
 import { areaOf, noteLines, pillsOf } from "../../../math/parts";
 import { numberNow } from "../../../math/recovery/parts";
 import { NOTE_IDS, NOTES, type Shot } from "./film";
-import { copyOf, cornerOf, type Form, type Size } from "./form";
+import { copyOf, cornerOf, type Form } from "./form";
 import {
   ADDRESSES,
   type Address,
@@ -57,69 +56,16 @@ const WAYS: Readonly<Record<Way, string>> = {
   new: "In a new page",
 };
 
-interface Parts {
-  /** A dark ground below a word that is on its way. It makes an edge between this word and the words below. */
-  readonly plates: readonly Plate[];
-  readonly surfaces: readonly Surface<Tone>[];
-  readonly labels: readonly Label<Tone>[];
-}
-const NOTHING: Parts = { plates: [], surfaces: [], labels: [] };
-const together = (parts: readonly Parts[]): Parts => {
-  const clear = parts.filter(({ surfaces }) => visible(surfaces).length > 0);
-  return {
-    plates: clear.flatMap(({ plates }) => plates),
-    surfaces: clear.flatMap(({ surfaces }) => surfaces),
-    labels: visible(clear.flatMap(({ labels }) => labels)),
-  };
-};
-
-/** How a word shows: `light` is 0 for an old word, and `words` is how well its text shows. */
-interface Look {
-  readonly light?: number;
-  readonly strength?: number;
-  readonly words?: number;
-  readonly tone?: "word" | "answer";
-  /** 1: the scene talks about the address, so the word is quiet. */
-  readonly letter?: number;
-}
+const NOTHING: Parts<Tone> = { plates: [], surfaces: [], labels: [] };
 
 /** A word with its address, in a page or on its way. */
-function tile(
+const tile = (
   form: Form,
   key: string,
   at: Place,
-  [address, word]: readonly [address: Address, word: string],
-  { light = 1, strength = 1, words = 1, tone = "word", letter = 0 }: Look = {},
-): Parts {
-  const { size, letter: small, word: large } = form.page;
-  const ink = inkOn(light);
-  const quiet: Paint<Tone> = ink === "text" ? { from: ink, to: "muted", k: letter } : ink;
-  const { around: out } = form;
-  return {
-    // While the word is still coming softly, the ground must not hide what is below it.
-    plates:
-      strength === 1
-        ? [
-            {
-              key: `plate ${key}`,
-              corners: cornersOf(shifted(at, -out, -out), [size[0] + 2 * out, size[1] + 2 * out]),
-            },
-          ]
-        : [],
-    surfaces: [boxAt<Tone>(key, at, size, form.radius, tone, { light, strength })],
-    labels: [
-      typeset<Tone>(`${key} address`, shifted(at, ...small.at), address, ink, "value", {
-        size: small.size,
-        anchor: "start",
-        strength,
-      }),
-      typeset<Tone>(`${key} word`, shifted(at, ...large.at), word, quiet, "value", {
-        size: large.size,
-        strength: strength * words,
-      }),
-    ],
-  };
-}
+  texts: readonly [address: Address, word: string],
+  look: Partial<Look<Tone>> = {},
+): Parts<Tone> => wordTile<Tone>(form, key, at, texts, { tone: "word", ...look });
 
 /** The word of page 3, which changes in its place: the old one goes, and then the new one comes. */
 const turnOf = (k: number): readonly [page: number, words: number] => [
@@ -184,7 +130,7 @@ function wordsOf(form: Form, { shot, log }: Moment) {
 const returned = (back: number, page: number): number => within(back * IN_BLOCK, page - 1, page);
 
 /** The new word that comes from the program: it waits there, and then it goes to its page. */
-function nextOf(form: Form, { shot, log }: Moment): Parts {
+function nextOf(form: Form, { shot, log }: Moment): Parts<Tone> {
   const { written, tries, joined } = shot;
   const page = Math.floor(written) + 1;
   const u = written - Math.floor(written);
@@ -212,7 +158,7 @@ function questionOf(form: Form, { asks, read }: Shot): Label<Tone> {
 }
 
 /** The newest word of the address goes back to the program. */
-function answerOf(form: Form, { asks, read }: Shot): Parts {
+function answerOf(form: Form, { asks, read }: Shot): Parts<Tone> {
   const at = between(cornerOf(form, NEW_PAGE), form.program, smooth(within(read, 0.1, 1)));
   return tile(form, "read", at, [AGAIN, wordOf(NEW_PAGE)], {
     tone: "answer",

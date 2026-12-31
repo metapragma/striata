@@ -1,19 +1,10 @@
 /** The places of the picture. In the wide form, the pages are in one row. On a phone, they are in one column. */
 import { CAPTION, LABEL_STYLES, type Place, shifted } from "../../../math/drawing";
+import type { Size, Spot, TileForm } from "../../../math/flash/tile";
 import type { NoteForm, PillForm } from "../../../math/parts";
 import { IN_BLOCK } from "./log";
 
-/** A text in a tile: the place of its baseline from the upper left corner of the tile. */
-interface Spot {
-  readonly at: Place;
-  readonly size: number;
-}
-
-export type Size = readonly [width: number, height: number];
-
-export interface Form extends NoteForm {
-  /** A page, and a word that is on its way to a page. */
-  readonly page: { readonly size: Size; readonly letter: Spot; readonly word: Spot };
+export interface Form extends NoteForm, TileForm {
   /** The corner of page 1, the way to the next page, and the additional way to the next block. */
   readonly flash: { readonly at: Place; readonly step: Place; readonly gap: Place };
   /** From the corner of a page to the baseline of its number. */
