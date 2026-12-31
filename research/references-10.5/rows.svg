@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-88 -50 176 100" width="1232" height="700">
+<rect x="-88" y="-50" width="176" height="100" fill="#2f0d17"/>
+<text x="-82.00" y="-38.69" font-size="7" fill="#f4e7dd" text-anchor="start" font-family="Newsreader, serif">A high list tile must have only one type tile beside it.</text>
+<text x="-82.00" y="46.69" font-size="3.6" fill="#ba9a9b" text-anchor="start" font-family="Hanken Grotesk, sans-serif">Line 2 puts in the 5. Line 3 calls trim() on each element, so it needs texts.</text>
+<text x="-82.00" y="-26.68" font-size="4" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">list = [ ]</text>
+<text x="-71.00" y="-19.38" font-size="3.4" fill="#ba9a9b" text-anchor="middle" font-family="Hanken Grotesk, sans-serif">type</text>
+<text x="-50.00" y="-19.38" font-size="3.4" fill="#ba9a9b" text-anchor="middle" font-family="Hanken Grotesk, sans-serif">list</text>
+<text x="-82.00" y="-9.75" font-size="3.8" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">1</text>
+<text x="-82.00" y="6.25" font-size="3.8" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">2</text>
+<text x="-82.00" y="22.25" font-size="3.8" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">3</text>
+<rect x="-57.50" y="-16.50" width="15.00" height="43.00" rx="2" fill="#8fc4ca" />
+<text x="-50.00" y="6.65" font-size="5" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">[5]</text>
+<rect x="-78.50" y="-16.50" width="15.00" height="11.00" rx="2" fill="#f1916b" />
+<text x="-71.00" y="-9.35" font-size="5" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">X</text>
+<rect x="-78.50" y="-0.50" width="15.00" height="11.00" rx="2" fill="#f1916b" />
+<text x="-71.00" y="6.65" font-size="5" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">int</text>
+<rect x="-78.50" y="15.50" width="15.00" height="11.00" rx="2" fill="#f4e7dd" />
+<text x="-71.00" y="22.65" font-size="5" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">text</text>
+<path d="M-63.5 5 L-57.5 5" fill="none" stroke="#f4e7dd" stroke-width="0.5"/>
+<path d="M-63.5 21 L-57.5 21" fill="none" stroke="#f4e7dd" stroke-width="0.5"/>
+<text x="-82.00" y="33.62" font-size="3.4" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">It fits, but line 3</text>
+<text x="-82.00" y="38.22" font-size="3.4" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">finds the 5: a crash.</text>
+<text x="-40.00" y="-26.68" font-size="4" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">list = ( ) =&gt; [ ]</text>
+<text x="-29.00" y="-19.38" font-size="3.4" fill="#ba9a9b" text-anchor="middle" font-family="Hanken Grotesk, sans-serif">type</text>
+<text x="-8.00" y="-19.38" font-size="3.4" fill="#ba9a9b" text-anchor="middle" font-family="Hanken Grotesk, sans-serif">list</text>
+<text x="-40.00" y="-9.75" font-size="3.8" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">1</text>
+<text x="-40.00" y="6.25" font-size="3.8" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">2</text>
+<text x="-40.00" y="22.25" font-size="3.8" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">3</text>
+<rect x="-15.50" y="-16.50" width="15.00" height="11.00" rx="2" fill="#28505a" />
+<text x="-8.00" y="-9.35" font-size="5" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif"></text>
+<rect x="-15.50" y="-0.50" width="15.00" height="11.00" rx="2" fill="#8fc4ca" />
+<text x="-8.00" y="6.65" font-size="5" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">[5]</text>
+<rect x="-15.50" y="15.50" width="15.00" height="11.00" rx="2" fill="#8fc4ca" />
+<text x="-8.00" y="22.65" font-size="5" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">[ ]</text>
+<rect x="-36.50" y="-16.50" width="15.00" height="11.00" rx="2" fill="#f1916b" />
+<text x="-29.00" y="-9.35" font-size="5" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">X</text>
+<rect x="-36.50" y="-0.50" width="15.00" height="11.00" rx="2" fill="#f1916b" />
+<text x="-29.00" y="6.65" font-size="5" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">int</text>
+<rect x="-36.50" y="15.50" width="15.00" height="11.00" rx="2" fill="#f1916b" />
+<text x="-29.00" y="22.65" font-size="5" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">text</text>
+<path d="M-21.5 5 L-15.5 5" fill="none" stroke="#f4e7dd" stroke-width="0.5"/>
+<path d="M-21.5 21 L-15.5 21" fill="none" stroke="#f4e7dd" stroke-width="0.5"/>
+<text x="-40.00" y="33.62" font-size="3.4" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">It fits,</text>
+<text x="-40.00" y="38.22" font-size="3.4" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">and it runs well.</text>
+<text x="2.00" y="-26.68" font-size="4" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">list = [ ]</text>
+<text x="13.00" y="-19.38" font-size="3.4" fill="#ba9a9b" text-anchor="middle" font-family="Hanken Grotesk, sans-serif">type</text>
+<text x="34.00" y="-19.38" font-size="3.4" fill="#ba9a9b" text-anchor="middle" font-family="Hanken Grotesk, sans-serif">list</text>
+<text x="2.00" y="-9.75" font-size="3.8" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">1</text>
+<text x="2.00" y="6.25" font-size="3.8" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">2</text>
+<text x="2.00" y="22.25" font-size="3.8" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">3</text>
+<rect x="26.50" y="-16.50" width="15.00" height="43.00" rx="2" fill="#8fc4ca" />
+<text x="34.00" y="6.65" font-size="5" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">[5]</text>
+<rect x="5.50" y="-16.50" width="15.00" height="43.00" rx="2" fill="#f4e7dd" />
+<text x="13.00" y="6.02" font-size="3.1" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">int? text?</text>
+<path d="M20.5 5 L26.5 5" fill="none" stroke="#f4e7dd" stroke-width="0.5"/>
+<path d="M20.5 21 L26.5 21" fill="none" stroke="#f4e7dd" stroke-width="0.5"/>
+<text x="2.00" y="33.62" font-size="3.4" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">A type error</text>
+<text x="2.00" y="38.22" font-size="3.4" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">before the run.</text>
+<text x="44.00" y="-26.68" font-size="4" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">list = ( ) =&gt; [ ]</text>
+<text x="55.00" y="-19.38" font-size="3.4" fill="#ba9a9b" text-anchor="middle" font-family="Hanken Grotesk, sans-serif">type</text>
+<text x="76.00" y="-19.38" font-size="3.4" fill="#ba9a9b" text-anchor="middle" font-family="Hanken Grotesk, sans-serif">list</text>
+<text x="44.00" y="-9.75" font-size="3.8" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">1</text>
+<text x="44.00" y="6.25" font-size="3.8" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">2</text>
+<text x="44.00" y="22.25" font-size="3.8" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">3</text>
+<rect x="68.50" y="-16.50" width="15.00" height="11.00" rx="2" fill="#28505a" />
+<text x="76.00" y="-9.35" font-size="5" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif"></text>
+<rect x="68.50" y="-0.50" width="15.00" height="11.00" rx="2" fill="#8fc4ca" />
+<text x="76.00" y="6.65" font-size="5" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">[5]</text>
+<rect x="68.50" y="15.50" width="15.00" height="11.00" rx="2" fill="#8fc4ca" />
+<text x="76.00" y="22.65" font-size="5" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">[ ]</text>
+<rect x="47.50" y="-16.50" width="15.00" height="43.00" rx="2" fill="#f4e7dd" />
+<text x="55.00" y="6.02" font-size="3.1" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">int? text?</text>
+<path d="M62.5 5 L68.5 5" fill="none" stroke="#f4e7dd" stroke-width="0.5"/>
+<path d="M62.5 21 L68.5 21" fill="none" stroke="#f4e7dd" stroke-width="0.5"/>
+<text x="44.00" y="33.62" font-size="3.4" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">A type error, but</text>
+<text x="44.00" y="38.22" font-size="3.4" fill="#f4e7dd" text-anchor="start" font-family="Hanken Grotesk, sans-serif">it would run well.</text>
+</svg>
