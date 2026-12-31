@@ -2,7 +2,7 @@ import { fc, test } from "@fast-check/vitest";
 import { describe, expect } from "vitest";
 import { type Drawing, label, type Place } from "../math/drawing";
 import { real } from "./arbitraries";
-import { outsideOf } from "./picture";
+import { doubleKeys, outsideOf, textsOnTexts } from "./picture";
 
 const EMPTY: Drawing<"red"> = {
   boxes: [],
@@ -77,4 +77,64 @@ describe("the search for parts outside of the picture", () => {
     expect([outside(0, 47, "Ada"), outside(0, 47, "Gap")]).toEqual([false, true]);
     expect([outside(0, 47.7, "Ada"), outside(0, -45, "Ada")]).toEqual([true, true]);
   });
+});
+
+describe("the search for words on words", () => {
+  const word = (key: string, at: Place, words = key, strength = 1) =>
+    label(key, at, words, "red", "value", { size: 4, strength });
+  const plate = (key: string, [x, y]: Place) => ({
+    key,
+    outline: [
+      [x - 10, y - 5],
+      [x + 10, y + 5],
+    ] as const,
+    tone: "red" as const,
+    light: 1,
+    strength: 1,
+  });
+  const none = { plates: [], surfaces: [], lines: [], labels: [] };
+  const [ada, ben] = [word("Ada", [0, 0]), word("Ben", [1, 1])];
+
+  test.prop([real(20), real(20)])("finds two words that are near each other", (x, y) => {
+    const found = textsOnTexts({ ...EMPTY, labels: [ada, word("Ben", [x, y])] });
+    if (Math.abs(x) < 4 && Math.abs(y) < 2) {
+      expect(found).toEqual(["Ada on Ben"]);
+    } else if (Math.abs(x) > 9 || Math.abs(y) > 4) {
+      expect(found).toEqual([]);
+    }
+  });
+
+  test("knows when a person sees only one of them", () => {
+    const labels = [ada, ben];
+    expect(textsOnTexts({ ...EMPTY, labels })).toHaveLength(1);
+    // A row that moves covers both of them.
+    const cover = { ...none, surfaces: [plate("a", [0, 0])] };
+    expect(textsOnTexts({ ...EMPTY, labels, moving: cover })).toEqual([]);
+    const beside = { ...none, surfaces: [plate("a", [30, 0])] };
+    expect(textsOnTexts({ ...EMPTY, labels, moving: beside })).toHaveLength(1);
+    // The other word is almost gone.
+    expect(textsOnTexts({ ...EMPTY, labels: [ada, word("Ben", [1, 1], "Ben", 0.1)] })).toEqual([]);
+    // The words of two rows that move.
+    expect(textsOnTexts({ ...EMPTY, moving: { ...none, labels } })).toHaveLength(1);
+  });
+});
+
+test("the search for a key that is there two times looks into each list", () => {
+  for (const [, drawing] of partsAt([1, 1])) {
+    const two = Object.fromEntries(
+      Object.entries(drawing).map(([list, parts]) => [
+        list,
+        Array.isArray(parts)
+          ? [...parts, ...parts]
+          : Object.fromEntries(
+              Object.entries(parts).map(([own, some]) => [
+                own,
+                [...(some as readonly unknown[]), ...(some as readonly unknown[])],
+              ]),
+            ),
+      ]),
+    ) as unknown as Drawing<"red">;
+    expect(doubleKeys(drawing)).toEqual([]);
+    expect(doubleKeys(two)).toEqual(drawing.boxes.length > 0 ? [] : ["a"]);
+  }
 });

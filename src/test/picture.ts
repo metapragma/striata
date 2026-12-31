@@ -80,6 +80,41 @@ export function boxOf(drawing: Drawing<string>, key: string) {
   };
 }
 
+type Sides = ReturnType<typeof boxOf>;
+
+export const isIn = ([x, y]: Place, { left, right, top, bottom }: Sides): boolean =>
+  left <= x && x <= right && top <= y && y <= bottom;
+
+/**
+ * The texts that lie on another text, if no moving surface covers one of them. The words
+ * of the moving rows are compared with each other. A text that is almost gone does not
+ * count.
+ */
+export function textsOnTexts(drawing: Drawing<string>): string[] {
+  const { labels, moving } = drawing;
+  const covers = (moving?.surfaces ?? []).map(({ key }) => boxOf(drawing, key));
+  const seen = (texts: readonly Label<string>[]) =>
+    texts
+      .filter(({ strength }) => strength > 0.15)
+      .map((text) => ({ key: text.key, box: lettersOf(text) }));
+  const still = seen(labels).filter(
+    ({ box }) => !covers.some((cover) => box.every((corner) => isIn(corner, cover))),
+  );
+  return [still, seen(moving?.labels ?? [])].flatMap((texts) =>
+    texts.flatMap(({ key, box: [[left, top], [right, bottom]] }, i) =>
+      texts
+        .slice(i + 1)
+        .filter(
+          ({ box: [from, to] }) =>
+            Math.min(right, to[0]) - Math.max(left, from[0]) > TOUCH &&
+            Math.min(bottom, to[1]) - Math.max(top, from[1]) > TOUCH,
+        )
+        .map((other) => `${key} on ${other.key}`),
+    ),
+  );
+}
+const TOUCH = 0.4;
+
 /**
  * The surfaces that get bright or dark for a short time only, and then go back.
  * The pictures follow each other in time. A light that stays needs more than
@@ -106,6 +141,7 @@ export function doubleKeys({ surfaces, lines, dots, labels, areas, moving }: Dra
     dots,
     labels,
     areas,
+    moving?.plates,
     moving?.surfaces,
     moving?.lines,
     moving?.labels,
