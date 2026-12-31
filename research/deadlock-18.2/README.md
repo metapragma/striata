@@ -236,7 +236,8 @@ back to its start. The same: the order is one for all people, and nobody changes
 - Argument, and a very old one: Dijkstra put an arrow between two neighbours who both want to eat or do so, and showed
   that no way of arrows ever comes back to its start, because of the person at whom each new arrow starts
   ([EWD 625](https://www.cs.utexas.edu/~EWD/transcriptions/EWD06xx/EWD625.html)).
-- A limit of the rule: a person who needs a lower thing later must first let go of the higher ones. So it is not
+- A limit of the rule: a person who needs a lower thing later must first let go of the higher ones. In a database with the
+  two phases of the scene `all-locks-held`, this person must let go of all and start again. So it is not
   always practical ([Wikipedia](https://en.wikipedia.org/wiki/Dining_philosophers), practice). A database usually does not know
   before what a person needs next, so it looks for rings. A program with threads usually has no way to take back the work of a thread, so it uses the
   rule. The last two sentences are our summary of the two books, not a measured result.

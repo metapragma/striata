@@ -18,7 +18,7 @@ import {
 export const NOTES = {
   time: "More time does not help.",
   victim: "Many databases stop one person of the ring.",
-  limit: "To take a lower lock later, first let go of all.",
+  limit: "For a lower lock, let go of all and start again.",
 } as const;
 export type NoteId = keyof typeof NOTES;
 export const NOTE_IDS = Object.keys(NOTES) as readonly NoteId[];
