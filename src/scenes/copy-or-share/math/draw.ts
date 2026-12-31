@@ -4,17 +4,16 @@ import {
   type Area,
   type Drawing,
   inkOn,
-  type Label,
   type Line,
   type Place,
   type Surface,
-  typeset,
   visible,
 } from "../../../math/drawing";
 import { afterOther } from "../../../math/film";
+import { joined, type Layer } from "../../../math/layers";
 import { mix, smooth, unit, within } from "../../../math/motion";
 import { besideBox } from "../../../math/outline";
-import { areaOf, inMiddle, noteLines, pillsOf } from "../../../math/parts";
+import { answerLines, areaOf, arrowLine, inMiddle, noteLines, pillsOf } from "../../../math/parts";
 import { drawCode } from "./code";
 import { NOTE_IDS, NOTES, type Shot, typesOf } from "./film";
 import type { Form } from "./form";
@@ -36,16 +35,7 @@ const RULE_WORDS: Readonly<Record<Rule, string>> = {
   all: "Copy X and Y",
 };
 
-interface Parts {
-  readonly surfaces: readonly Surface<Tone>[];
-  readonly lines: readonly Line<Tone>[];
-  readonly labels: readonly Label<Tone>[];
-}
-const together = (parts: readonly Parts[]): Parts => ({
-  surfaces: parts.flatMap(({ surfaces }) => surfaces),
-  lines: parts.flatMap(({ lines }) => lines),
-  labels: parts.flatMap(({ labels }) => labels),
-});
+type Parts = Layer<Tone>;
 
 /** A copy starts exactly over the original, so it can come there at once. */
 const comes = (progress: number): number => smooth(within(progress, 0, 0.12));
@@ -71,11 +61,6 @@ function tile(
 ): Parts {
   const ink = inkOn(light);
   const long = 0.62 * height;
-  const [left, tip]: readonly Place[] = [
-    [x - long / 2, y],
-    [x + long / 2, y],
-  ] as const;
-  const side = (way: number): Place => [x + 0.16 * long, y + way * 0.26 * long];
   return {
     surfaces: [
       boxAt<Tone>(key, [x - width / 2, y - height / 2], [width, height], 0.18 * height, tone, {
@@ -84,16 +69,8 @@ function tile(
       }),
     ],
     lines:
-      word === ARROW && left !== undefined && tip !== undefined
-        ? [
-            {
-              key: `${key} arrow`,
-              points: [left, tip, side(-1), tip, side(1)],
-              width: 0.085 * long,
-              tone: ink,
-              strength: strength * seen,
-            },
-          ]
+      word === ARROW
+        ? [arrowLine(`${key} arrow`, [x - long / 2, y], long, ink, strength * seen)]
         : [],
     labels:
       word === ARROW
@@ -222,7 +199,7 @@ function typeOfLog(
 ): Parts {
   const { own, arrow, line, tile: size } = form;
   const half = size.letter / 2;
-  const tiles = together([
+  const tiles = joined<Tone>([
     tile(form, `${key} Y`, [own, y], size.letter, "Y", "own", { light, strength, word }),
     tile(form, `${key} arrow`, [arrow, y], size.letter, ARROW, "own", {
       light,
@@ -252,7 +229,7 @@ function typeOfLog(
 /** The two calls with their values: each one has its own `y`, and both have the same `x`. */
 function drawValues(form: Form, shot: Shot): Parts {
   const { own, rows, tile: size } = form;
-  return together(
+  return joined<Tone>(
     ([0, 1] as const).map((i): Parts => {
       const at: Place = [own, rows[i + 2] ?? 0];
       const value = tile(form, `value ${i + 1}`, at, size.letter, VALUES[i], "own", {
@@ -353,7 +330,7 @@ function drawTypes(form: Form, { shot, program }: Moment): Parts {
     ...copies.map(({ i, y }) => boxOf(form, `use ${i + 1}`, y, shot.copyOuter, copied)),
     boxOf(form, "log", rows[1], 0, shot.box),
   ];
-  const drawn = together([
+  const drawn = joined<Tone>([
     ...copies.map(({ i, y, outerY, word }) =>
       typeOfLog(form, `use ${i + 1}`, y, i + 1, outerY, {
         light: bright.uses,
@@ -464,7 +441,7 @@ export function draw(form: Form, moment: Moment): Drawing<Tone> {
       ...values.labels,
       ...types.labels,
       ...pills.map(({ text }) => text),
-      ...answerLines(form, shot),
+      ...answerLines<Tone>(form, ANSWER, "answer", afterOther(shot.answer)),
       ...NOTE_IDS.flatMap((id) =>
         noteLines<Tone>(`note ${id}`, form, NOTES[id], "text", afterOther(shot.notes[id])),
       ),
@@ -502,14 +479,3 @@ export function draw(form: Form, moment: Moment): Drawing<Tone> {
 }
 
 export const FIRST_RULE: Rule = "own";
-
-/** The answer of the scene, at the place of the notes. */
-function answerLines({ half, note, answer }: Form, shot: Shot): readonly Label<Tone>[] {
-  return (note.line === null ? [ANSWER.join(" ")] : ANSWER).map((words, i) =>
-    typeset<Tone>(`answer ${i}`, [-half, note.y + i * (note.line ?? 0)], words, "answer", "value", {
-      size: answer,
-      anchor: "start",
-      strength: afterOther(shot.answer),
-    }),
-  );
-}

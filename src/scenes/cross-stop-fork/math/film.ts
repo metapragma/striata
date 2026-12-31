@@ -33,7 +33,10 @@ export const NOTES = {
   safe: ["No coin becomes two. And none is lost:", "two places need both coins."],
   three: ["With 3 places, a fork needs no stop:", "[a, b, a] uses both names."],
   once: ["Now the function uses each coin once,", "and it keeps their order."],
-  switches: ["Some languages set them for each type:", "a number may fork, a coin may not."],
+  switches: [
+    "It checks the code before it runs, and it can",
+    "allow a fork for a number, not for a coin.",
+  ],
   affine: ["In Rust, a coin can go to a new name.", "After that, the old name is not valid."],
   relevant: ["This fits a message that somebody", "must read, perhaps two times."],
   linear: ["This fits a coin,", "or a file that somebody must close."],

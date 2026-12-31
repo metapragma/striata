@@ -745,7 +745,7 @@ describe("the words", () => {
     ],
     code: [
       ["A compiler must find the type of f.", "It has read nothing: all types fit."],
-      "The language is like ML. For example, + takes only ints.",
+      "The language is like OCaml. For example, + takes only ints.",
     ],
     holes: [
       ["So the answer is a type with holes."],
@@ -757,10 +757,7 @@ describe("the words", () => {
       "The hole X is filled now. Y is still open: no line returns yet.",
     ],
     "truth line": [["Now f only returns true."], ""],
-    truth: [
-      ["So a bool must come out."],
-      "X is open, and each type fits there. In a data cube, “all” says the same.",
-    ],
+    truth: [["So a bool must come out."], "X is still open: each type fits there."],
     "both lines": [["Now f has both of these lines."], ""],
     both: [
       ["So one type is left."],
@@ -795,11 +792,11 @@ describe("the words", () => {
     ],
     never: [
       ["So an answer is never such a mix."],
-      "This is true for a language like ML. With overloading, such a mix can fit.",
+      "This is true for a language like OCaml. With overloading, such a mix can fit.",
     ],
     proved: [
       ["One type with holes is enough."],
-      "Proved for the core of ML. The type for exactly these is called principal type.",
+      "Proved for the core of such a language. The type for exactly these is the principal type.",
     ],
     back: [["Choose lines, or click a tile."], "A second click takes a line away again."],
     try: [["Choose lines, or click a tile."], "A second click takes a line away again."],

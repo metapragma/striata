@@ -795,7 +795,7 @@ describe("the words", () => {
   const says: Readonly<Record<string, readonly [captions: readonly string[], note: string]>> = {
     start: [
       ["Five lines of code, three registers."],
-      "Each line changes one register. The registers start with 1, 9 and 0.",
+      "A register holds one number. The registers start with 1, 9 and 0.",
     ],
     run: [
       ["Run them: r1 ends with 126."],

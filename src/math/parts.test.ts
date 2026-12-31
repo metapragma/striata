@@ -5,8 +5,10 @@ import { between } from "../test/arbitraries";
 import { boxOf } from "../test/picture";
 import { type Drawing, edgesOf, wordsOf } from "./drawing";
 import {
+  answerLines,
   arcOf,
   areaOf,
+  arrowLine,
   choiceLayer,
   clockAt,
   clockOf,
@@ -213,4 +215,43 @@ describe("the note at the bottom", () => {
     expect(tall.map(wordsOf)).toEqual(parts);
     expect(tall[1]?.at[1]).toBeGreaterThan(tall[0]?.at[1] ?? 0);
   });
+});
+
+describe("the answer of a scene", () => {
+  it("is at the place of the notes, in its own size and style", () => {
+    const parts = ["One thing.", "And two."];
+    const form = (line: number | null) => ({ half: 40, note: { y: 45, size: 3, line }, answer: 6 });
+    const wide = answerLines(form(null), parts, "a", 0.5);
+    expect(wide.map(wordsOf)).toEqual(["One thing. And two."]);
+    expect(wide).toMatchObject([{ size: 6, style: "value", strength: 0.5 }]);
+    const tall = answerLines(form(4), parts, "a", 1);
+    expect(tall.map(wordsOf)).toEqual(parts);
+    for (const text of [...wide, ...tall]) {
+      expectClose(edgesOf(text)[0], -40);
+    }
+    const [first, second] = tall.map(({ at }) => at[1]);
+    expect(first).toBe(wide[0]?.at[1]);
+    expectClose((second ?? 0) - (first ?? 0), 4);
+    expect(Math.abs((first ?? 0) - 45)).toBeLessThan(2);
+  });
+});
+
+describe("an arrow as a line", () => {
+  test.prop([fc.tuple(between(-80, 80), between(-40, 40)), between(1, 20), between(0, 1)])(
+    "goes to the right, and the two sides of its head start at its tip",
+    (from, width, strength) => {
+      const arrow = arrowLine("arrow", from, width, "a", strength);
+      const [start, tip, upper, again, lower] = arrow.points;
+      expect([start, arrow.strength]).toEqual([from, strength]);
+      expect(again).toEqual(tip);
+      expectClose((tip?.[0] ?? 0) + 200, from[0] + width + 200);
+      expect(tip?.[1]).toBe(from[1]);
+      // The two sides go back from the tip, one up and one down, by the same way.
+      expect(upper?.[0]).toBe(lower?.[0]);
+      expect(upper?.[0] ?? 0).toBeLessThan(tip?.[0] ?? 0);
+      expect(upper?.[0] ?? 0).toBeGreaterThan(from[0] + width / 2);
+      expect(upper?.[1] ?? 0).toBeLessThan(from[1]);
+      expectClose((upper?.[1] ?? 0) + (lower?.[1] ?? 0) + 200, 2 * from[1] + 200);
+    },
+  );
 });

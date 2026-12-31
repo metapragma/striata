@@ -17,7 +17,7 @@ import {
 import { afterOther } from "../../../math/film";
 import { clamp, mix, smooth, staggered, within } from "../../../math/motion";
 import { arrowAlong, cutOut, roundedBox, startOfWay } from "../../../math/outline";
-import { areaOf, inMiddle, noteLines, type Pill, pillsOf } from "../../../math/parts";
+import { answerLines, areaOf, inMiddle, noteLines, type Pill, pillsOf } from "../../../math/parts";
 import {
   after,
   depthOf,
@@ -398,24 +398,13 @@ export function draw(form: Form, moment: Moment): Drawing<Tone> {
       ...drawNames(scene, form),
       ...[...pills.answers, ...pills.sets].map(({ text }) => text),
       ...drawFacts(form, shot),
-      ...answerLines(form, shot),
+      ...answerLines<Tone>(form, ANSWER, "answer", afterOther(shot.answer)),
       ...NOTE_IDS.flatMap((id) =>
         noteLines<Tone>(`note ${id}`, form, NOTES[id], "text", afterOther(shot.notes[id])),
       ),
     ]),
     areas: areasOf(scene, pills),
   };
-}
-
-/** The answer of the scene, at the place of the notes. */
-function answerLines({ half, note, answer }: Form, shot: Shot): readonly Label<Tone>[] {
-  return (note.line === null ? [ANSWER.join(" ")] : ANSWER).map((words, i) =>
-    typeset<Tone>(`answer ${i}`, [-half, note.y + i * (note.line ?? 0)], words, "answer", "value", {
-      size: answer,
-      anchor: "start",
-      strength: afterOther(shot.answer),
-    }),
-  );
 }
 
 function areasOf(

@@ -12,10 +12,7 @@ export const NOTES = {
   stops: ["This is true without errors, endless runs,", "memory and random numbers."],
   larger: ["It returns the larger number", "two times."],
   different: ["The two values of this test", "must be different."],
-  borrowed: [
-    "So a type can make a function give a value",
-    "back, for example the value in a register.",
-  ],
+  borrowed: ["So a type can make a function give back", "a thing that it only borrows."],
   name: ["The function does the same for each type T.", "This rule has the name parametricity."],
   limit: ["It can in TypeScript, too. And Java has null.", "There, the rule can fail."],
   own: ["Click a result to change its wire.", "Click an input for other values."],
