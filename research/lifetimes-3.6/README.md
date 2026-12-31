@@ -16,7 +16,7 @@ date: 2026-12-31
 evidence: for the question if two intervals overlap, a picture that we did not take was better than bars (see "Points
 in a triangle" below). The recommendation is a reason, not proof.
 
-**Question of the scene.** Why does a loop need more and more memory if each block frees its box?
+**Question of the scene.** Why can a loop need more and more memory if each block frees its box?
 **Answer.** The new state is made while the old one is still needed. So the block of the new box starts inside the
 block of the old box. A block cannot end before the blocks in it, so each old box waits until the loop ends.
 
