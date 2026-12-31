@@ -5,7 +5,7 @@
  *
  * Pure: no graphics, no DOM.
  */
-import { clamp, mixAll, smooth, smoother, within } from "./motion";
+import { clamp, mix, mixAll, smooth, smoother, within } from "./motion";
 
 export interface Film<Picture> {
   /** The number of a shot, for the timeline. Throws an error if there is no such shot. */
@@ -88,3 +88,26 @@ export const lit = <Key extends string | number>(keys: readonly Key[], bright: r
 
 /** When one text goes and another one comes at the same place, the first one is away before the second one shows. */
 export const afterOther = (strength: number): number => smooth(within(strength, 0.5, 1));
+
+/**
+ * A thing at one place, and how strong it shows. If it is the same in both shots, it stays. If not, the
+ * first one goes, and then the second one comes.
+ */
+export const inTurn = <Item>(
+  before: Item,
+  after: Item,
+  k: number,
+  same: (a: Item, b: Item) => boolean = Object.is,
+): readonly (readonly [item: Item, strength: number])[] =>
+  same(before, after)
+    ? [[after, 1]]
+    : [
+        [before, afterOther(1 - k)],
+        [after, afterOther(k)],
+      ];
+
+/** How much something is true on the way from one shot to the next one: 0 is no, and 1 is yes. */
+export const shareOf = <Shot>(
+  { before, after, k }: { readonly before: Shot; readonly after: Shot; readonly k: number },
+  isTrue: (shot: Shot) => boolean,
+): number => mix(isTrue(before) ? 1 : 0, isTrue(after) ? 1 : 0, smoother(k));
