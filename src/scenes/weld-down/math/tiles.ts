@@ -10,13 +10,12 @@ import {
 } from "../../../math/drawing";
 import { afterOther } from "../../../math/film";
 import { mix, smooth, unit, within } from "../../../math/motion";
-import { inMiddle } from "../../../math/parts";
+import { arrowLine, inMiddle } from "../../../math/parts";
 import { EQUATIONS, type Shot } from "./film";
 import type { Form } from "./form";
 import { type Case, goingHome, type Layout, opening, type Way, widthOf } from "./layout";
 import type { Tone } from "./tones";
 import { ARROW, type Block, LEFT_NODES, type NodeId, resultOf } from "./types";
-import { arrowLine } from "./words";
 
 export interface Parts {
   readonly surfaces: readonly Surface<Tone>[];

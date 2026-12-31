@@ -43,7 +43,7 @@ export type Thing =
 export interface Shot {
   /** The module that goes in. `null`: nobody knows it yet. */
   readonly module: ModuleNumber | null;
-  /** The value of each module. `known`: everybody can see it before the run. */
+  /** The value of each module. `known`: the value of the module that goes in shows. */
   readonly values: Values;
   readonly known: boolean;
   readonly fn: FunctionNumber;
@@ -97,7 +97,7 @@ const START: Shot = {
   cut: false,
   late: false,
   works: null,
-  bright: ["own type", "own value"],
+  bright: [],
   answer: false,
   runs: [],
   table: "no",
@@ -150,7 +150,7 @@ const SHOTS = shotsFrom<Shot>(START, ONCE, [
 
   [
     "module from file",
-    { module: null, known: false, both: true, asks: true, file: "module", bright: ["file"] },
+    { module: null, known: true, both: true, asks: true, file: "module", bright: ["file"] },
   ],
   ["open", { bright: ["file"], note: "open" }],
   ["not known", { asks: false, bright: ["file"], note: "open" }],
@@ -158,7 +158,6 @@ const SHOTS = shotsFrom<Shot>(START, ONCE, [
     "int run",
     {
       module: 0,
-      known: true,
       late: true,
       runs: HALVES,
       bright: ["other type", "other value", "new type", "new value"],
@@ -169,14 +168,13 @@ const SHOTS = shotsFrom<Shot>(START, ONCE, [
     "text run",
     {
       module: 1,
-      known: true,
       late: true,
       runs: HALVES,
       bright: ["own type", "own value", "new type", "new value"],
       note: "late",
     },
   ],
-  ["up", { module: null, known: false, bright: ["file", "way"] }],
+  ["up", { module: null, bright: ["file", "way"] }],
   ["no answer", { works: "type", bright: ["way"] }],
   ["refused", { refuses: true, note: "refused" }],
   ["dependent", { bright: ["way"], note: "dependent" }],
@@ -211,7 +209,6 @@ export const shotFor = (shot: Shot, { module, values, fn }: Own): Shot => ({
   module,
   values,
   fn,
-  known: true,
   file: module === null ? "module" : "apart",
   bright:
     module === null

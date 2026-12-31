@@ -7,10 +7,10 @@ import { LINES, type Line, type Pair, type Template, type Term, templateFor } fr
 export const NOTES = {
   code: ["In many languages, we write this type", "as int -> bool."],
   part: ["These are only the first types.", "The table goes on without end."],
-  ml: ["The language is like ML.", "For example, + takes only ints."],
+  ml: ["The language is like OCaml.", "For example, + takes only ints."],
   holes: ["X and Y are holes, or open types.", "A hole takes any one type."],
   open: ["The hole X is filled now.", "Y is still open: no line returns yet."],
-  row: ["X is open, and each type fits there.", "In a data cube, “all” says the same."],
+  row: ["X is still open:", "each type fits there."],
   full: ["Both holes are filled.", "Only this type is right for both lines."],
   twice: ["X stands in both places. It is one hole,", "so it takes the same type two times."],
   both: ["An int fills the hole X,", "so it stands in both places."],
@@ -21,8 +21,11 @@ export const NOTES = {
     "Both come out: the right half is one, too.",
   ],
   other: ["With two holes, each tile fits,", "and not only these two."],
-  never: ["This is true for a language like ML.", "With overloading, such a mix can fit."],
-  proved: ["Proved for the core of ML. The type for", "exactly these is called principal type."],
+  never: ["This is true for a language like OCaml.", "With overloading, such a mix can fit."],
+  proved: [
+    "Proved for the core of such a language. The",
+    "type for exactly these is the principal type.",
+  ],
   own: ["A second click takes a line away again."],
 } as const satisfies Record<string, readonly string[]>;
 export type NoteId = keyof typeof NOTES;
