@@ -74,14 +74,14 @@ export const answerOf = (cut: Cut, rule: Rule, machine: Machine): Value | null =
 
 /** What a side can say when it does not know if there was a write. */
 export type Say = Value | "no answer";
-export type Verdict = "right" | "old" | "wrong" | "no help";
-/** Is this answer right, if this is the newest value? The old value was right before the write. */
+export type Verdict = "newest" | "old" | "wrong" | "no help";
+/** What this answer is worth, if this is the newest value. The old value was the newest one before the write. */
 export function verdictOn(say: Say, newest: Value): Verdict {
   if (say === "no answer") {
     return "no help";
   }
   if (say === newest) {
-    return "right";
+    return "newest";
   }
   return say === OLD ? "old" : "wrong";
 }

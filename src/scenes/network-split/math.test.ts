@@ -132,7 +132,7 @@ describe("one answer for two pasts", () => {
           takesWrite,
           say,
           alwaysAnswers: takesWrite && say !== "no answer",
-          neverWrong: verdicts.every((verdict) => verdict === "right" || verdict === "no help"),
+          neverWrong: verdicts.every((verdict) => verdict === "newest" || verdict === "no help"),
         };
       }),
     );
@@ -146,7 +146,7 @@ describe("one answer for two pasts", () => {
     expect(verdictOn(OLD, NEW)).toBe("old");
     expect(verdictOn(NEW, OLD)).toBe("wrong");
     for (const value of VALUES) {
-      expect(verdictOn(value, value)).toBe("right");
+      expect(verdictOn(value, value)).toBe("newest");
       expect(verdictOn("no answer", value)).toBe("no help");
     }
   });
@@ -263,7 +263,7 @@ describe("the picture", () => {
         expect(basesIn(picture, "nobody")).toEqual(MACHINES.map(() => OLD));
       }
     });
-    expect(seen).toBe(2 * 6);
+    expect(seen).toBe(2 * 7);
   });
 
   it("puts all that the right side sees on the band, and nothing else", () => {
@@ -293,24 +293,28 @@ describe("the picture", () => {
     const judged = FILM.names.filter(
       (name) => wordIn(at(name).drawing, "verdict moved") !== undefined,
     );
-    expect(judged).toEqual(["say Oslo", "say Rome", "say nothing", "refuse the write"]);
+    expect(judged).toEqual(["say Oslo", "say Rome", "say nothing", "refuse the write", "the risk"]);
     for (const name of judged) {
-      for (const picture of picturesOf({ ...REST, shot: shotOf(name) })) {
+      const { drawing, tall } = at(name);
+      for (const picture of [drawing, tall]) {
         const say = saidIn(picture, "right");
         for (const past of PASTS) {
           const bases = basesIn(picture, past);
           // The newest value: a machine has it only if a write was taken.
           const truth = bases.includes(NEW) ? NEW : OLD;
           expect(wordIn(picture, `newest ${past}`)).toBe(truth);
-          const right =
+          const verdict =
             say === "no answer"
               ? "no help"
               : say === truth
-                ? "right"
+                ? "newest"
                 : truth === NEW
                   ? "old"
                   : "wrong";
-          expect(wordIn(picture, `verdict ${past}`), `${name}, ${past}`).toBe(right);
+          // On a phone, the verdict is far from the answer, so it names the answer too.
+          const isTall = picture === tall;
+          const words = isTall && say !== "no answer" ? `${say} is ${verdict}` : verdict;
+          expect(wordIn(picture, `verdict ${past}`), `${name}, ${past}`).toBe(words);
         }
       }
     }
@@ -360,10 +364,11 @@ describe("the words", () => {
       const picture = pictureAt(caption);
       return [saidIn(picture, "right"), ...PASTS.map((past) => wordIn(picture, `verdict ${past}`))];
     };
-    expect(words("Oslo: old above, right below.")).toEqual(["Oslo", "old", "right"]);
-    expect(words("Rome: right above, wrong below.")).toEqual(["Rome", "right", "wrong"]);
+    expect(words("Oslo: old above, newest below.")).toEqual(["Oslo", "old", "newest"]);
+    expect(words("Rome: newest above, wrong below.")).toEqual(["Rome", "newest", "wrong"]);
     expect(words("No answer: never wrong, no help.")).toEqual(["no answer", "no help", "no help"]);
-    expect(words("Then Oslo is right in both.")).toEqual(["Oslo", "right", "right"]);
+    expect(words("Then Oslo is the newest in both.")).toEqual(["Oslo", "newest", "newest"]);
+    expect(words("So: refuse, or risk an old answer.")).toEqual(["Oslo", "old", "newest"]);
   });
 
   it("name what is on each side of the cut", () => {
@@ -373,23 +378,24 @@ describe("the words", () => {
     };
     expect(sidesAt("Pilot Ada lives in Oslo.")).toEqual([OLD, OLD]);
     expect(sidesAt("All five work. No message crosses.")).toEqual([OLD, OLD]);
-    expect(sidesAt("The left side can write it.")).toEqual([NEW, OLD]);
+    expect(sidesAt("The left side writes it.")).toEqual([NEW, OLD]);
     expect(sidesAt("Perhaps Rome was written there.")).toEqual([NEW, OLD]);
     expect(sidesAt("Some systems never refuse.")).toEqual([NEW, OLD]);
     expect(sidesAt("Now there are two new values.")).toEqual([NEW, "Kyiv"]);
     expect(sidesAt("The two old copies get Rome.")).toEqual([NEW, NEW]);
-    expect(sidesAt("Once more, with the cut.")).toEqual([NEW, OLD]);
+    expect(sidesAt("Once more from the start.")).toEqual([OLD, OLD]);
+    expect(sidesAt("First the cut, then the write.")).toEqual([NEW, OLD]);
     expect(cutsIn(pictureAt("Five machines store this fact."), "moved")).toEqual([]);
-    expect(cutsIn(pictureAt("Now the network breaks in two."), "moved")).toEqual([3]);
+    expect(cutsIn(pictureAt("A cut breaks the network in two."), "moved")).toEqual([3]);
   });
 
   it("speak about parts that are there", () => {
-    const gone = pictureAt("Of the left side, it knows nothing.");
+    const gone = pictureAt("Since the cut, it hears nothing.");
     expect(textOf(gone, "cover ?")).toBe("?");
     expect(basesIn(gone, "moved").slice(0, 3)).toEqual([undefined, undefined, undefined]);
     expect(wordIn(gone, "newest")).toBeUndefined();
     const refused = pictureAt("But now the writer gets a no.");
-    expect(wordIn(refused, "head moved")).toBe("write refused");
+    expect(wordIn(refused, "head moved")).toBe("Rome refused");
     const both = pictureAt("Now there are two new values.");
     expect(new Set(basesIn(both, "moved"))).toEqual(new Set(["Rome", "Kyiv"]));
     const majority = pictureAt("Three of five go on. Two refuse.");
@@ -397,7 +403,7 @@ describe("the words", () => {
     expect(wordIn(majority, "count right")).toBe("2 of 5");
     expect(saidIn(majority, "right")).toBe("no answer");
     expect(wordIn(majority, "write right")).toBe("write Kyiv: refused");
-    const whole = pictureAt("With no cut, nobody has to choose.");
+    const whole = pictureAt("Now all can say the newest.");
     expect(cutsIn(whole, "moved")).toEqual([]);
     expect(new Set(basesIn(whole, "moved"))).toEqual(new Set([NEW]));
     const old = basesIn(at("repaired").drawing, "moved").filter((base) => base === OLD);
@@ -477,7 +483,7 @@ describe("the person who moves the cut", () => {
       if (machine === undefined) {
         const isStart = cut === 3 && p.rule === 0;
         const words = isStart
-          ? "Move the cut. Then ask a machine."
+          ? "Click a line to move the cut."
           : cut === 0
             ? "No cut: Rome reaches all 5."
             : isDone
@@ -493,12 +499,12 @@ describe("the person who moves the cut", () => {
         answer === null
           ? `Only ${here} of 5 ${here > 1 ? "are" : "is"} here: no answer.`
           : !isDone
-            ? "Oslo is right: Rome was refused."
+            ? "Oslo is newest: Rome was refused."
             : answer === newest
               ? `It says ${answer}. This is the newest.`
               : `It says ${answer}. This is old.`;
       expect(caption).toBe(words);
-      if (caption === "Oslo is right: Rome was refused.") {
+      if (caption === "Oslo is newest: Rome was refused.") {
         expect([answer, newest]).toEqual([OLD, OLD]);
       }
     }

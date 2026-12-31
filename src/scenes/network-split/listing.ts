@@ -15,5 +15,5 @@ export const listing: SceneListing = {
   },
   first: ["majorities-meet"],
   place: 73,
-  seconds: 98,
+  seconds: 101,
 };

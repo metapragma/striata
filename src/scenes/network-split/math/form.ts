@@ -45,7 +45,8 @@ export interface Form {
     /** For the upper row. */
     readonly head: TextAt;
     readonly newest: TextAt;
-    readonly verdict: TextAt;
+    /** `isSentence`: the words name the answer too, because the answer is far away. */
+    readonly verdict: TextAt & { readonly isSentence: boolean };
   };
   /** What a side says: the top for one row and for two rows. */
   readonly says: {
@@ -87,7 +88,7 @@ export const WIDE: Form = {
     word: { x: 1.7, down: 10, size: 6.2 },
     head: textAt(-81.78, -19.6, 3.56, "start", "note"),
     newest: textAt(-81.78, -11.4, 9.4),
-    verdict: textAt(64, -15.2, 6.4),
+    verdict: { ...textAt(64, -15.2, 6.4), isSentence: false },
   },
   says: {
     top: { one: 19.4, two: 30.6 },
@@ -123,9 +124,9 @@ export const TALL: Form = {
     top: -32.6,
     down: 34,
     word: { x: 1, down: 9.2, size: 4.4 },
-    head: textAt(-38.6, -43.4, 3.4, "start", "note"),
-    newest: textAt(-38.6, -36, 7),
-    verdict: textAt(6.4, -36, 5.6, "end"),
+    head: textAt(-38.6, -36.4, 3.6, "start", "note"),
+    newest: textAt(6.4, -36.4, 7, "end"),
+    verdict: { ...textAt(-38.6, -11.6, 5.4), isSentence: true },
   },
   says: {
     top: { one: 3, two: 26 },

@@ -28,10 +28,10 @@ const quiet = (beats: readonly SplitBeat[]): SplitBeat[] =>
 
 const ada = ({ old }: SplitModel): string => `Pilot Ada lives in ${old}.`;
 const five = "Five machines store this fact.";
-const breaks = "Now the network breaks in two.";
+const breaks = "A cut breaks the network in two.";
 const noMessage = "All five work. No message crosses.";
 const moves = ({ new: now }: SplitModel): string => `Then Ada moves to ${now}.`;
-const canWrite = "The left side can write it.";
+const canWrite = "The left side writes it.";
 const reader = "A reader asks the right side.";
 const what = "What should the right side say?";
 
@@ -47,20 +47,20 @@ const reply = ({ say, old, new: now }: SplitModel): string => {
       return "Let us test each answer.";
   }
 };
-const nothing = "Of the left side, it knows nothing.";
+const nothing = "Since the cut, it hears nothing.";
 const perhaps = ({ new: now }: SplitModel): string => `Perhaps ${now} was written there.`;
 const orNobody = "Or perhaps nobody wrote.";
 const same = "On the right, both look the same.";
 const saysSame = "So it says the same in both.";
 
-const sayOld = ({ old }: SplitModel): string => `${old}: old above, right below.`;
-const sayNew = ({ new: now }: SplitModel): string => `${now}: right above, wrong below.`;
+const sayOld = ({ old }: SplitModel): string => `${old}: old above, newest below.`;
+const sayNew = ({ new: now }: SplitModel): string => `${now}: newest above, wrong below.`;
 const sayNothing = "No answer: never wrong, no help.";
 const refuse = "The left could refuse the write.";
-const thenOld = ({ old }: SplitModel): string => `Then ${old} is right in both.`;
+const thenOld = ({ old }: SplitModel): string => `Then ${old} is the newest in both.`;
 const aNo = "But now the writer gets a no.";
 const so = "So: refuse, or risk an old answer.";
-const noBetter = "No program can do better.";
+const noBetter = "In a cut, no program avoids both.";
 
 const eachSide = "Some systems never refuse.";
 const writeBoth = "They may also write on both sides.";
@@ -68,18 +68,19 @@ const twoValues = "Now there are two new values.";
 const merge = "Later, somebody must merge them.";
 const majority = "Others go on only with a majority.";
 const count = "Three of five go on. Two refuse.";
-const wait = "To wait is also: no answer.";
+const wait = "Endless waiting is also no answer.";
 const repaired = "Then the network works again.";
 const all = ({ new: now }: SplitModel): string => `The two old copies get ${now}.`;
-const free = "With no cut, nobody has to choose.";
+const free = "Now all can say the newest.";
 const cap = "This is called the CAP theorem.";
-const comes = "The cut comes. Nobody chooses it.";
-const again = "Once more, with the cut.";
+const comes = "Nobody can choose to have no cut.";
+const again = "Once more from the start.";
+const firstCut = "First the cut, then the write.";
 
 const explore = ({ own, machines, old, new: now }: SplitModel): string => {
   const { isStart, isCut, reached, isDone, asked } = own;
   if (isStart) {
-    return "Move the cut. Then ask a machine.";
+    return "Click a line to move the cut.";
   }
   if (asked === null) {
     if (!isCut) {
@@ -94,7 +95,7 @@ const explore = ({ own, machines, old, new: now }: SplitModel): string => {
     return `Only ${here} of ${machines} ${here === 1 ? "is" : "are"} here: no answer.`;
   }
   if (!isDone) {
-    return `${old} is right: ${now} was refused.`;
+    return `${old} is newest: ${now} was refused.`;
   }
   return `It says ${says}. This is ${isNewest ? "the newest" : "old"}.`;
 };
@@ -162,7 +163,7 @@ export const scene = defineScene<SplitParams, SplitModel>({
       beats: [
         ...show(0.8, "covered", 1.7, nothing),
         ...show(0.8, "perhaps Rome", 1.4, perhaps),
-        ...show(1.3, "perhaps nobody", 1.1, orNobody),
+        ...show(1.1, "perhaps nobody", 1.2, orNobody),
         ...show(0.8, "the same", 1.8, same),
         rest(2.1, saysSame),
       ],
@@ -176,10 +177,11 @@ export const scene = defineScene<SplitParams, SplitModel>({
         ...show(0.8, "say Rome", 2.4, sayNew),
         ...show(0.8, "say nothing", 2.2, sayNothing),
         ...show(1, "refuse the write", 1.5, refuse),
-        rest(2, thenOld),
+        rest(2.4, thenOld),
         rest(2.1, aNo),
-        rest(2.5, so),
-        rest(2.1, noBetter),
+        ...show(0.9, "the risk", 1.9, so),
+        rest(2.3, noBetter),
+        rest(2.1, cap),
       ],
     },
     {
@@ -194,7 +196,7 @@ export const scene = defineScene<SplitParams, SplitModel>({
         rest(2.2, merge),
         ...show(1, "a majority", 1.6, majority),
         rest(2.2, count),
-        rest(2, wait),
+        rest(2.4, wait),
       ],
     },
     {
@@ -205,9 +207,10 @@ export const scene = defineScene<SplitParams, SplitModel>({
         ...show(1, "repaired", 1.1, repaired),
         ...show(0.9, "all equal", 1.2, all),
         rest(2.4, free),
-        rest(2.2, cap),
         rest(2.4, comes),
-        ...show(1, "free", 1.2, again),
+        ...show(0.8, "again", 1.1, again),
+        go(0.8, "again, cut", firstCut),
+        ...show(0.8, "free", 0.9, firstCut),
       ],
     },
     {

@@ -35,9 +35,9 @@ export type Side = (typeof SIDES)[number];
 /** What a side says. "?": it has the question, and it has not said anything. */
 export const SAYS = ["?", ...VALUES, "no answer"] as const;
 export type Said = (typeof SAYS)[number];
-export const VERDICTS = ["right", "old", "wrong", "no help"] as const satisfies Verdict[];
+export const VERDICTS = ["newest", "old", "wrong", "no help"] as const satisfies Verdict[];
 /** The name of a row. */
-export const HEADS = ["Ada has moved", "nobody wrote", "write refused"] as const;
+export const HEADS = ["Rome written", "nobody wrote", "Rome refused"] as const;
 export type Head = (typeof HEADS)[number];
 /** The writes at the two ends of the row, and what became of them. */
 export const WRITES = ["asks", "done", "refused"] as const;
@@ -168,7 +168,7 @@ const moved = afterWrite(old, leftSide, NEW);
 const both = afterWrite(moved, rightSide, OTHER);
 
 const MOVED: Moment = { state: moved, writes: { left: "done" }, newest: "Rome" };
-const TWO: Moment = { state: moved, two: { head: "Ada has moved", newest: NEW }, same: true };
+const TWO: Moment = { state: moved, two: { head: "Rome written", newest: NEW }, same: true };
 const tested = (right: Say): Moment => ({ ...TWO, says: { right }, judged: true });
 
 /** The picture when the person has a cut, a rule and a machine to ask. */
@@ -207,9 +207,11 @@ const MOMENTS: readonly (readonly [name: string, moment: Moment])[] = [
     {
       ...tested(OLD),
       state: old,
-      two: { head: "write refused", newest: OLD },
+      two: { head: "Rome refused", newest: OLD },
     },
   ],
+
+  ["the risk", tested(OLD)],
 
   ["one row", MOVED],
   ["both answer", { ...MOVED, says: { left: NEW, right: OLD } }],
@@ -233,6 +235,8 @@ const MOMENTS: readonly (readonly [name: string, moment: Moment])[] = [
   ],
   ["repaired", { state: moved, cut: 0, newest: "Rome" }],
   ["all equal", { state: everywhere(NEW), cut: 0, newest: "Rome" }],
+  ["again", { state: old, cut: 0, newest: "Oslo" }],
+  ["again, cut", { state: old, newest: "Oslo" }],
 ];
 
 /** Where the person starts: the cut of the steps, and each side goes on. */

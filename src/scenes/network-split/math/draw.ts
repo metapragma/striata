@@ -97,6 +97,9 @@ export function draw(form: Form, shot: Shot, areas: readonly OwnArea[] = []): Dr
     return [leftOf(first), leftOf(last) + width - leftOf(first)];
   };
 
+  /** The value that the right side says, or has said last. */
+  const answer = VALUES.find((value) => shot.sides.right.says[value] >= 0.5) ?? "";
+
   const rows = PASTS.map((past) => {
     const row = shot.rows[past];
     const isFirst = past === "moved";
@@ -188,7 +191,7 @@ export function draw(form: Form, shot: Shot, areas: readonly OwnArea[] = []): Dr
         written(
           `verdict ${past} ${verdict}`,
           two.verdict,
-          verdict,
+          two.verdict.isSentence && verdict !== "no help" ? `${answer} is ${verdict}` : verdict,
           "text",
           afterOther(row.verdict[verdict]),
           down,
