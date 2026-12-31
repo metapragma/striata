@@ -236,7 +236,7 @@ describe("a click", () => {
 });
 
 describe("the last step", () => {
-  const start = scene.steps.find(({ id }) => id === "try")?.start ?? 0;
+  const still = scene.steps.find(({ id }) => id === "try")?.still ?? 0;
 
   test.prop([asked])("is about the person as soon as a person can come to it", (own) => {
     const { drawing, tall } = model({ ...ofPerson(own), shot: shotOf("6, not 2") + 0.1 });
@@ -250,7 +250,7 @@ describe("the last step", () => {
 
   test.prop([asked])("has only this question at the stop of the step", (own) => {
     const { shot: _, ...values } = ofPerson(own);
-    const stop = scene.frame(start, values).params as IndexParams;
+    const stop = scene.frame(still, values).params as IndexParams;
     expect(stop.shot).toBe(shotOf("try"));
     for (const picture of formsOf(stop)) {
       expect(listOf(picture, own.key)).toEqual(readsIn(own).reads);

@@ -609,8 +609,10 @@ describe("the picture of a question", () => {
 
   test.prop([own])("has bright names for the columns and the sale of the question", (p) => {
     const { columns, row } = questionOf(p);
+    // The picture is made one time for all names. One time for each name is too slow.
+    const labels = labelsOf(model(p).drawing);
     const kOf = (key: string) => {
-      const tone = labelsOf(model(p).drawing).find((text) => text.key === key)?.parts[0]?.tone;
+      const tone = labels.find((text) => text.key === key)?.parts[0]?.tone;
       return typeof tone === "object" && tone.from === "muted" && tone.to === "text" ? tone.k : -1;
     };
     expect(PLACES.map((column) => kOf(`sales column ${column}`))).toEqual(
@@ -861,9 +863,9 @@ describe("the captions", () => {
 
   it("shows the question of each step at its stop, and the last step has the picture of the person", () => {
     const shots = scene.steps.map(
-      ({ start }) => (scene.frame(start, {}).params as SheetParams).shot,
+      ({ still }) => (scene.frame(still, {}).params as SheetParams).shot,
     );
-    const names = ["sheet", "sum", "other cut", "sale", "two", "alike", "open", "try"];
+    const names = ["sheet", "sum", "other cut", "sale", "two", "alike", "rights", "try"];
     expect(shots).toEqual(names.map(shotOf));
     // The controls of the person come with this picture, and not before it.
     const { start } = scene.steps.at(-1) as (typeof scene.steps)[number];

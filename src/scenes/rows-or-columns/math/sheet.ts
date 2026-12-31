@@ -1,4 +1,5 @@
 /** The table, its two cuts into blocks, and the blocks that a question must read. */
+import { hasBit } from "../../../math/bits";
 
 export const COLUMNS = ["day", "shop", "item", "size", "count", "price"] as const;
 
@@ -109,7 +110,7 @@ export const DAYS_AFTER = runsOf(
 export const bitOf = (column: number): number => 2 ** (column - 1);
 export const ALL_COLUMNS = 2 ** COLUMNS.length - 1;
 export const columnsIn = (number: number): readonly number[] =>
-  COLUMNS.map((_, i) => i + 1).filter((column) => Math.floor(number / bitOf(column)) % 2 === 1);
+  COLUMNS.map((_, i) => i + 1).filter((column) => hasBit(number, bitOf(column)));
 /** After a click on a column: it comes or goes. If it was the only one, all columns come. */
 export const columnsAfter = (number: number, column: number): number => {
   const bit = bitOf(column);

@@ -228,6 +228,14 @@ describe("createPlayerStore", () => {
     });
   });
 
+  it("goTo shows the first motion of a step, and then the film stands", () => {
+    const store = createPlayerStore(20, 1);
+    store.getState().goTo({ start: 3, still: 5 });
+    expect(read(store)).toMatchObject({ t: 3, playing: true });
+    store.getState().advance(9);
+    expect(read(store)).toMatchObject({ t: 5, playing: false });
+  });
+
   // These actions are not new. The comments in `src/timeline/playback.ts` say what they do.
   describe("play, pause, toggle, seek and advance", () => {
     it("play starts playback and pause stops it, and the time stays", () => {

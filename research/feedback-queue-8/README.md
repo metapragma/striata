@@ -154,6 +154,7 @@ The colors are the same as in the scene before: coral is the own work, celadon i
 A second reader, who did not write this file, opened each linked source again and calculated the example data with an own
 script. A reader of the code compared the rules here with the rules of the scene. They found 10 faults here and 8 in the words of the
 scene, and all are corrected. The sources were read as summaries of
-the pages and not as the files themselves. Not checked: the page numbers of version 1.10.
+the pages and not as the files themselves. After that, another reader compared the sentences of the
+scene and the page numbers with version 1.10 of the book.
 
 The chapter of the book was read in a copy on the web from 2021.

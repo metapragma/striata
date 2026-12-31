@@ -1,5 +1,5 @@
 ---
-section: Operating Systems, Three Easy Pieces, version 1.10, sections 2.1 and 6.1 to 6.3, pages 29 to 30, 78 to 79 and 84 to 86 of the PDF, and sections 7.2 to 7.7, pages 95 to 102 of the PDF
+section: Operating Systems, Three Easy Pieces, version 1.10, sections 2.1 and 6.1 to 6.3, pages 29 to 30 and 78 to 86 of the PDF, and sections 7.2 to 7.7 and 7.9, pages 95 to 103 of the PDF
 scenes: [who-stops-it, short-first]
 date: 2026-12-31
 ---
@@ -239,8 +239,8 @@ one.
 
 A second reader, who did not write this file, opened each linked source again and calculated all numbers
 of the example data. The reader found 13 faults: 4 in the scene and 9 in this file. The same reader checked the
-corrected sentences one more time and found 9 more, and these are corrected, too. Not checked: the page numbers
-of version 1.10, the table in section 6.3, and the drawings inside of the PDFs.
+corrected sentences one more time and found 9 more, and these are corrected, too. Not checked: the table
+in section 6.3, and the drawings inside of the PDFs.
 
-The chapters of the book were read in copies on the web that say version 1.01, as quotes and summaries. The
-page numbers of version 1.10 are from our own list of the pages.
+The chapters of the book were read in copies on the web that say version 1.01, as quotes and summaries. After
+that, another reader compared the sentences of the two scenes and the page numbers with version 1.10.

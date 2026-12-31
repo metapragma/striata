@@ -6,7 +6,7 @@ export const listing: SceneListing = {
   question: "How can the type of a result depend on the input?",
   source: {
     book: "advanced-types",
-    chapter: "2, sections 2.1, 2.2 and 2.5",
+    chapter: "2, sections 2.1 and 2.5",
     pages: [
       [45, 49],
       [61, 62],

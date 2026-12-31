@@ -300,9 +300,10 @@ The option `stage: { frame, camera, formula, caption, tall }` in `scene.ts`:
   next one comes softly in its first 0.6 seconds. If two captions start with the
   same two words or more, these words stay. A scene at rest shows all of the
   caption. Give a caption enough time: a test checks that a person can read it.
-- With `caption: "picture"`, a link to a step and the buttons go to the moment a
-  quarter of a second after the start of the step. Let the picture stand still in
-  that time, or let it do a quick change there.
+- A person who goes to a step while the film stands sees the first motion of the
+  step, and then the film stands again. It stops at the first pause of the step, and
+  a link to the step goes there. So give the first motion and the pause after it the
+  same caption.
 - With `tall: true` the picture has a second form for a phone: 4 wide and 5 high.
   There x goes from -40 to 40. The model gives a second `Drawing`, and
   `DrawingBoxes` and `DrawingPage` get it as `tall`. They show one of the two. If

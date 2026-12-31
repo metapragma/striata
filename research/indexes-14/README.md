@@ -1,5 +1,5 @@
 ---
-section: Database System Concepts, 7th edition, chapter 14, sections 14.2, 14.3.1 and 14.3.2, pages 625 to 640, and section 14.6.2, pages 662 to 663, and chapter 15, sections 15.2, 15.3.1 and 15.3.2, pages 692 to 693 and 695 to 699
+section: Database System Concepts, 7th edition, chapter 14, sections 14.2, 14.3.1 and 14.3.2, pages 625 to 640, and section 14.6.2, pages 662 to 663, and chapter 15, sections 15.2 and 15.3.1 to 15.3.3, pages 692 to 700
 scenes: [crossing-lines, hundred-ways, two-column-index]
 date: 2026-12-31
 ---

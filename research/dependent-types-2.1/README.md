@@ -1,5 +1,5 @@
 ---
-section: Advanced Topics in Types and Programming Languages, sections 2.1 and 2.2, pages 45 to 49, and section 2.5, pages 61 to 62
+section: Advanced Topics in Types and Programming Languages, section 2.1, pages 45 to 49, and section 2.5, pages 61 to 62
 scenes: [one-in-each-column]
 date: 2026-12-31
 ---
