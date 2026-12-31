@@ -773,7 +773,12 @@ describe("the moment to which a link and the buttons go", () => {
   it("is the first moment with a control in the last step", () => {
     expect(startsOf([plain, { id: "try", beats }])).toEqual([0, 6]);
     // A control in an earlier step does not count.
-    expect(startsOf([{ ...plain, controls: ["x"] }, { id: "try", beats }])).toEqual([0, 6]);
+    expect(
+      startsOf([
+        { ...plain, controls: ["x"] },
+        { id: "try", beats },
+      ]),
+    ).toEqual([0, 6]);
     const inPicture = { frame: "none", camera: "flat", caption: "picture" } as const;
     expect(startsOf([plain, { id: "try", beats }], inPicture)).toEqual([0, 6.25]);
   });
