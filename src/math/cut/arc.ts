@@ -23,7 +23,7 @@ export interface Arc {
 }
 
 export function drawArc(
-  form: LineForm,
+  form: Pick<LineForm, "line" | "dot">,
   { key, x, from, to, depth, way, light = 1 }: Arc,
 ): { readonly lines: readonly Line<Tone>[]; readonly dots: readonly Dot<Tone>[] } {
   const points = Array.from({ length: PARTS + 1 }, (_, i): Place => {
