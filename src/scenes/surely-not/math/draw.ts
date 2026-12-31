@@ -5,14 +5,13 @@ import {
   type Drawing,
   inkOn,
   type Label,
-  type Line,
   type Place,
-  type Surface,
   typeset,
   visible,
 } from "../../../math/drawing";
 import { afterOther } from "../../../math/film";
 import { notesAt } from "../../../math/lanes";
+import { joined, type Layer, lineAround } from "../../../math/layers";
 import { mix, smooth, staggered, within } from "../../../math/motion";
 import { NOTE_IDS, NOTES, NUMBERS, type Shot } from "./film";
 import type { Form } from "./form";
@@ -36,13 +35,7 @@ export interface Moment {
   readonly list: number;
 }
 
-/** The parts of a picture that lie on each other. */
-interface Layer {
-  readonly surfaces: readonly Surface<Tone>[];
-  readonly lines: readonly Line<Tone>[];
-  readonly labels: readonly Label<Tone>[];
-}
-const layer = (parts: Partial<Layer>): Layer => ({
+const layer = (parts: Partial<Layer<Tone>>): Layer<Tone> => ({
   surfaces: [],
   lines: [],
   labels: [],
@@ -95,12 +88,6 @@ const nameAt = (
     strength,
   });
 
-/** The points of the line around a box. A closed line repeats its first two corners. */
-const closed = (corners: readonly Place[]): readonly Place[] => [
-  ...corners,
-  ...corners.slice(0, 2),
-];
-
 /** The numbers of a name of the list, each one over its cell. `light`: how bright each number is. */
 function listed(
   form: Form,
@@ -108,7 +95,7 @@ function listed(
   top: number,
   light: (number: number) => number,
   strength: number,
-): Layer {
+): Layer<Tone> {
   const { height } = form.line;
   return layer({
     surfaces: name.numbers.map((number) =>
@@ -145,7 +132,7 @@ function questioned(
   isFull: (number: number) => boolean,
   compared: number,
   strength: number,
-): Layer {
+): Layer<Tone> {
   const size = [widthOf(form), form.line.height] as const;
   const out = (number: number): number => (isFull(number) ? 0 : compared);
   return layer({
@@ -161,13 +148,16 @@ function questioned(
         },
       ),
     ),
-    lines: name.numbers.map((number) => ({
-      key: `around ${name.name} ${number}`,
-      points: closed(cornersOf([leftOf(form, number), top], size)),
-      width: form.wire,
-      tone: "asked",
-      strength: strength * out(number),
-    })),
+    lines: name.numbers.map((number) =>
+      lineAround<Tone>(
+        `around ${name.name} ${number}`,
+        [leftOf(form, number), top],
+        size,
+        form.wire,
+        "asked",
+        strength * out(number),
+      ),
+    ),
     labels: name.numbers.map((number) =>
       inBox(
         form,
@@ -214,7 +204,7 @@ const ownPart = (own: number): number => within(own, 0.5, 1);
 const openPart = (list: number): number => within(list, 0.5, 1);
 
 /** The row of cells, with the line around the one that decides. */
-function drawRow(form: Form, moment: Moment): Layer {
+function drawRow(form: Form, moment: Moment): Layer<Tone> {
   const { shot, list } = moment;
   const { row } = shot;
   const { top, height } = form.row;
@@ -232,13 +222,16 @@ function drawRow(form: Form, moment: Moment): Layer {
     ]),
     lines: (NAMES[shot.who]?.numbers ?? [])
       .filter((number) => !filmFull.has(number))
-      .map((number) => ({
-        key: `proof ${number}`,
-        points: closed(cornersOf([leftOf(form, number), top], [widthOf(form), height])),
-        width: 1.6 * form.wire,
-        tone: "sure",
-        strength: shot.proof,
-      })),
+      .map((number) =>
+        lineAround<Tone>(
+          `proof ${number}`,
+          [leftOf(form, number), top],
+          [widthOf(form), height],
+          1.6 * form.wire,
+          "sure",
+          shot.proof,
+        ),
+      ),
     labels: ROW.map((number) =>
       inBox(
         form,
@@ -257,11 +250,11 @@ const makerOf = ({ who }: Shot, number: number): number =>
   who < OVER ? who : NAMES.findIndex(({ numbers }) => numbers.includes(number));
 
 /** The list in the film: each name comes with its numbers, and copies of the numbers fall on the row. */
-function drawList(form: Form, moment: Moment): Layer {
+function drawList(form: Form, moment: Moment): Layer<Tone> {
   const { shot } = moment;
   const asked = NAMES[shot.who]?.numbers ?? [];
   const shown = openPart(shot.list) * filmPart(shot.own);
-  const parts = NAMES.slice(0, OVER).map((name, i): Layer => {
+  const parts = NAMES.slice(0, OVER).map((name, i): Layer<Tone> => {
     const top = overAt(form, i, shot.lines);
     const came = cameOf(shot, i);
     // The last name that came is bright, and so is a number that explains a full cell.
@@ -292,7 +285,7 @@ function drawList(form: Form, moment: Moment): Layer {
 }
 
 /** While only the row answers, nobody reads the list. A quiet box stands at its place. */
-function closedList(form: Form, { list, lines, own }: Shot): Layer {
+function closedList(form: Form, { list, lines, own }: Shot): Layer<Tone> {
   const [top, end] = [overAt(form, 0, lines), overAt(form, lines - 1, lines) + form.line.height];
   const right = leftOf(form, CELLS) + widthOf(form);
   const strength = (1 - list) * filmPart(own);
@@ -317,16 +310,10 @@ function closedList(form: Form, { list, lines, own }: Shot): Layer {
   });
 }
 
-const joined = (parts: readonly Layer[]): Layer => ({
-  surfaces: parts.flatMap(({ surfaces }) => surfaces),
-  lines: parts.flatMap(({ lines }) => lines),
-  labels: parts.flatMap(({ labels }) => labels),
-});
-
 const WORDS = { perhaps: "perhaps", sure: "surely not" } as const;
 
 /** The name in the question, the lines to its cells, and the answer of the row. */
-function drawQuestion(form: Form, moment: Moment): Layer {
+function drawQuestion(form: Form, moment: Moment): Layer<Tone> {
   const { shot } = moment;
   const who = NAMES[shot.who];
   if (who === undefined) {
@@ -429,11 +416,11 @@ function drawWords(form: Form, moment: Moment): readonly Label<Tone>[] {
 const lineOf = (form: Form, i: number): number =>
   i < OVER ? overAt(form, i, OVER) : belowAt(form, i - OVER);
 
-function drawOwn(form: Form, { shot, list }: Moment): Layer {
+function drawOwn(form: Form, { shot, list }: Moment): Layer<Tone> {
   const strength = ownPart(shot.own);
   const full = fullCells(listOf(list));
   return joined(
-    NAMES.map((name, i): Layer => {
+    NAMES.map((name, i): Layer<Tone> => {
       const top = lineOf(form, i);
       const inside = isIn(list, name);
       const own = inside

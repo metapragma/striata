@@ -5,16 +5,14 @@ import {
   type Area,
   type Drawing,
   inkOn,
-  type Label,
-  type Line,
   lineBelow,
   type Place,
-  type Surface,
   typeset,
   visible,
 } from "../../../math/drawing";
 import { afterOther } from "../../../math/film";
 import { inLayers, notesAt } from "../../../math/lanes";
+import { joined, type Layer, lineAround } from "../../../math/layers";
 import { within } from "../../../math/motion";
 import { HALF, inMiddle } from "../../../math/parts";
 import { LINES, type LineId, NOTE_IDS, NOTES, type Shot } from "./film";
@@ -42,18 +40,6 @@ export interface Moment {
   /** The pilots without hours, as one number. */
   readonly gone: number;
 }
-
-/** The parts of a picture that lie on each other. */
-interface Layer {
-  readonly surfaces: readonly Surface<Tone>[];
-  readonly lines: readonly Line<Tone>[];
-  readonly labels: readonly Label<Tone>[];
-}
-const joined = (parts: readonly Partial<Layer>[]): Layer => ({
-  surfaces: parts.flatMap(({ surfaces }) => surfaces ?? []),
-  lines: parts.flatMap(({ lines }) => lines ?? []),
-  labels: parts.flatMap(({ labels }) => labels ?? []),
-});
 
 const RADIUS = 0.9;
 
@@ -83,13 +69,8 @@ const goneNow = ({ shot, gone }: Moment): number => (shot.own === 1 ? gone : CHE
 const nowOf = (moment: Moment, id: LineId): number =>
   moment.shot.own === 1 ? (id === askedBy(moment) ? 1 : 0) : moment.shot.now[id];
 
-const closed = (corners: readonly Place[]): readonly Place[] => [
-  ...corners,
-  ...corners.slice(0, 2),
-];
-
 /** The three places: their words, the lines between them, and the ground of the answer. */
-function drawPlaces(form: Form, { shot }: Moment): Partial<Layer> {
+function drawPlaces(form: Form, { shot }: Moment): Partial<Layer<Tone>> {
   const { rows, places, pad, head, sizes } = form;
   const bottom = rowTop(form, PILOTS.length - 1) + rows.height + pad;
   const up = head - sizes.head;
@@ -139,7 +120,7 @@ function drawPlaces(form: Form, { shot }: Moment): Partial<Layer> {
 }
 
 /** A row: the name, and the hours or the id. An empty cell stays dark. */
-function drawRow(form: Form, moment: Moment, i: number): Partial<Layer> {
+function drawRow(form: Form, moment: Moment, i: number): Partial<Layer<Tone>> {
   const { shot } = moment;
   const pilot = PILOTS[i];
   const place = placesNow(moment)[i] ?? UNKNOWN;
@@ -182,13 +163,14 @@ function drawRow(form: Form, moment: Moment, i: number): Partial<Layer> {
       ...cell(`cell ${pilot.name}`, right, cells.value, full),
     ],
     lines: [
-      {
-        key: `mark ${pilot.name}`,
-        points: closed(cornersOf([right, top], [cells.value, rows.height])),
-        width: form.wire,
-        tone: "pilot",
-        strength: shot.mark * (1 - full),
-      },
+      lineAround<Tone>(
+        `mark ${pilot.name}`,
+        [right, top],
+        [cells.value, rows.height],
+        form.wire,
+        "pilot",
+        shot.mark * (1 - full),
+      ),
     ],
     labels: [
       typeset<Tone>(
@@ -209,7 +191,7 @@ const saidOf = (names: readonly string[]): string =>
   names.length === 0 ? "nobody" : names.join(", ");
 
 /** The questions, and below or beside each one the names in its answer. */
-function drawQuestions(form: Form, moment: Moment): Partial<Layer> {
+function drawQuestions(form: Form, moment: Moment): Partial<Layer<Tone>> {
   const { shot } = moment;
   const { lines, answer, listAnswer, sizes } = form;
   const list = shot.flight > 0.5 ? [...FLEW, null] : FLEW;
@@ -251,7 +233,7 @@ function drawQuestions(form: Form, moment: Moment): Partial<Layer> {
 }
 
 /** The list of the ids. The flight without a pilot gives an empty item. */
-function drawItems(form: Form, { ids, flight, mark }: Shot): Partial<Layer> {
+function drawItems(form: Form, { ids, flight, mark }: Shot): Partial<Layer<Tone>> {
   const { lines, items, sizes, wire } = form;
   const [width, height] = items.size;
   const part = idsPart(ids);
@@ -267,15 +249,7 @@ function drawItems(form: Form, { ids, flight, mark }: Shot): Partial<Layer> {
       ),
       boxAt<Tone>("item empty", end, items.size, RADIUS, "empty", { strength: part * flight }),
     ],
-    lines: [
-      {
-        key: "mark item",
-        points: closed(cornersOf(end, items.size)),
-        width: wire,
-        tone: "listed",
-        strength: part * flight * mark,
-      },
-    ],
+    lines: [lineAround<Tone>("mark item", end, items.size, wire, "listed", part * flight * mark)],
     labels: FLEW.map((id, i) =>
       inMiddle<Tone>(
         `item ${id}`,
