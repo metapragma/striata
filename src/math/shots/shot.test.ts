@@ -23,6 +23,7 @@ const row: fc.Arbitrary<RowPart> = fc.record({
   up: part,
   down: part,
   words: part,
+  more: part,
 });
 const KEYS = ["a", "b", "c"];
 const partsOf = <Item>(own: fc.Arbitrary<Item>) =>

@@ -2,7 +2,7 @@
 import type { Area, LabelStyle, Part, Place } from "../drawing";
 import { HALF } from "../parts";
 import type { Row } from "../table";
-import type { Parts, PlatePart, RowPart, Shot, Tone, WordPart } from "./shot";
+import type { LinkPart, Parts, PlatePart, RowPart, Shot, Tone, WordPart } from "./shot";
 
 export type NamedShot = readonly [name: string, shot: Shot];
 export const NO_SHOT: Shot = { rows: {}, links: {}, plates: {}, words: {} };
@@ -28,7 +28,25 @@ export const row = (start: Place, light: number): RowPart => ({
   up: 0,
   down: 0,
   words: 1,
+  more: 1,
 });
+
+/** A row of the left table and a row of the right table. */
+type Pair = readonly [left: number, right: number];
+
+/** Lines between two rows, for tables with these keys. `way` 0: the line is ready at its right row. */
+export const linksBetween =
+  (leftKey: (i: number) => string, rightKey: (j: number) => string) =>
+  (
+    pairs: readonly Pair[],
+    { way = 1, light = () => 1 }: { way?: number; light?: (pair: Pair) => number } = {},
+  ): Parts<LinkPart> =>
+    Object.fromEntries(
+      pairs.map((pair) => {
+        const [left, right] = [leftKey(pair[0]), rightKey(pair[1])];
+        return [`${left}, ${right}`, { left, right, way, light: light(pair), strength: 1 }];
+      }),
+    );
 
 /** The place and the size of a text that stands alone. */
 export interface Spot {
@@ -197,6 +215,18 @@ export function drawChoices<Id extends string>(
     ),
   };
 }
+
+/** A large number that follows from the choices, and the words below it. A good number has the color of the answer. */
+export const resultOf = (
+  { count, words }: { readonly count: Spot; readonly words: Spot },
+  key: string,
+  number: number,
+  text: string,
+  isGood: boolean,
+): Parts<WordPart> => ({
+  [`${key} number ${number}`]: word(count, `${number}`, isGood ? "answer" : "text", "giant"),
+  [`${key} word ${text}`]: word(words, text, "text", "name"),
+});
 
 /** The click areas of the choices. A click gives `param` the number of the choice, from 1. `chosen` 0: none. */
 export const areasOf = <Id extends string>(

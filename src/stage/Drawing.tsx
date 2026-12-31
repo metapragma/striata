@@ -102,6 +102,7 @@ export function DrawingPage<Tone extends string>(props: DrawingProps<Tone>) {
             plates={drawing.moving.plates}
             surfaces={drawing.moving.surfaces.map(soft)}
             lines={drawing.moving.lines.map(colored)}
+            dots={(drawing.moving.dots ?? []).map(colored)}
           />
           {texts(drawing.moving.labels)}
         </div>
