@@ -215,7 +215,7 @@ describe("the picture of the person", () => {
       const shares = [...mapOf(other).values()].includes(place ?? -1);
       const word = WORD_AT[place ?? -1];
       if (place === undefined) {
-        expect(caption).toBe(`No frame: the ${name} is stopped.`);
+        expect(caption).toBe(`No such page: the ${name} is stopped.`);
       } else if (shares) {
         expect(caption).toBe(`The ${name} gets the word ${word} too.`);
       } else if (twins.length > 0) {
@@ -360,7 +360,7 @@ describe("the film", () => {
       expect(textOf(picture, "clock reads place")).toBe("530");
       expect(textOf(picture, "mail reads place")).toBe("930");
     }
-    for (const picture of pictures("Page 5 of the mail has no frame.")) {
+    for (const picture of pictures("But the mail has no page 5.")) {
       expect(textOf(picture, "wrong address")).toBe("530");
       expect(textOf(picture, "clock reads place")).toBe("530");
       expect(bright(picture)).toEqual(["mail asks 5"]);

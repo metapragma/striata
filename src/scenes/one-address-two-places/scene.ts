@@ -54,7 +54,7 @@ const answer = "One address, but two tables.";
 const ask = (m: AddressModel): string => `The mail reads the address ${m.wrong}.`;
 const five = (m: AddressModel): string =>
   `${m.wrong} is page ${m.wrongPage}, and place ${m.inPage} in it.`;
-const none = (m: AddressModel): string => `Page ${m.wrongPage} of the mail has no frame.`;
+const none = (m: AddressModel): string => `But the mail has no page ${m.wrongPage}.`;
 const stopped = (m: AddressModel): string => {
   const wrong = m.guess !== null && m.guess !== ANSWERS.at(-1);
   return wrong ? `Not ${m.guess}: the mail is stopped.` : "So the computer stops the mail.";
@@ -71,7 +71,7 @@ const explore = ({ untouched, found, result }: AddressModel): string => {
     return `Can you let the mail read ${found.clock.word}?`;
   }
   if (frame === null) {
-    return `No frame: the ${program} is stopped.`;
+    return `No such page: the ${program} is stopped.`;
   }
   if (shared) {
     return `The ${program} gets the word ${word} too.`;

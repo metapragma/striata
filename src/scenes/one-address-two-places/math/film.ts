@@ -12,7 +12,7 @@ export const NOTES = {
   size: ["Real pages are larger.", "Often, a page has 4,096 bytes."],
   twice: ["A program that runs two times", "has two tables."],
   writes: ["Only the system can write a table.", "Normally, it now ends the mail program."],
-  threads: ["Threads are parts of one program", "that run at the same time."],
+  threads: ["Threads are parts of one program", "that can run at the same time."],
   own: [
     "Each thread has its own registers and its own stack.",
     "But the stack lies in pages of this table.",
