@@ -725,6 +725,59 @@ describe("a caption", () => {
   });
 });
 
+// ---- Where the buttons go ---------------------------------------------------
+
+describe("the moment to which a link and the buttons go", () => {
+  type Own = { readonly x: number; readonly guess: number };
+  type OwnStep = SceneStep<Own, Own>;
+  const beats: readonly Beat<Own, Own>[] = [
+    { duration: 2, caption: "Now it is your turn.", controls: [] },
+    { duration: 3, caption: "Move x.", controls: ["x"] },
+  ];
+  const startsOf = (
+    steps: readonly OwnStep[],
+    stage: StageOptions = { frame: "axes", camera: "free" },
+  ): readonly number[] =>
+    defineScene<Own, Own>({
+      id: "test-scene",
+      title: "Test scene",
+      source: null,
+      params: {
+        x: { initial: 0, control: CONTROL },
+        guess: {
+          initial: -1,
+          snap: true,
+          control: { kind: "answer", label: "How many?", min: 0, max: 3 },
+        },
+      },
+      steps,
+      stage,
+      model: (params) => params,
+    }).steps.map(({ start }) => start);
+  const plain: OwnStep = { id: "a", duration: 4, caption: "A.", controls: [] };
+
+  it("is the first moment with a control in the last step", () => {
+    expect(startsOf([plain, { id: "try", beats }])).toEqual([0, 6]);
+    const inPicture = { frame: "none", camera: "flat", caption: "picture" } as const;
+    expect(startsOf([plain, { id: "try", beats }], inPicture)).toEqual([0, 6.25]);
+  });
+
+  it("is the start of each other step, also if a control comes later", () => {
+    expect(startsOf([plain, { id: "b", beats }, { ...plain, id: "c" }])).toEqual([0, 4, 9]);
+  });
+
+  it("is the start of the first step, so that a scene opens at its start", () => {
+    expect(startsOf([{ id: "try", beats }])).toEqual([0]);
+  });
+
+  it("is the start of the last step if a question comes first, or no control", () => {
+    const asks = beats.map((beat) => ({ ...beat, controls: [] }));
+    const question = { duration: 3, caption: "How many?", controls: [], ask: "guess" } as const;
+    expect(startsOf([plain, { id: "b", beats: [...asks, question, ...beats] }])).toEqual([0, 4]);
+    expect(startsOf([plain, { ...plain, id: "b" }])).toEqual([0, 4]);
+  });
+});
+
 // ---- Captions and formulas --------------------------------------------------
 
 describe("captions and formulas", () => {

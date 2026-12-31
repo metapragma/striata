@@ -258,6 +258,19 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
     return { from: lettersThatStay(caption, beside), comes, goes };
   };
 
+  /**
+   * The part of a step to which a link and the buttons go. In the last step, the person plays with
+   * the picture. So it is the first part that offers a control, and not a part before it that only
+   * brings the picture into its place. A person who stands still there can then start at once.
+   */
+  const stopOf = (stepIndex: number): number => {
+    const first = firstPart[stepIndex] ?? 0;
+    const free = parts.findIndex(({ controls }, i) => i >= first && controls.length > 0);
+    const isLast = stepIndex > 0 && stepIndex === definition.steps.length - 1;
+    // The words before a question are a part of the question. Nobody must miss them.
+    return isLast && free > first && parts[free]?.ask === undefined ? free : first;
+  };
+
   // Several parts of the page ask for the same moment. They share one calculation.
   let last: { readonly t: number; readonly overrides: Overrides; readonly frame: Frame } | null =
     null;
@@ -268,12 +281,12 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
     sources: sourcesOf(definition),
     duration: timeline.duration,
     steps: definition.steps.map((step, stepIndex) => {
-      const first = firstPart[stepIndex] ?? 0;
-      const start = timeline.segments[first]?.start ?? 0;
-      const stops = stage.caption === "picture" && first > 0 && isNew[first] === true;
+      const stop = stopOf(stepIndex);
+      const start = timeline.segments[stop]?.start ?? 0;
+      const waits = stage.caption === "picture" && stop > 0 && isNew[stop] === true;
       return {
         id: step.id,
-        start: stops ? sumOf(start, STEP_STOPS) : start,
+        start: waits ? sumOf(start, STEP_STOPS) : start,
         end: timeline.segments[firstPart[stepIndex + 1] ?? -1]?.start ?? timeline.duration,
         title: step.title ?? null,
       };
