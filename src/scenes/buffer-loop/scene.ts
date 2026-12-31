@@ -31,7 +31,11 @@ const goes = "So block 1 goes.";
 const ask = "How many uses read the disk?";
 const on = "LRU goes on, use after use.";
 const said = (m: BufferModel): string =>
-  m.guess === null ? `All ${m.lru} uses read the disk.` : `You said ${m.guess}. It is ${m.lru}.`;
+  m.guess === null
+    ? `All ${m.lru} uses read the disk.`
+    : m.guess === m.lru
+      ? `Yes, all ${m.lru} uses read the disk.`
+      : `You said ${m.guess}. It is ${m.lru}.`;
 const nothing = "As if there were no memory at all.";
 
 const look = "Look again at use 6.";

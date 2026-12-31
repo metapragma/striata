@@ -7,6 +7,7 @@ import {
   inkOn,
   type Label,
   type Line,
+  lineBelow,
   type Paint,
   type Place,
   type Surface,
@@ -379,20 +380,7 @@ function endsOf(form: Form, moment: Moment, asked: readonly Asked[]): readonly T
 
 /** In the last step, each name of the table has a line below it, as a link: a person can click it. */
 const marksOf = ({ own }: Shot, heads: readonly Text[]): readonly Line<Tone>[] =>
-  heads.map((text) => {
-    const [left, right] = edgesOf(text);
-    const y = text.at[1] + 0.3 * text.size;
-    return {
-      key: `mark ${text.key}`,
-      points: [
-        [left, y],
-        [right, y],
-      ],
-      width: 0.25,
-      tone: "muted",
-      strength: own,
-    };
-  });
+  heads.map((text) => lineBelow<Tone>(text, "muted", own));
 
 /** The columns of the index, in their order. */
 function nameOf(form: Form, moment: Moment): readonly Text[] {

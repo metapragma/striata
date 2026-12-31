@@ -841,6 +841,7 @@ describe("the captions", () => {
 
   it("answer the person", () => {
     expect(captions("goes", { guess: 8 })).toContain("You said 8. It is 18.");
+    expect(captions("goes", { guess: 18 })).toContain("Yes, all 18 uses read the disk.");
   });
 
   it("say how good the rule of the person is", () => {
