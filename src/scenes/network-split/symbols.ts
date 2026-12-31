@@ -11,5 +11,4 @@ export const tones = {
   answer: "sym-3",
   text: "fg",
   dark: "dark",
-  muted: "muted",
 } as const satisfies Record<Tone, ColorToken>;

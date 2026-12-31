@@ -57,7 +57,6 @@ export interface Shot {
     Record<
       Past,
       {
-        readonly there: number;
         readonly has: Readonly<Record<Machine, Lights<Value>>>;
         readonly head: Lights<Head>;
         readonly newest: Lights<Value>;
@@ -78,6 +77,8 @@ export interface Shot {
         /** The first machine and the last one. */
         readonly from: number;
         readonly to: number;
+        /** 1: the scene talks about this side. */
+        readonly light: number;
         readonly says: Lights<Said>;
         readonly write: Lights<Write>;
       }
@@ -94,11 +95,13 @@ export interface Shot {
 interface Moment {
   readonly state: State;
   readonly cut?: Cut;
-  /** Two rows: what the first one is, and what the right side says in both. */
+  /** Two rows: the name of the first one, and its newest value. */
   readonly two?: { readonly head: Head; readonly newest: Value };
   readonly judged?: boolean;
   readonly same?: boolean;
   readonly cover?: boolean;
+  /** The scene does not talk about this side. */
+  readonly quiet?: Side;
   readonly says?: Partial<Record<Side, Said>>;
   readonly writes?: Partial<Record<Side, Write>>;
   readonly counts?: boolean;
@@ -119,16 +122,16 @@ function shotFor({
   judged = false,
   same = false,
   cover = false,
+  quiet,
   says = {},
   writes = {},
   counts = false,
   newest,
   asked,
 }: Moment): Shot {
-  const row = (there: boolean, has: State, head: Head | undefined, truth: Value | undefined) => {
+  const row = (has: State, head: Head | undefined, truth: Value | undefined) => {
     const isJudged = judged && truth !== undefined && isSaid(says.right);
     return {
-      there: there ? 1 : 0,
       has: forAll(MACHINES, (machine) => one(VALUES, has[machine])),
       head: one(HEADS, head),
       newest: one(VALUES, truth),
@@ -142,11 +145,8 @@ function shotFor({
   return {
     apart: two === undefined ? 0 : 1,
     rows: {
-      moved: row(true, state, two?.head, two?.newest),
-      nobody:
-        two === undefined
-          ? row(false, old, undefined, undefined)
-          : row(true, old, "nobody wrote", OLD),
+      moved: row(state, two?.head, two?.newest),
+      nobody: two === undefined ? row(old, undefined, undefined) : row(old, "nobody wrote", OLD),
     },
     cut: lit(CUTS, cut === 0 ? [] : [cut]),
     cover: cover ? 1 : 0,
@@ -154,6 +154,7 @@ function shotFor({
     sides: forAll(SIDES, (side) => ({
       from: ends[side][0] ?? MACHINES.length,
       to: ends[side].at(-1) ?? MACHINES.length,
+      light: side === quiet ? 0 : 1,
       says: one(SAYS, says[side]),
       write: one(WRITES, writes[side]),
     })),
@@ -176,12 +177,15 @@ export function ownShot(cut: Cut, rule: Rule, asked: Machine | undefined): Shot 
   const { state, isDone, newest } = writeWith(cut, rule);
   const side = asked === undefined ? undefined : cut === 0 || asked < cut ? "left" : "right";
   const says = asked === undefined ? null : answerOf(cut, rule, asked);
+  /** With a majority, one side refuses. */
+  const quiet = rule !== "majority" || cut === 0 ? undefined : isDone ? "right" : "left";
   return shotFor({
     state,
     cut,
     writes: { left: isDone ? "done" : "refused" },
     newest: newest === NEW ? "Rome" : "Oslo",
     counts: rule === "majority",
+    ...(quiet === undefined ? {} : { quiet }),
     ...(side === undefined ? {} : { says: { [side]: says ?? "no answer" } }),
     ...(asked === undefined ? {} : { asked }),
   });
@@ -197,7 +201,7 @@ const MOMENTS: readonly (readonly [name: string, moment: Moment])[] = [
   ["covered", { state: moved, cover: true, says: { right: "?" } }],
   ["perhaps Rome", { state: moved, says: { right: "?" } }],
   ["perhaps nobody", { ...TWO, same: false, says: { right: "?" } }],
-  ["the same", { ...TWO, says: { right: "?" } }],
+  ["the same", { ...TWO, quiet: "left", says: { right: "?" } }],
 
   ["say Oslo", tested(OLD)],
   ["say Rome", tested(NEW)],
@@ -229,6 +233,7 @@ const MOMENTS: readonly (readonly [name: string, moment: Moment])[] = [
     {
       ...MOVED,
       counts: true,
+      quiet: "right",
       writes: { left: "done", right: "refused" },
       says: { left: NEW, right: "no answer" },
     },

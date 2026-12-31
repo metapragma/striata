@@ -62,7 +62,7 @@ export interface Form {
   readonly count: { readonly y: number; readonly size: number };
   readonly cover: { readonly size: number };
   readonly newest: TextAt;
-  /** Half of the width of the area that cuts a connection. */
+  /** Half of the width of the area that cuts a connection, if the connection is not cut yet. */
   readonly reach: number;
 }
 
@@ -131,7 +131,7 @@ export const TALL: Form = {
   says: {
     top: { one: 3, two: 26 },
     height: 14,
-    size: 5.4,
+    size: 4.6,
     lines: [
       { words: "no", down: 6.2 },
       { words: "answer", down: 10.8 },

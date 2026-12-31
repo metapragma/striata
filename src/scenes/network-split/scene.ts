@@ -1,9 +1,9 @@
 import { linear } from "../../timeline/easing";
 import { type Beat, defineScene } from "../define";
 import { listing } from "./listing";
-import { model, type SplitModel, type SplitParams } from "./math";
+import { ANSWERS, model, type SplitModel, type SplitParams } from "./math";
 import { START, shotOf } from "./math/film";
-import { MACHINES } from "./math/split";
+import { MACHINES, RULES, type Rule } from "./math/split";
 import { Overlay } from "./overlay";
 
 type SplitBeat = Beat<SplitParams, SplitModel>;
@@ -100,6 +100,11 @@ const explore = ({ own, machines, old, new: now }: SplitModel): string => {
   return `It says ${says}. This is ${isNewest ? "the newest" : "old"}.`;
 };
 
+const WORDS_OF_RULE = {
+  "each side": "Each side",
+  majority: "Only a majority",
+} as const satisfies Record<Rule, string>;
+
 /**
  * Why a cut of the network makes a system choose: the side that is cut off sees the same
  * in two pasts, so each answer fits only one of them. At the end, the person moves the
@@ -115,10 +120,10 @@ export const scene = defineScene<SplitParams, SplitModel>({
       snap: true,
       control: {
         kind: "answer",
-        label: "What should the right side say?",
+        label: what,
         min: 1,
-        max: 3,
-        options: ["Oslo", "Rome", "No answer"],
+        max: ANSWERS.length,
+        options: ANSWERS.map((say) => (say === "no answer" ? "No answer" : say)),
       },
     },
     cut: {
@@ -127,9 +132,13 @@ export const scene = defineScene<SplitParams, SplitModel>({
       control: { kind: "direct", min: 0, max: MACHINES.length - 1 },
     },
     rule: {
-      initial: 0,
+      initial: RULES.indexOf(START.rule),
       snap: true,
-      control: { kind: "choice", label: "Who goes on?", options: ["Each side", "Only a majority"] },
+      control: {
+        kind: "choice",
+        label: "Who goes on?",
+        options: RULES.map((rule) => WORDS_OF_RULE[rule]),
+      },
     },
     asked: {
       initial: 0,

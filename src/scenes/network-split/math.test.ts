@@ -7,12 +7,13 @@ import {
   doubleKeys,
   jumpsOf,
   labelsOf,
+  lettersOf,
   outsideOf,
   textOf,
   textsOnTexts,
 } from "../../test/picture";
-import { model, type SplitParams } from "./math";
-import { FILM, PASTS, type Past, SIDES, type Side, shotOf } from "./math/film";
+import { ANSWERS, model, type SplitParams } from "./math";
+import { FILM, ownShot, PASTS, type Past, SIDES, type Side, shotOf } from "./math/film";
 import {
   answerOf,
   CUTS,
@@ -202,7 +203,130 @@ const cutsIn = (picture: Drawing<string>, past: Past): readonly number[] => {
 const hasTwoRows = (picture: Drawing<string>): boolean =>
   surface(picture, "copy nobody 0") !== undefined;
 
+/** The words that are not completely on their copy or on their answer tile. */
+const besideTheirBox = (picture: Drawing<string>): readonly string[] =>
+  labelsOf(picture)
+    .filter(({ strength }) => strength > 0.5)
+    .flatMap((text) => {
+      const [first, second] = text.key.split(" ");
+      const box =
+        first === "says"
+          ? `says ${second}`
+          : /^\d$/.test(second ?? "")
+            ? `copy ${first} ${second}`
+            : "";
+      if (surface(picture, box) === undefined) {
+        return [];
+      }
+      const { left, right, top, bottom } = boxOf(picture, box);
+      return lettersOf(text).every(([x, y]) => x > left && x < right && y > top && y < bottom)
+        ? []
+        : [text.key];
+    });
+
 describe("the picture", () => {
+  it("has each word of a copy and of an answer on its box", () => {
+    const shots = FILM.names.map((_, shot) => ({ ...REST, shot }));
+    for (const p of [...CHOICES, ...shots]) {
+      expect(picturesOf(p).flatMap(besideTheirBox), JSON.stringify(p)).toEqual([]);
+    }
+  });
+
+  it("names each of the two rows after what is in it", () => {
+    let seen = 0;
+    FILM.names.forEach((name, shot) => {
+      for (const picture of picturesOf({ ...REST, shot }).filter(hasTwoRows)) {
+        seen++;
+        const isWritten = basesIn(picture, "moved").includes(NEW);
+        expect(wordIn(picture, "head moved"), name).toBe(
+          isWritten ? "Rome written" : "Rome refused",
+        );
+        expect(wordIn(picture, "head nobody"), name).toBe("nobody wrote");
+      }
+    });
+    expect(seen).toBe(2 * 7);
+  });
+
+  it("joins equal copies of the two rows, and nothing else", () => {
+    const withLines = FILM.names.filter((name) =>
+      at(name).drawing.lines.some(({ key }) => key.startsWith("equal ")),
+    );
+    expect(withLines).toEqual([
+      "the same",
+      "say Oslo",
+      "say Rome",
+      "say nothing",
+      "refuse the write",
+      "the risk",
+    ]);
+    for (const name of withLines) {
+      const { drawing, tall } = at(name);
+      for (const picture of [drawing, tall]) {
+        const joined = picture.lines
+          .filter(({ key }) => key.startsWith("equal "))
+          .map(({ points }) =>
+            PASTS.map((past, i) => {
+              const [x, y] = points[i] ?? [0, 0];
+              const machine = MACHINES.find((one) => {
+                const { left, right, top, bottom } = boxOf(picture, `copy ${past} ${one}`);
+                return (
+                  x > left && x < right && Math.min(Math.abs(y - top), Math.abs(y - bottom)) < 2
+                );
+              });
+              expect(machine, `${name}, ${past}`).toBeDefined();
+              return [machine, machine === undefined ? "" : baseIn(picture, past, machine)];
+            }),
+          );
+        expect(joined).toEqual([
+          [
+            [3, OLD],
+            [3, OLD],
+          ],
+          [
+            [4, OLD],
+            [4, OLD],
+          ],
+        ]);
+      }
+    }
+  });
+
+  it("makes only the machines quiet that the scene does not talk about", () => {
+    const quietIn = (picture: Drawing<string>, past: Past) =>
+      MACHINES.filter((machine) => surface(picture, `copy ${past} ${machine}`)?.light === 0);
+    FILM.names.forEach((name, shot) => {
+      for (const picture of picturesOf({ ...REST, shot })) {
+        const quiet = name === "the same" ? [0, 1, 2] : name === "a majority" ? [3, 4] : [];
+        expect(quietIn(picture, "moved"), name).toEqual(quiet);
+        if (hasTwoRows(picture)) {
+          expect(quietIn(picture, "nobody"), name).toEqual(quiet);
+        }
+      }
+    });
+    for (const p of CHOICES) {
+      const refuses = runOf(p.cut as Cut, RULES[p.rule] ?? "majority").answers;
+      const quiet = MACHINES.filter((machine) => refuses[machine] === null);
+      for (const picture of picturesOf(p)) {
+        expect(quietIn(picture, "moved")).toEqual(quiet);
+      }
+    }
+  });
+
+  it("is the same at the end of the film and at the start of the person", () => {
+    expect(scene.frame(0, {}).params).toEqual(REST);
+    const last = { ...REST, shot: shotOf("free") };
+    expect(scene.frame(scene.duration, {}).params).toEqual(last);
+    expect(FILM.at(last.shot)).toEqual(ownShot(3, RULES[0], undefined));
+    const near = model({ ...REST, shot: last.shot - 1e-9 }).drawing;
+    const there = model(last).drawing;
+    expect(new Set(near.surfaces.map(({ key }) => key))).toEqual(
+      new Set(there.surfaces.map(({ key }) => key)),
+    );
+    expect(new Set(labelsOf(near).map(({ key }) => key))).toEqual(
+      new Set(labelsOf(there).map(({ key }) => key)),
+    );
+  });
+
   it("is in its frame at each moment, and each key is there once", () => {
     const all = [
       ...CHOICES,
@@ -410,6 +534,59 @@ describe("the words", () => {
     expect(old).toHaveLength(2);
   });
 
+  it("say who writes, who asks and who answers", () => {
+    const eventsAt = (caption: string) => {
+      const picture = pictureAt(caption);
+      return SIDES.map((side) => [wordIn(picture, `write ${side}`), saidIn(picture, side)]);
+    };
+    const none = [undefined, undefined];
+    expect(eventsAt("All five work. No message crosses.")).toEqual([none, none]);
+    expect(eventsAt("Then Ada moves to Rome.")).toEqual([["write Rome", undefined], none]);
+    expect(eventsAt("The left side writes it.")).toEqual([["write Rome: done", undefined], none]);
+    expect(eventsAt("A reader asks the right side.")).toEqual([
+      ["write Rome: done", undefined],
+      [undefined, "?"],
+    ]);
+    expect(eventsAt("Some systems never refuse.")).toEqual([
+      ["write Rome: done", "Rome"],
+      [undefined, "Oslo"],
+    ]);
+    expect(eventsAt("They may also write on both sides.")).toEqual([
+      ["write Rome: done", "Rome"],
+      ["write Kyiv: done", "Kyiv"],
+    ]);
+    expect(eventsAt("Others go on only with a majority.")).toEqual([
+      ["write Rome: done", "Rome"],
+      ["write Kyiv: refused", "no answer"],
+    ]);
+    expect(eventsAt("Then the network works again.")).toEqual([none, none]);
+    expect(eventsAt("First the cut, then the write.")).toEqual([
+      ["write Rome: done", undefined],
+      none,
+    ]);
+  });
+
+  it("are the words of the buttons", () => {
+    const optionsOf = (name: string): readonly string[] => {
+      const control = scene.controls.find(({ key }) => key === name);
+      return control !== undefined && "options" in control ? (control.options ?? []) : [];
+    };
+    const answers = optionsOf("say");
+    expect(answers).toHaveLength(ANSWERS.length);
+    answers.forEach((option, i) => {
+      const reply = captionsOf(scene, "cut", { say: i + 1 }).at(-1) ?? "";
+      expect(reply.toLowerCase()).toContain(option.toLowerCase());
+    });
+    const counts = optionsOf("rule").map((option, i) => [
+      option,
+      wordIn(model({ ...REST, shot: shotOf("free"), rule: i }).drawing, "count left"),
+    ]);
+    expect(counts).toEqual([
+      ["Each side", undefined],
+      ["Only a majority", "3 of 5"],
+    ]);
+  });
+
   it("reply to each answer of the person", () => {
     const replies = [0, 1, 2, 3].map((say) =>
       captionsOf(scene, "cut", say === 0 ? {} : { say }).at(-1),
@@ -528,7 +705,7 @@ describe("the person who moves the cut", () => {
           const area = picture.areas.find(({ key }) => key === `cut ${cut}`);
           const isCut = p.cut === cut;
           expect(area?.label).toBe(`${isCut ? "Repair" : "Cut"} the line after machine ${cut}`);
-          const [next = p] = [{ ...p, ...area?.set }];
+          const next = { ...p, ...area?.set };
           expect(cutsIn(model(next).drawing, "moved")).toEqual(isCut ? [] : [cut]);
           const [before, after] = [cut - 1, cut].map((one) => boxOf(picture, `copy moved ${one}`));
           const xs = area?.corners.map(([x]) => x) ?? [];

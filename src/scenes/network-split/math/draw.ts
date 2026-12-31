@@ -15,7 +15,8 @@ import {
   visible,
 } from "../../../math/drawing";
 import { afterOther } from "../../../math/film";
-import { mix, smooth, smoother, within } from "../../../math/motion";
+import { mix, mixAll, smooth, smoother, within } from "../../../math/motion";
+import { HALF } from "../../../math/parts";
 import {
   HEADS,
   NEWEST,
@@ -60,27 +61,21 @@ const written = (
 export function draw(form: Form, shot: Shot, areas: readonly OwnArea[] = []): Drawing<Tone> {
   const { radius, rim, edge, one, two, says } = form;
   const apart = smoother(shot.apart);
-  const [width, height] = [
-    mix(one.size[0], two.size[0], apart),
-    mix(one.size[1], two.size[1], apart),
-  ];
+  const places = mixAll<Form["one"]>(one, two, apart);
+  const {
+    word,
+    size: [width, height],
+  } = places;
   /** Each cut at the left of a machine puts it to the right, and each cut at its right puts it to the left. */
   const leftOf = (machine: Machine): number => {
     const shift = CUTS.reduce(
       (sum, cut) => sum + smoother(shot.cut[cut]) * (machine < cut ? -0.5 : 0.5),
       0,
     );
-    const at = ({ left, pitch, gap }: Form["one"]): number => left + machine * pitch + shift * gap;
-    return mix(at(one), at(two), apart);
+    return places.left + machine * places.pitch + shift * places.gap;
   };
   /** The second row comes out from behind the first one. */
-  const topOf = (past: Past): number =>
-    mix(one.top, two.top + PASTS.indexOf(past) * two.down, apart);
-  const word = {
-    x: mix(one.word.x, two.word.x, apart),
-    down: mix(one.word.down, two.word.down, apart),
-    size: mix(one.word.size, two.word.size, apart),
-  };
+  const topOf = (past: Past): number => places.top + PASTS.indexOf(past) * two.down * apart;
   const cover = smooth(shot.cover);
   /** A cover can hide the left side of the first row, and nothing else. */
   const seenOf = (machine: Machine): number => (machine <= shot.sides.left.to ? 1 - cover : 1);
@@ -97,7 +92,7 @@ export function draw(form: Form, shot: Shot, areas: readonly OwnArea[] = []): Dr
     return [leftOf(first), leftOf(last) + width - leftOf(first)];
   };
 
-  /** The value that the right side says, or has said last. */
+  /** The value that the right side says, or nothing. */
   const answer = VALUES.find((value) => shot.sides.right.says[value] >= 0.5) ?? "";
 
   const rows = PASTS.map((past) => {
@@ -106,8 +101,8 @@ export function draw(form: Form, shot: Shot, areas: readonly OwnArea[] = []): Dr
     const top = topOf(past);
     const down = PASTS.indexOf(past) * two.down;
     // The second row starts behind the first one, so its words wait until it is out.
-    const there = isFirst ? 1 : smooth(within(row.there, 0, 0.2));
-    const words = isFirst ? 1 : smooth(within(shot.apart, 0.6, 1)) * there;
+    const there = isFirst ? 1 : smooth(within(shot.apart, 0, 0.2));
+    const words = isFirst ? 1 : asPair;
     const network = MACHINES.slice(1).flatMap((machine): readonly Line<Tone>[] => {
       const cut = CUTS[machine - 1];
       const before = MACHINES[machine - 1];
@@ -145,17 +140,19 @@ export function draw(form: Form, shot: Shot, areas: readonly OwnArea[] = []): Dr
           { light, strength },
         );
       const seen = isFirst ? seenOf(machine) : 1;
+      const { left, right } = shot.sides;
+      const light = smooth(machine <= left.to ? left.light : right.light);
       const surfaces: readonly Surface<Tone>[] = [
         box("machine", rim, "machine", 0, there),
         box("asked", rim, "read", 1, asked),
-        box("copy", 0, "copy", 1, there),
+        box("copy", 0, "copy", light, there),
       ];
       const labels = VALUES.map((value) =>
         typeset<Tone>(
           `${past} ${machine} ${value}`,
           shifted(at, word.x, word.down),
           value,
-          "dark",
+          inkOn(light),
           "name",
           {
             anchor: "start",
@@ -231,7 +228,7 @@ export function draw(form: Form, shot: Shot, areas: readonly OwnArea[] = []): Dr
         size,
         strength,
       });
-    const down = says.height / 2 + 0.33 * says.size;
+    const down = says.height / 2 + HALF * says.size;
     const labels = [
       ...(["?", ...VALUES] as const).map((key) => line(key, key, down, says.size, shown(key))),
       ...says.lines.map(({ words, down: lower }) =>
@@ -318,7 +315,7 @@ export function draw(form: Form, shot: Shot, areas: readonly OwnArea[] = []): Dr
       ...tiles.flatMap(({ labels }) => labels),
       typeset<Tone>(
         "cover ?",
-        [leftAt + leftWidth / 2, top + height / 2 + 0.33 * form.cover.size],
+        [leftAt + leftWidth / 2, top + height / 2 + HALF * form.cover.size],
         "?",
         "text",
         "name",

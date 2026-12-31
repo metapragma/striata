@@ -53,7 +53,7 @@ export interface SplitModel {
   readonly say: Value | "no answer" | null;
   /** What the person has now. */
   readonly own: {
-    /** True: the person has not changed anything yet. */
+    /** The cut and the rule are as at the start, and nobody asks. */
     readonly isStart: boolean;
     readonly isCut: boolean;
     /** So many machines can be reached from the machine that gets the write. */
@@ -69,7 +69,8 @@ export interface SplitModel {
 }
 
 const FREE = shotOf("free");
-const ANSWERS = [null, OLD, NEW, "no answer"] as const;
+/** The answers that the person can give. The first one has the number 1. */
+export const ANSWERS = [OLD, NEW, "no answer"] as const;
 
 const areasFor = (cut: Cut, asked: Machine | undefined): readonly OwnArea[] => [
   ...MACHINES.map((machine) => ({
@@ -109,7 +110,7 @@ export function model(params: SplitParams): SplitModel {
     machines: MACHINES.length,
     old: OLD,
     new: NEW,
-    say: ANSWERS[say] ?? null,
+    say: ANSWERS[say - 1] ?? null,
     own: {
       isStart: cut === START.cut && rule === START.rule && asked === undefined,
       isCut: cut !== 0,
