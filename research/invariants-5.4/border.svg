@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-7 -4.9 14 9.3" width="1120" height="744" font-family="Hanken Grotesk, sans-serif">
+<rect x="-7" y="-4.9" width="14" height="9.3" fill="#2f0d17"/>
+<text x="-6.4" y="-4.1" font-size=".5" fill="#f4e7dd">The set is all points on one side of a line</text>
+<rect x="-6.5" y="-3.5" width="13" height="7" fill="#411a25"/>
+<polygon points="5.5,-3.5 6.5,-3.5 6.5,3.5 -6.5,3.5 -6.5,2.5" fill="#8fc4ca"/>
+<line x1="5.5" y1="-3.5" x2="-6.5" y2="2.5" stroke="#f4e7dd" stroke-width=".07"/>
+<circle cx="-6" cy="3" r=".08" fill="#280a13"/>
+<circle cx="-6" cy="2" r=".08" fill="#ba9a9b"/>
+<circle cx="-6" cy="1" r=".08" fill="#ba9a9b"/>
+<circle cx="-6" cy="0" r=".08" fill="#ba9a9b"/>
+<circle cx="-6" cy="-1" r=".08" fill="#ba9a9b"/>
+<circle cx="-6" cy="-2" r=".08" fill="#ba9a9b"/>
+<circle cx="-6" cy="-3" r=".08" fill="#ba9a9b"/>
+<circle cx="-5" cy="3" r=".08" fill="#280a13"/>
+<circle cx="-5" cy="2" r=".08" fill="#280a13"/>
+<circle cx="-5" cy="1" r=".08" fill="#ba9a9b"/>
+<circle cx="-5" cy="0" r=".08" fill="#ba9a9b"/>
+<circle cx="-5" cy="-1" r=".08" fill="#ba9a9b"/>
+<circle cx="-5" cy="-2" r=".08" fill="#ba9a9b"/>
+<circle cx="-5" cy="-3" r=".08" fill="#ba9a9b"/>
+<circle cx="-4" cy="3" r=".08" fill="#280a13"/>
+<circle cx="-4" cy="2" r=".08" fill="#280a13"/>
+<circle cx="-4" cy="1" r=".08" fill="#ba9a9b"/>
+<circle cx="-4" cy="0" r=".08" fill="#ba9a9b"/>
+<circle cx="-4" cy="-1" r=".08" fill="#ba9a9b"/>
+<circle cx="-4" cy="-2" r=".08" fill="#ba9a9b"/>
+<circle cx="-4" cy="-3" r=".08" fill="#ba9a9b"/>
+<circle cx="-3" cy="3" r=".08" fill="#280a13"/>
+<circle cx="-3" cy="2" r=".08" fill="#280a13"/>
+<circle cx="-3" cy="1" r=".08" fill="#280a13"/>
+<circle cx="-3" cy="0" r=".08" fill="#ba9a9b"/>
+<circle cx="-3" cy="-1" r=".08" fill="#ba9a9b"/>
+<circle cx="-3" cy="-2" r=".08" fill="#ba9a9b"/>
+<circle cx="-3" cy="-3" r=".08" fill="#ba9a9b"/>
+<circle cx="-2" cy="3" r=".08" fill="#280a13"/>
+<circle cx="-2" cy="2" r=".08" fill="#280a13"/>
+<circle cx="-2" cy="1" r=".08" fill="#280a13"/>
+<circle cx="-2" cy="0" r=".08" fill="#ba9a9b"/>
+<circle cx="-2" cy="-1" r=".08" fill="#ba9a9b"/>
+<circle cx="-2" cy="-2" r=".08" fill="#ba9a9b"/>
+<circle cx="-2" cy="-3" r=".08" fill="#ba9a9b"/>
+<circle cx="-1" cy="3" r=".08" fill="#280a13"/>
+<circle cx="-1" cy="2" r=".08" fill="#280a13"/>
+<circle cx="-1" cy="1" r=".08" fill="#280a13"/>
+<circle cx="-1" cy="0" r=".08" fill="#280a13"/>
+<circle cx="-1" cy="-1" r=".08" fill="#ba9a9b"/>
+<circle cx="-1" cy="-2" r=".08" fill="#ba9a9b"/>
+<circle cx="-1" cy="-3" r=".08" fill="#ba9a9b"/>
+<circle cx="0" cy="3" r=".08" fill="#280a13"/>
+<circle cx="0" cy="2" r=".08" fill="#280a13"/>
+<circle cx="0" cy="1" r=".08" fill="#280a13"/>
+<circle cx="0" cy="0" r=".08" fill="#280a13"/>
+<circle cx="0" cy="-1" r=".08" fill="#ba9a9b"/>
+<circle cx="0" cy="-2" r=".08" fill="#ba9a9b"/>
+<circle cx="0" cy="-3" r=".08" fill="#ba9a9b"/>
+<circle cx="1" cy="3" r=".08" fill="#280a13"/>
+<circle cx="1" cy="2" r=".08" fill="#280a13"/>
+<circle cx="1" cy="1" r=".08" fill="#280a13"/>
+<circle cx="1" cy="0" r=".08" fill="#280a13"/>
+<circle cx="1" cy="-1" r=".08" fill="#280a13"/>
+<circle cx="1" cy="-2" r=".08" fill="#ba9a9b"/>
+<circle cx="1" cy="-3" r=".08" fill="#ba9a9b"/>
+<circle cx="2" cy="3" r=".08" fill="#280a13"/>
+<circle cx="2" cy="2" r=".08" fill="#280a13"/>
+<circle cx="2" cy="1" r=".08" fill="#280a13"/>
+<circle cx="2" cy="0" r=".08" fill="#280a13"/>
+<circle cx="2" cy="-1" r=".08" fill="#280a13"/>
+<circle cx="2" cy="-2" r=".08" fill="#ba9a9b"/>
+<circle cx="2" cy="-3" r=".08" fill="#ba9a9b"/>
+<circle cx="3" cy="3" r=".08" fill="#280a13"/>
+<circle cx="3" cy="2" r=".08" fill="#280a13"/>
+<circle cx="3" cy="1" r=".08" fill="#280a13"/>
+<circle cx="3" cy="0" r=".08" fill="#280a13"/>
+<circle cx="3" cy="-1" r=".08" fill="#280a13"/>
+<circle cx="3" cy="-2" r=".08" fill="#280a13"/>
+<circle cx="3" cy="-3" r=".08" fill="#ba9a9b"/>
+<circle cx="4" cy="3" r=".08" fill="#280a13"/>
+<circle cx="4" cy="2" r=".08" fill="#280a13"/>
+<circle cx="4" cy="1" r=".08" fill="#280a13"/>
+<circle cx="4" cy="0" r=".08" fill="#280a13"/>
+<circle cx="4" cy="-1" r=".08" fill="#280a13"/>
+<circle cx="4" cy="-2" r=".08" fill="#280a13"/>
+<circle cx="4" cy="-3" r=".08" fill="#ba9a9b"/>
+<circle cx="5" cy="3" r=".08" fill="#280a13"/>
+<circle cx="5" cy="2" r=".08" fill="#280a13"/>
+<circle cx="5" cy="1" r=".08" fill="#280a13"/>
+<circle cx="5" cy="0" r=".08" fill="#280a13"/>
+<circle cx="5" cy="-1" r=".08" fill="#280a13"/>
+<circle cx="5" cy="-2" r=".08" fill="#280a13"/>
+<circle cx="5" cy="-3" r=".08" fill="#280a13"/>
+<circle cx="6" cy="3" r=".08" fill="#280a13"/>
+<circle cx="6" cy="2" r=".08" fill="#280a13"/>
+<circle cx="6" cy="1" r=".08" fill="#280a13"/>
+<circle cx="6" cy="0" r=".08" fill="#280a13"/>
+<circle cx="6" cy="-1" r=".08" fill="#280a13"/>
+<circle cx="6" cy="-2" r=".08" fill="#280a13"/>
+<circle cx="6" cy="-3" r=".08" fill="#280a13"/>
+<circle cx="-1" cy="-1" r=".34" fill="#2f0d17"/>
+<polygon points="0.177,-0.139 1.497,-0.799 1.441,-0.911 1.785,-0.893 1.593,-0.606 1.537,-0.718 0.217,-0.058" fill="#f1916b"/>
+<polygon points="-0.177,0.139 -1.497,0.799 -1.441,0.911 -1.785,0.893 -1.593,0.606 -1.537,0.718 -0.217,0.058" fill="#f1916b"/>
+<polygon points="0.187,0.124 0.650,0.586 0.738,0.498 0.830,0.830 0.498,0.738 0.586,0.650 0.124,0.187" fill="#f1916b"/>
+<polygon points="-2.823,1.861 -1.503,1.201 -1.559,1.089 -1.215,1.107 -1.407,1.394 -1.463,1.282 -2.783,1.942" fill="#f1916b"/>
+<polygon points="-3.177,2.139 -4.497,2.799 -4.441,2.911 -4.785,2.893 -4.593,2.606 -4.537,2.718 -3.217,2.058" fill="#f1916b"/>
+<polygon points="-2.813,2.124 -2.350,2.586 -2.262,2.498 -2.170,2.830 -2.502,2.738 -2.414,2.650 -2.876,2.187" fill="#f1916b"/>
+<polygon points="2.177,-1.139 3.497,-1.799 3.441,-1.911 3.785,-1.893 3.593,-1.606 3.537,-1.718 2.217,-1.058" fill="#f1916b"/>
+<polygon points="2.187,-0.876 2.650,-0.414 2.738,-0.502 2.830,-0.170 2.498,-0.262 2.586,-0.350 2.124,-0.813" fill="#f1916b"/>
+<circle cx="0" cy="0" r=".26" fill="#f1916b"/>
+<text x="-1" y="-1.42" font-size="0.32" fill="#f4e7dd" text-anchor="middle">hole</text>
+<text x="-6.4" y="3.95" font-size="0.34" fill="#ba9a9b" text-anchor="start">From the bright side, no step leads out: two go along the border, and one goes away.</text>
+</svg>
