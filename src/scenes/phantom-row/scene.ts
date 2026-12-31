@@ -40,7 +40,7 @@ const noOrder = ({ story }: ShopModel): string =>
   `No order gives first ${story.first} and then ${story.second}.`;
 
 const back = "Back to the first count.";
-const reaches = "Now a lock fills the gap before it.";
+const reaches = "Each lock also fills the gap before.";
 const mustAsk = "A new row must ask the next row.";
 const waits = "The mug is locked, so Ben waits.";
 const still = "Can Ada's count still change now?";

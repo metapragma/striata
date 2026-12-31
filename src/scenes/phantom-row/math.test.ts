@@ -751,7 +751,7 @@ describe("the captions", () => {
       "Ada counts again: 3.": "second count",
       "Ben came between the two counts.": "name",
       "No order gives first 2 and then 3.": "no order",
-      "Now a lock fills the gap before it.": "wide locks",
+      "Each lock also fills the gap before.": "wide locks",
       "A new row must ask the next row.": "14 asks",
       "The mug is locked, so Ben waits.": "14 waits",
       "Can Ada's count still change now?": "ask still",
