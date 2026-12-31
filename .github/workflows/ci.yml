@@ -23,6 +23,7 @@ jobs:
     outputs:
       unit: ${{ steps.parts.outputs.unit }}
       browser: ${{ steps.parts.outputs.browser }}
+      playwright: ${{ steps.parts.outputs.playwright }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -84,6 +85,11 @@ jobs:
       # Each part has an engine: Chromium, or WebKit, the engine of Safari and of every browser on an iPhone.
       matrix:
         include: ${{ fromJSON(needs.scope.outputs.browser) }}
+    # This image has the browsers and all that they need from the system. When each job installed them,
+    # a slow server for the system packages sometimes kept a job until its time was over.
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.scope.outputs.playwright }}-noble
+      options: --ipc=host
     env:
       E2E_ENGINE: ${{ matrix.engine }}
       ONLY_SCENES: ${{ matrix.scenes }}
@@ -94,11 +100,8 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
 
-      - name: Install the browser
-        # The tests in WebKit compare its pictures with the ones from Chromium.
-        run: pnpm exec playwright install --with-deps chromium ${{ matrix.engine }}
-
-      # This step also makes the production build.
+      # This step also makes the production build. The tests in WebKit compare its pictures with the
+      # ones from Chromium.
       - name: Browser tests
         run: pnpm exec playwright test $FILES
 
