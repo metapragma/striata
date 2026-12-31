@@ -170,6 +170,15 @@ describe.each(scenes.map((scene) => [scene.id, scene] as const))("the scene %s",
     },
   );
 
+  it("can do what the words ask, where a step button stops", () => {
+    const direct = scene.controls.filter(({ kind }) => kind === "direct").map(({ key }) => key);
+    const dead = scene.steps
+      .map(({ start }) => scene.frame(start, NONE))
+      .filter(({ caption }) => /\bclick\b/i.test(caption))
+      .filter(({ controls }) => !controls.some((key) => direct.includes(key)));
+    expect(dead.map(({ caption }) => caption)).toEqual([]);
+  });
+
   it("has room for each caption in the picture", () => {
     const all = [...momentsOf(scene).map((t) => scene.frame(t, NONE)), ...endsOf(scene)];
     const captions = scene.stage.caption === "picture" ? all : [];

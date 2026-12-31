@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 440" role="img">
+<title>Two trees of operators. The filter moves below the left join, and the number of rows at the top changes from 3 to 4.</title>
+<rect width="1000" height="440" fill="#2f0d17"/>
+<text x="110" y="46" font-family="serif" font-size="23" fill="#f4e7dd" text-anchor="start">Friday after the left join</text>
+<text x="274" y="92" font-family="serif" font-size="34" fill="#fdefcf" text-anchor="start">3</text>
+<path d="M260 66L260 110" stroke="#ba9a9b" stroke-width="2"/>
+<path d="M260 154L260 200" stroke="#ba9a9b" stroke-width="2"/><text x="274" y="185" font-family="serif" font-size="24" fill="#f4e7dd" text-anchor="start">6</text>
+<path d="M260 244L150 360" stroke="#ba9a9b" stroke-width="2"/><text x="191" y="310" font-family="serif" font-size="24" fill="#f4e7dd" text-anchor="end">4</text>
+<path d="M260 244L370 360" stroke="#ba9a9b" stroke-width="2"/><text x="329" y="310" font-family="serif" font-size="24" fill="#f4e7dd" text-anchor="start">6</text>
+<path d="M175 118L175.48 115.26L176.87 112.86L179 111.07L181.61 110.12L183 110L337 110L339.74 110.48L342.14 111.87L343.93 114L344.88 116.61L345 118L345 146L344.52 148.74L343.13 151.14L341 152.93L338.39 153.88L337 154L183 154L180.26 153.52L177.86 152.13L176.07 150L175.12 147.39L175 146Z" fill="#8fc4ca"/>
+<path d="M175 208L175.48 205.26L176.87 202.86L179 201.07L181.61 200.12L183 200L337 200L339.74 200.48L342.14 201.87L343.93 204L344.88 206.61L345 208L345 236L344.52 238.74L343.13 241.14L341 242.93L338.39 243.88L337 244L183 244L180.26 243.52L177.86 242.13L176.07 240L175.12 237.39L175 236Z" fill="#411a25"/>
+<path d="M65 368L65.48 365.26L66.87 362.86L69 361.07L71.61 360.12L73 360L227 360L229.74 360.48L232.14 361.87L233.93 364L234.88 366.61L235 368L235 396L234.52 398.74L233.13 401.14L231 402.93L228.39 403.88L227 404L73 404L70.26 403.52L67.86 402.13L66.07 400L65.12 397.39L65 396Z" fill="#f1916b"/>
+<path d="M285 368L285.48 365.26L286.87 362.86L289 361.07L291.61 360.12L293 360L447 360L449.74 360.48L452.14 361.87L453.93 364L454.88 366.61L455 368L455 396L454.52 398.74L453.13 401.14L451 402.93L448.39 403.88L447 404L293 404L290.26 403.52L287.86 402.13L286.07 400L285.12 397.39L285 396Z" fill="#8fc4ca"/>
+<text x="189" y="141" font-family="serif" font-size="21"><tspan fill="#280a13">keep Friday</tspan></text>
+<text x="188.98" y="231" font-family="serif" font-size="21" opacity="0.94"><tspan fill="#f4e7dd">left join</tspan></text>
+<text x="78.69" y="391" font-family="serif" font-size="21"><tspan fill="#280a13">pilots</tspan></text>
+<text x="298.77" y="391" font-family="serif" font-size="21"><tspan fill="#280a13">flights</tspan></text>
+<text x="590" y="46" font-family="serif" font-size="23" fill="#f4e7dd" text-anchor="start">Friday before the left join</text>
+<text x="754" y="92" font-family="serif" font-size="34" fill="#fdefcf" text-anchor="start">4</text>
+<path d="M740 66L740 110" stroke="#ba9a9b" stroke-width="2"/>
+<path d="M740 154L630 360" stroke="#ba9a9b" stroke-width="2"/><text x="671" y="265" font-family="serif" font-size="24" fill="#f4e7dd" text-anchor="end">4</text>
+<path d="M740 154L850 240" stroke="#ba9a9b" stroke-width="2"/><text x="809" y="205" font-family="serif" font-size="24" fill="#f4e7dd" text-anchor="start">3</text>
+<path d="M850 284L850 360" stroke="#ba9a9b" stroke-width="2"/><text x="864" y="330" font-family="serif" font-size="24" fill="#f4e7dd" text-anchor="start">6</text>
+<path d="M655 118L655.48 115.26L656.87 112.86L659 111.07L661.61 110.12L663 110L817 110L819.74 110.48L822.14 111.87L823.93 114L824.88 116.61L825 118L825 146L824.52 148.74L823.13 151.14L821 152.93L818.39 153.88L817 154L663 154L660.26 153.52L657.86 152.13L656.07 150L655.12 147.39L655 146Z" fill="#411a25"/>
+<path d="M765 248L765.48 245.26L766.87 242.86L769 241.07L771.61 240.12L773 240L927 240L929.74 240.48L932.14 241.87L933.93 244L934.88 246.61L935 248L935 276L934.52 278.74L933.13 281.14L931 282.93L928.39 283.88L927 284L773 284L770.26 283.52L767.86 282.13L766.07 280L765.12 277.39L765 276Z" fill="#8fc4ca"/>
+<path d="M545 368L545.48 365.26L546.87 362.86L549 361.07L551.61 360.12L553 360L707 360L709.74 360.48L712.14 361.87L713.93 364L714.88 366.61L715 368L715 396L714.52 398.74L713.13 401.14L711 402.93L708.39 403.88L707 404L553 404L550.26 403.52L547.86 402.13L546.07 400L545.12 397.39L545 396Z" fill="#f1916b"/>
+<path d="M765 368L765.48 365.26L766.87 362.86L769 361.07L771.61 360.12L773 360L927 360L929.74 360.48L932.14 361.87L933.93 364L934.88 366.61L935 368L935 396L934.52 398.74L933.13 401.14L931 402.93L928.39 403.88L927 404L773 404L770.26 403.52L767.86 402.13L766.07 400L765.12 397.39L765 396Z" fill="#8fc4ca"/>
+<text x="668.98" y="141" font-family="serif" font-size="21" opacity="0.94"><tspan fill="#f4e7dd">left join</tspan></text>
+<text x="779" y="271" font-family="serif" font-size="21"><tspan fill="#280a13">keep Friday</tspan></text>
+<text x="558.68" y="391" font-family="serif" font-size="21"><tspan fill="#280a13">pilots</tspan></text>
+<text x="778.77" y="391" font-family="serif" font-size="21"><tspan fill="#280a13">flights</tspan></text>
+</svg>
