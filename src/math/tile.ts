@@ -6,7 +6,7 @@
  * Pure: no graphics, no DOM.
  */
 import { type Label, type Paint, type Place, type Surface, shifted } from "./drawing";
-import { mix, smooth, within } from "./motion";
+import { mix, mixAll, smooth, within } from "./motion";
 import { type Radii, roundedBox } from "./outline";
 import { type Column, cells } from "./table";
 
@@ -76,6 +76,24 @@ export function drawTile<Name extends string, Tone extends string>(
         : []),
     ],
     labels: words(key, missing ? "muted" : null, missing ? MISSING * (2 * gone - 1) : 1 - 2 * gone),
+  };
+}
+
+/**
+ * A tile on its way to another one: to the side first, and then up or down. So
+ * tiles that go from a column of rows into rows do not go over each other.
+ */
+export function bySide<Name extends string>(
+  from: Tile<Name>,
+  to: Tile<Name>,
+  way: number,
+): Tile<Name> {
+  const [aside, up] = [smooth(within(way, 0, 0.5)), smooth(within(way, 0.5, 1))];
+  const tile = mixAll(from, to, aside);
+  return {
+    ...tile,
+    at: [tile.at[0], mix(from.at[1], to.at[1], up)],
+    size: [tile.size[0], mix(from.size[1], to.size[1], up)],
   };
 }
 

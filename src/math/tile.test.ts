@@ -1,10 +1,10 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
-import { expectClose } from "../test/approx";
+import { expectClose, expectCloseVector } from "../test/approx";
 import { between, real } from "../test/arbitraries";
 import { boxOf } from "../test/picture";
 import { type Label, type Surface, typeset } from "./drawing";
-import { drawTile, meltDown, middleOf, outlineOf, type Tile } from "./tile";
+import { bySide, drawTile, meltDown, middleOf, outlineOf, type Tile } from "./tile";
 
 const share = fc.oneof(fc.constantFrom(0, 1), between(0, 1));
 const tile: fc.Arbitrary<Tile<"word">> = fc
@@ -80,6 +80,21 @@ describe("drawTile", () => {
       expect(draw(own).surfaces[0]).not.toHaveProperty("whole");
     },
   );
+});
+
+describe("bySide", () => {
+  test.prop([tile, tile, share])("goes to the side first, and then up or down", (from, to, way) => {
+    const numbersOf = ({ at, size }: Tile<"word">) => [at[0], size[0], at[1], size[1]];
+    expectCloseVector(numbersOf(bySide(from, to, 0)), numbersOf(from));
+    expectCloseVector(numbersOf(bySide(from, to, 1)), numbersOf(to));
+    const now = numbersOf(bySide(from, to, way));
+    // In the first half, only the place from the left and the width change. In the second half, only the other two.
+    if (way <= 0.5) {
+      expectCloseVector(now.slice(2), numbersOf(from).slice(2));
+    } else {
+      expectCloseVector(now.slice(0, 2), numbersOf(to).slice(0, 2));
+    }
+  });
 });
 
 describe("meltDown", () => {

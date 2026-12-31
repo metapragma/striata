@@ -9,6 +9,8 @@ import type { Values } from "./timeline";
 export interface Range {
   readonly min: number;
   readonly max: number;
+  /** True: only whole numbers have a meaning, for example for an index. A link can ask for 1.5. */
+  readonly whole?: boolean;
 }
 
 /** Values that the person has set. Keys are names of directed values. */
@@ -16,7 +18,8 @@ export type Overrides = Readonly<Record<string, number>>;
 
 /**
  * Replaces directed values with the person's values. Only a key with a range
- * can be replaced, and the person's value is limited to that range.
+ * can be replaced, and the person's value is limited to that range. If only whole
+ * numbers have a meaning, it is the nearest one.
  */
 export function takeOver<V extends Values>(
   directed: V,
@@ -30,7 +33,8 @@ export function takeOver<V extends Values>(
       continue;
     }
     result ??= { ...directed };
-    result[key] = Math.min(Math.max(value, range.min), range.max);
+    const inRange = Math.min(Math.max(value, range.min), range.max);
+    result[key] = range.whole === true ? Math.round(inRange) : inRange;
   }
   return result === null ? directed : (result as V);
 }

@@ -121,7 +121,8 @@ export function defineScene<P extends Values, M>(definition: SceneDefinition<P, 
   const ranges: Record<string, Range> = {};
   for (const [key, spec] of specs) {
     if (spec.control !== undefined) {
-      ranges[key] = rangeOf(definition.id, key, spec.control);
+      const range = rangeOf(definition.id, key, spec.control);
+      ranges[key] = spec.snap === true ? { ...range, whole: true } : range;
       controls.push({ key, initial: spec.initial, ...spec.control });
     }
   }
