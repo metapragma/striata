@@ -16,7 +16,7 @@ import {
 export const NOTES = {
   name: "A lost update: Ada's change is gone.",
   step: "The check and the write must be one step.",
-  version: "Systems count the writes: a 10 can come back.",
+  version: "Many systems compare a count of the writes.",
 } as const;
 export type NoteId = keyof typeof NOTES;
 export const NOTE_IDS = Object.keys(NOTES) as readonly NoteId[];
