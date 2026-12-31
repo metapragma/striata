@@ -2,7 +2,7 @@ import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
 import { expectClose } from "../test/approx";
 import { between, real } from "../test/arbitraries";
-import { afterOther, filmOf, filmWith, forAll, lit, shotsFrom } from "./film";
+import { afterOther, filmOf, filmWith, forAll, inTurn, lit, shareOf, shotsFrom } from "./film";
 
 const shot = fc.record({ size: real(50), inner: fc.record({ light: real(1) }) });
 const shots = fc.array(shot, { minLength: 2, maxLength: 6 });
@@ -83,5 +83,29 @@ describe("the small helpers for a shot", () => {
   test.prop([between(0, 1)])("never show two texts at one place", (k) => {
     expect(Math.min(afterOther(k), afterOther(1 - k))).toBe(0);
     expect(afterOther(1)).toBe(1);
+  });
+
+  test.prop([between(0, 1)])(
+    "let a new thing come after the old one, and keep a thing that stays",
+    (k) => {
+      expect(inTurn("Oslo", "Oslo", k)).toEqual([["Oslo", 1]]);
+      expect(inTurn({ id: 1 }, { id: 1 }, k, (a, b) => a.id === b.id)).toHaveLength(1);
+      const [[from, goes] = [], [to, comes] = []] = inTurn("Oslo", "Rome", k);
+      expect([from, to]).toEqual(["Oslo", "Rome"]);
+      expect(Math.min(goes ?? Number.NaN, comes ?? Number.NaN)).toBe(0);
+      expect(goes === 0 || k < 0.5).toBe(true);
+      const ends = [0, 1].map((end) => inTurn("Oslo", "Rome", end).map(([, strength]) => strength));
+      expect(ends).toEqual([
+        [1, 0],
+        [0, 1],
+      ]);
+    },
+  );
+
+  test.prop([between(0, 1)])("say how much something is true between two shots", (k) => {
+    const share = (before: number, after: number) => shareOf({ before, after, k }, (n) => n > 0);
+    expect([share(0, 0), share(1, 2)]).toEqual([0, 1]);
+    expectClose(share(0, 1) + share(1, 0), 1);
+    expectClose(share(0, 1), k ** 3 * (k * (6 * k - 15) + 10));
   });
 });

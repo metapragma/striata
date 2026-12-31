@@ -10,7 +10,7 @@ import {
   typeset,
   visible,
 } from "../../../math/drawing";
-import { afterOther } from "../../../math/film";
+import { afterOther, inTurn, shareOf } from "../../../math/film";
 import { joined, type Layer } from "../../../math/layers";
 import { mix, mixAll, smooth, smoother, within } from "../../../math/motion";
 import { roundedBox, startOfWay } from "../../../math/outline";
@@ -81,10 +81,6 @@ function cellsOf(shot: Shot): Readonly<Record<CellId, Cell>> {
   };
 }
 
-/** A number of both shots on its way: 1 is yes, 0 is no. */
-const share = ({ before, after, k }: Moment, is: (shot: Shot) => boolean): number =>
-  mix(is(before) ? 1 : 0, is(after) ? 1 : 0, smoother(k));
-
 /** How well the modules and the table show. One of them goes before the other one comes. */
 function sidesOf({ before, after, k }: Moment): {
   readonly modules: number;
@@ -95,11 +91,11 @@ function sidesOf({ before, after, k }: Moment): {
 }
 
 const brightIn = (moment: Moment, thing: Thing): number =>
-  share(moment, ({ bright }) => bright.includes(thing));
+  shareOf(moment, ({ bright }) => bright.includes(thing));
 
 /** How far a half is away from the line of the cut. Up is negative. */
 const shiftOf = (form: Form, moment: Moment, half: Half): number =>
-  form.cut * share(moment, ({ cut }) => cut) * (half === "type" ? -1 : 1);
+  form.cut * shareOf(moment, ({ cut }) => cut) * (half === "type" ? -1 : 1);
 const topOf = (form: Form, moment: Moment, half: Half): number =>
   form.rows[half].top + shiftOf(form, moment, half);
 /** The height of the middle of a row. */
@@ -242,9 +238,9 @@ const QUIET = 0.55;
 /** The two halves of the function: they are one box until the cut. */
 function drawBox(form: Form, moment: Moment): Parts {
   const { box, line } = form;
-  const there = share(moment, (shot) => shot.box);
-  const cut = share(moment, (shot) => shot.cut);
-  const late = share(moment, (shot) => shot.late);
+  const there = shareOf(moment, (shot) => shot.box);
+  const cut = shareOf(moment, (shot) => shot.cut);
+  const late = shareOf(moment, (shot) => shot.late);
   const inner = mix(0, ROUND, cut);
   const parts = HALVES.map((half): Parts => {
     const shift = shiftOf(form, moment, half);
@@ -254,7 +250,7 @@ function drawBox(form: Form, moment: Moment): Parts {
         ? [row.top - box.edge, line - SEAM / 2]
         : [line + SEAM / 2, row.top + row.height + box.edge];
     const [upper, lower] = half === "type" ? [ROUND, inner] : [inner, ROUND];
-    const quiet = share(moment, ({ works }) => works !== null && works !== half);
+    const quiet = shareOf(moment, ({ works }) => works !== null && works !== half);
     const times =
       half === "type"
         ? ([
@@ -313,17 +309,13 @@ const nameAt = (form: Form, moment: Moment, half: Half, words: string, strength:
 
 function drawNames(form: Form, moment: Moment): Parts {
   const { before, after, k } = moment;
-  const there = share(moment, ({ box }) => box);
+  const there = shareOf(moment, ({ box }) => box);
   return {
-    labels: HALVES.flatMap((half) => {
-      const [a, b] = [nameIn(before, half), nameIn(after, half)];
-      return a === b
-        ? [nameAt(form, moment, half, a, there)]
-        : [
-            nameAt(form, moment, half, a, there * afterOther(1 - k)),
-            nameAt(form, moment, half, b, there * afterOther(k)),
-          ];
-    }),
+    labels: HALVES.flatMap((half) =>
+      inTurn(nameIn(before, half), nameIn(after, half), k).map(([words, strength]) =>
+        nameAt(form, moment, half, words, there * strength),
+      ),
+    ),
   };
 }
 
@@ -361,10 +353,10 @@ function drawLanes(form: Form, moment: Moment): Parts {
   const { gap, width: thin, bright } = form.wire;
   const width = mix(thin, bright, brightIn(moment, "lanes"));
   // The line that goes up is alone while the scene talks about it.
-  const talks = brightIn(moment, "way") + share(moment, ({ refuses }) => refuses);
+  const talks = brightIn(moment, "way") + shareOf(moment, ({ refuses }) => refuses);
   const alone = mix(1, WEAK, talks);
   // The two modules share one place, and the lines start there.
-  const shared = bothIn(moment) * share(moment, (shot) => shot.table === "no");
+  const shared = bothIn(moment) * shareOf(moment, (shot) => shot.table === "no");
   const start = endOf(form.input) + form.share * shared;
   return {
     lines: HALVES.flatMap((half) => {
@@ -446,7 +438,7 @@ const WEAK = 0.35;
 function drawFile(form: Form, moment: Moment): Parts {
   const { before, after, k } = moment;
   const { file, input, way, wire: thick } = form;
-  const there = sidesOf(moment).modules * share(moment, (shot) => shot.file !== "no");
+  const there = sidesOf(moment).modules * shareOf(moment, (shot) => shot.file !== "no");
   const light = brightIn(moment, "file");
   const up = mix(thick.width, thick.bright, brightIn(moment, "way"));
   const top = file.top + shiftOf(form, moment, "value");
@@ -481,7 +473,7 @@ function drawFile(form: Form, moment: Moment): Parts {
           mix(
             1,
             WEAK,
-            share(moment, (shot) => shot.refuses),
+            shareOf(moment, (shot) => shot.refuses),
           ),
       },
     ],
@@ -507,7 +499,7 @@ function drawTable(form: Form, moment: Moment): Parts {
   }
   const { input, result, between, table, rows, word, wire: wires } = form;
   const has = (stages: readonly Shot["table"][]) =>
-    share(moment, (shot) => stages.includes(shot.table));
+    shareOf(moment, (shot) => stages.includes(shot.table));
   const [turned, named] = [has(["pivot", "names"]), has(["names"])];
   // When the table goes, its columns go with it.
   const comes = before.table === "rows" ? k : before.table === "no" ? 0 : 1;
@@ -634,19 +626,16 @@ const pills = (form: Form, moment: Moment) =>
     form.pills,
     "function",
     FUNCTIONS.map(({ name }) => name),
-    share(moment, ({ free }) => free),
+    shareOf(moment, ({ free }) => free),
     { on: "text", off: "text" },
     (i) => i === moment.after.fn,
   );
 
 function drawNotes(form: Form, { before, after, k }: Moment): Parts {
-  const note = (id: Shot["note"], strength: number) =>
-    id === null ? [] : noteLines<Tone>(`note ${id}`, form, NOTES[id], "text", strength);
   return {
-    labels:
-      before.note === after.note
-        ? note(after.note, 1)
-        : [...note(before.note, afterOther(1 - k)), ...note(after.note, afterOther(k))],
+    labels: inTurn(before.note, after.note, k).flatMap(([id, strength]) =>
+      id === null ? [] : noteLines<Tone>(`note ${id}`, form, NOTES[id], "text", strength),
+    ),
   };
 }
 

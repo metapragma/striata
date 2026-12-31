@@ -12,7 +12,7 @@ import {
   typeset,
   visible,
 } from "../../../math/drawing";
-import { afterOther } from "../../../math/film";
+import { afterOther, inTurn } from "../../../math/film";
 import { mix, within } from "../../../math/motion";
 import { areaOf, HALF, HALF_WORD, noteLines, piece, pillsOf } from "../../../math/parts";
 import { FIRST, type Moment, NOTE_IDS, NOTES, QUESTIONS, type Shot, TIMES } from "./film";
@@ -251,15 +251,10 @@ function changing(
   wordsOf: (shot: Shot) => string,
   textOf: (key: string, words: string, strength: number, isLast: boolean) => Label<Tone>,
 ): readonly Label<Tone>[] {
-  const [first, second] = [wordsOf(before), wordsOf(after)];
-  const texts =
-    first === second
-      ? [textOf(`${key} ${second}`, second, 1, true)]
-      : [
-          textOf(`${key} ${first}`, first, afterOther(1 - k), false),
-          textOf(`${key} ${second}`, second, afterOther(k), true),
-        ];
-  return texts.filter((text) => text.key !== `${key} `);
+  const last = wordsOf(after);
+  return inTurn(wordsOf(before), last, k)
+    .filter(([words]) => words !== "")
+    .map(([words, strength]) => textOf(`${key} ${words}`, words, strength, words === last));
 }
 
 /** The line below the times: "longest 19 min", and how many messages an hour needs. */

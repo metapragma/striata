@@ -59,6 +59,11 @@ export interface Surface<Tone extends string> {
    * light lies on the whole surface, so it does not move while the part grows.
    */
   readonly whole?: readonly Place[];
+  /**
+   * The surface has no end that a person can see. From the first x to the right, it becomes
+   * weaker, and at the second x it is gone. For example, a row with a length that nobody knows.
+   */
+  readonly fades?: readonly [from: number, to: number];
 }
 
 export interface Line<Tone extends string> {

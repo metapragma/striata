@@ -252,6 +252,7 @@ code of its own. The parts are:
   the outlines: `roundedBox`, `strip`, `arrowAlong` for an arrow along a way, and
   `cutOut` for a surface that grows or comes out from behind an edge. If you cut a
   surface, give the full outline as `whole`, so the light stays at its place. A
+  surface with `fades` has no visible end, for example a length that nobody knows. A
   surface in a color without a quiet form is flat when its `light` is 0, for example
   an empty place.
 - `lines` and `dots`. A thin line in the color of the ground divides a surface.
@@ -276,7 +277,8 @@ words, for example a row that a person can take away: then an empty place stays.
 motions, and `mixAll` moves all places from one state of a picture to another.
 `src/math/film.ts` is for a scene that is a list of shots: `filmOf` gives the state
 of the picture between two shots, and the number of a shot. With `shotsFrom`, a shot
-names only what is new.
+names only what is new. With `inTurn`, the old text goes, and then the new one comes at
+the same place.
 `src/math/parts.ts` has the parts of such a picture: a piece of a row, a jump over a
 row, a piece of work with a name in it, words in a pill with a click area, the time on
 a clock, the note at the bottom, the answer of the scene, and an arrow as a line.
