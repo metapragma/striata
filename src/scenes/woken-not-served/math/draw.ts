@@ -2,6 +2,7 @@
 import {
   between,
   type Drawing,
+  inkOn,
   LABEL_STYLES,
   type Label,
   type Place,
@@ -11,7 +12,7 @@ import {
   visible,
 } from "../../../math/drawing";
 import { afterOther } from "../../../math/film";
-import { mix, smooth, smoother, within } from "../../../math/motion";
+import { mix, smoother, within } from "../../../math/motion";
 import { arrowAlong, roundedBox } from "../../../math/outline";
 import { areaOf, inMiddle, noteLines, piece, pillsOf } from "../../../math/parts";
 import { type Bakery, isBaker, PEOPLE, type Person, WAKES, type Wake } from "./bakery";
@@ -315,14 +316,7 @@ export function draw(form: Form, { before, after, k }: Moment, picked: Wake | nu
       word("out name", form.out.name, "Out", 1),
       ...benches.map(({ key, name, zone }) => word(`${key} name`, zone.name, name, 1)),
       ...people.map(({ person, at, awake, strength }) =>
-        inMiddle<Tone>(
-          person,
-          at,
-          person,
-          { from: "text", to: "dark", k: smooth(within(awake, 0.2, 0.8)) },
-          form.person.word,
-          { strength },
-        ),
+        inMiddle<Tone>(person, at, person, inkOn(awake), form.person.word, { strength }),
       ),
       ...CODE_IDS.map((id) =>
         typeset<Tone>(`code ${id}`, form.code.at, CODES[id], "text", "name", {

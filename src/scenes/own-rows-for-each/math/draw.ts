@@ -3,8 +3,8 @@ import { boxAt, boxInRow, cornersOf } from "../../../math/cards";
 import {
   type Area,
   type Drawing,
+  inkOn,
   type Label,
-  type Paint,
   type Place,
   typeset,
   visible,
@@ -38,13 +38,6 @@ export const momentOf = (shot: Shot, choice: Choice): Shot =>
         rules: lit(RULE_IDS, [(RULES[choice.rule] ?? RULES[0]).id]),
         looks: lit(PLACES, [choice.row]),
       };
-
-/** The ink on a surface on its way from quiet to bright. It changes fast, so it always stands out. */
-const inkFrom = (light: number): Paint<Tone> => ({
-  from: "text",
-  to: "dark",
-  k: within(light, 0.4, 0.6),
-});
 
 /** How much a row is in the set of another one. Between two rules, it is on its way. */
 const inSet = ({ rules }: Shot, own: number, other: number): number =>
@@ -114,12 +107,12 @@ function drawRow(form: Form, shot: Shot, place: number): Layer<Tone> {
       ],
       labels: [
         column === "id" || column === "hours"
-          ? inMiddle<Tone>(`${column} ${place}`, at, words, inkFrom(light), form.number, look)
+          ? inMiddle<Tone>(`${column} ${place}`, at, words, inkOn(light), form.number, look)
           : typeset<Tone>(
               `${column} ${place}`,
               [at[0], at[1] + HALF_WORD * form.word],
               words,
-              inkFrom(light),
+              inkOn(light),
               "data",
               { ...look, size: form.word },
             ),
@@ -158,7 +151,7 @@ function drawRow(form: Form, shot: Shot, place: number): Layer<Tone> {
           `cell ${place} ${other}`,
           [now[0] + inset, now[1] + size[1] / 2],
           `${FLIES[other]?.hours}`,
-          inkFrom(look),
+          inkOn(look),
           form.number,
           { strength: strength * own },
         ),

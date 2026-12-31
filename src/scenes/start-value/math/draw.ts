@@ -3,6 +3,7 @@ import {
   type Area,
   type Drawing,
   edgesOf,
+  inkOn,
   type Label,
   type Place,
   type Surface,
@@ -52,9 +53,7 @@ function cellOf(form: Form, { ahead, behind, start }: Shot, k: number) {
       `cell ${k}`,
       [left + cell[0] / 2, y + HALF_WORD * number],
       `${k}`,
-      isAhead > 0
-        ? { from: "text", to: "dark", k: isAhead }
-        : { from: "muted", to: "text", k: isOpen },
+      isAhead > 0 ? inkOn(isAhead) : { from: "muted", to: "text", k: isOpen },
       "note",
       { size: number },
     ),

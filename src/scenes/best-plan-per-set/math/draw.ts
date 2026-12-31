@@ -4,6 +4,7 @@ import {
   type Area,
   type Drawing,
   edgesOf,
+  inkOn,
   type Label,
   type Line,
   type Paint,
@@ -54,12 +55,6 @@ const RADIUS = 0.7;
 /** The numbers of tables for which the scene counts the work. The first one is the one of the film. */
 const COUNTS = [TABLE_IDS.length, 6, 8, 10] as const;
 
-/** The ink on a surface on its way from quiet to bright. It changes fast, so it always stands out. */
-const inkFrom = (light: number): Paint<Tone> => ({
-  from: "text",
-  to: "dark",
-  k: within(light, 0.4, 0.6),
-});
 const digits = (n: number): string => n.toLocaleString("en-US");
 const widthOf = (text: Label<Tone>): number => {
   const [left, right] = edgesOf(text);
@@ -148,7 +143,7 @@ function drawCards(form: Form, moment: Moment, lists: readonly List[]): Partial<
         amount * strength,
         RADIUS,
       );
-    const ink = inkFrom(light);
+    const ink = inkOn(light);
     return {
       surfaces: [
         boxAt<Tone>(`card ${key}`, [left, top], size, RADIUS, "table", { light, strength }),
@@ -270,7 +265,7 @@ function drawList(form: Form, moment: Moment, list: List): Partial<Layer<Tone>> 
     const { shows, light, quiet } = cutIn(list, i);
     const middle = place.top + i * place.pitch + place.height / 2;
     const look = { height: place.height, room: place.room, size: place.name };
-    const inks = { light, strength: shows, ink: light > 0 ? inkFrom(light) : faded(quiet) };
+    const inks = { light, strength: shows, ink: light > 0 ? inkOn(light) : faded(quiet) };
     const first = smallBox(`${id} ${i} first`, [place.left, middle], cut.parts[0], look, inks);
     const second = smallBox(
       `${id} ${i} second`,

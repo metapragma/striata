@@ -4,6 +4,7 @@ import {
   type Area,
   type Drawing,
   edgesOf,
+  inkOn,
   type Label,
   type Line,
   type Paint,
@@ -125,12 +126,6 @@ const inRow = (
   size: number,
   more: Partial<Pick<Label<Tone>, "anchor" | "strength">> = {},
 ): Label<Tone> => inMiddle<Tone>(key, [x, middle], words, tone, size, { anchor: "start", ...more });
-/** The ink on a surface on its way from quiet to bright. It changes fast, so it always stands out. */
-const inkFrom = (light: number): Paint<Tone> => ({
-  from: "text",
-  to: "dark",
-  k: within(light, 0.4, 0.6),
-});
 
 /** The first part of a line, from its start on. */
 const lineTo = (
@@ -219,20 +214,12 @@ function drawRow(form: Form, moment: Moment, looks: readonly Look[], { id, name 
     ],
     lines: [],
     labels: [
-      inRow(`row ${id} id`, places.rowLeft + table.id, middle, `${id}`, inkFrom(light), sizes.row, {
+      inRow(`row ${id} id`, places.rowLeft + table.id, middle, `${id}`, inkOn(light), sizes.row, {
         strength,
       }),
-      inRow(
-        `row ${id} name`,
-        places.rowLeft + table.name,
-        middle,
-        name,
-        inkFrom(light),
-        sizes.row,
-        {
-          strength,
-        },
-      ),
+      inRow(`row ${id} name`, places.rowLeft + table.name, middle, name, inkOn(light), sizes.row, {
+        strength,
+      }),
     ],
   };
   return { layer, isOver: from !== to && gone > 0 && gone < 1 };
@@ -391,7 +378,7 @@ function drawIndex(
         left + index.name,
         places.entryMiddle(i),
         pilot.name,
-        inkFrom(light),
+        inkOn(light),
         sizes.entry,
         { strength },
       ),
@@ -400,7 +387,7 @@ function drawIndex(
         left + index.width - index.value,
         places.entryMiddle(i),
         `${side === "page" ? page : pilot.id}`,
-        inkFrom(most([light, wrong])),
+        inkOn(most([light, wrong])),
         sizes.entry,
         { anchor: "end", strength },
       ),
@@ -486,13 +473,13 @@ function drawTree(form: Form, moment: Moment, looks: readonly Look[]): Partial<L
           `way ${page}`,
           [middle, y + HALF_WORD * sizes.way],
           `page ${page}`,
-          inkFrom(light),
+          inkOn(light),
           "data",
           { size: sizes.way, strength },
         ),
       ),
       ...signs.map(({ sign, y, strength, light }) =>
-        inRow(`sign ${sign}`, middle, y, `${sign}`, inkFrom(light), sizes.sign, {
+        inRow(`sign ${sign}`, middle, y, `${sign}`, inkOn(light), sizes.sign, {
           anchor: "middle",
           strength,
         }),
