@@ -21,10 +21,10 @@ import {
   typeset,
   visible,
 } from "../../../math/drawing";
-import { afterOther, forAll } from "../../../math/film";
+import { afterOther } from "../../../math/film";
 import { mix, smooth, unit } from "../../../math/motion";
 import { roundedBox } from "../../../math/outline";
-import { arcOf, HALF, notesOf } from "../../../math/parts";
+import { arcOf, HALF, noteLines } from "../../../math/parts";
 import { BLOCKS, CUTS, type Cuts, piecesAfter, twentyOf } from "./file";
 import { LONG, NOTE_IDS, NOTES, type NoteId, type Shot, SLOTS, type SlotId } from "./film";
 import type { Form } from "./form";
@@ -255,14 +255,17 @@ export function draw(form: Form, moment: Moment): Drawing<Tone> {
   const { note, answer, left } = form;
   const [y, height] = [form.disk.y, form.disk.height];
 
-  const notes = notesOf<Tone>(
-    { ...note, at: [left, shot.there > 0.5 ? note.y : note.below] },
-    NOTES,
-    forAll(NOTE_IDS, (id) =>
-      NOTES_OF[id] === undefined || NOTES_OF[id] === own ? shot.notes[id] : 0,
-    ),
-    "text",
-  );
+  const place = { half: -left, note: { ...note, y: shot.there > 0.5 ? note.y : note.below } };
+  const notes = NOTE_IDS.flatMap((id) => {
+    const shows = NOTES_OF[id] === undefined || NOTES_OF[id] === own;
+    return noteLines<Tone>(
+      `note ${id}`,
+      place,
+      NOTES[id],
+      "text",
+      shows ? afterOther(shot.notes[id]) : 0,
+    );
+  });
 
   const total = timeFor(piecesAfter(cuts), own);
   const [number = "", unitOfTime = ""] = timeWords(total).split(" ");

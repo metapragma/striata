@@ -9,7 +9,7 @@ import {
   areaOf,
   clockAt,
   inMiddle,
-  notesOf,
+  noteLines,
   type PillForm,
   piece,
   pillsOf,
@@ -143,30 +143,6 @@ describe("words in pills", () => {
   });
 });
 
-describe("the short texts", () => {
-  const notes = { a: ["One line."], b: ["The first line", "and the second one."] };
-  const at = [-80, 40] as const;
-
-  it("stand on one line, or each line has its own place", () => {
-    const saidIn = (line: number | null) =>
-      notesOf<Tone>({ at, size: 3, line }, notes, { a: 1, b: 1 }, "on").map(
-        (text) => [wordsOf(text), text.at[1]] as const,
-      );
-    const [one, both] = saidIn(null);
-    expect(saidIn(null)).toHaveLength(2);
-    expect(both?.[0]).toBe("The first line and the second one.");
-    expect(both?.[1]).toBe(one?.[1]);
-    const [, first, second] = saidIn(5);
-    expect([first?.[0], second?.[0]]).toEqual(notes.b);
-    expectClose(Number(second?.[1]), Number(first?.[1]) + 5);
-  });
-
-  test.prop([between(0, 1)])("never show at the same time", (k) => {
-    const texts = notesOf<Tone>({ at, size: 3, line: null }, notes, { a: k, b: 1 - k }, "on");
-    expect(texts.filter(({ strength }) => strength > 0).length).toBeLessThanOrEqual(1);
-  });
-});
-
 describe("the small helpers", () => {
   it("say a time as on a clock", () => {
     expect(clockAt(2)).toBe("9:02");
@@ -176,5 +152,19 @@ describe("the small helpers", () => {
     const [, y] = inMiddle<Tone>("a", [0, 10], "80", "on", size).at;
     expect(y).toBeGreaterThan(10);
     expect(y).toBeLessThan(10 + size / 2);
+  });
+});
+
+describe("the note at the bottom", () => {
+  it("has one line, or one line for each part", () => {
+    const parts = ["One.", "Two."];
+    expect(
+      noteLines("note", { half: 40, note: { y: 45, size: 3, line: null } }, parts, "a", 1).map(
+        wordsOf,
+      ),
+    ).toEqual(["One. Two."]);
+    const tall = noteLines("note", { half: 40, note: { y: 45, size: 3, line: 4 } }, parts, "a", 1);
+    expect(tall.map(wordsOf)).toEqual(parts);
+    expect(tall[1]?.at[1]).toBeGreaterThan(tall[0]?.at[1] ?? 0);
   });
 });

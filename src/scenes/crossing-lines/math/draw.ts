@@ -17,9 +17,9 @@ import {
 import { afterOther } from "../../../math/film";
 import { mix, smooth, unit, within } from "../../../math/motion";
 import { roundedBox } from "../../../math/outline";
-import { HALF, notesOf } from "../../../math/parts";
+import { HALF, noteLines } from "../../../math/parts";
 import { type Range, rangeAfter } from "../../../math/range";
-import { ASKED, BILLS, type BillId, NOTES, type Shot } from "./film";
+import { ASKED, BILLS, type BillId, NOTE_IDS, NOTES, type Shot } from "./film";
 import type { Form } from "./form";
 import { byIndex, sortedFirst, WHOLE } from "./large";
 import {
@@ -666,7 +666,9 @@ export function draw(form: Form, moment: Moment): Drawing<Tone> {
     dots: [],
     labels: visible([
       ...[file, ...indexes, ...bills].flatMap(({ labels }) => labels),
-      ...notesOf<Tone>(form.note, NOTES, moment.shot.notes, "text"),
+      ...NOTE_IDS.flatMap((id) =>
+        noteLines<Tone>(`note ${id}`, form, NOTES[id], "text", afterOther(moment.shot.notes[id])),
+      ),
     ]),
     areas: areasOf(form, places, moment),
   };

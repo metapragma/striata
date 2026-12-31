@@ -1,7 +1,6 @@
 /** The places and the sizes of the two forms of the picture. */
 import type { BillForm } from "../../../math/disk/bill";
 import { CAPTION, LABEL_STYLES } from "../../../math/drawing";
-import type { NoteForm } from "../../../math/parts";
 
 export interface Form {
   /** The way from the middle to the outer edge of the picture. Both sides are equal. */
@@ -39,8 +38,8 @@ export interface Form {
   readonly bill: BillForm;
   /** The baselines of the names of the bills. */
   readonly bills: readonly [number, number, number];
-  /** The short text below the bills. */
-  readonly note: NoteForm;
+  /** The short text below the bills. `line` is the way to its second line; null: it stands on one line. */
+  readonly note: { readonly y: number; readonly size: number; readonly line: number | null };
 }
 
 const NOTE = LABEL_STYLES.note.size;
@@ -66,7 +65,7 @@ export const WIDE: Form = {
     between: 6,
   },
   bills: [-25, -1.2, 22.6],
-  note: { at: [CAPTION[0], 46.4], size: NOTE, line: null },
+  note: { y: 46.4, size: NOTE, line: null },
 };
 
 export const TALL: Form = {
@@ -82,5 +81,5 @@ export const TALL: Form = {
   count: { y: 39, size: 9, unit: 3.1, whole: "in the file" },
   bill: { bar: 6.4, height: 7.4, sums: 15.2, name: 5.3, radius: 1.4, sum: 3.2, between: 4 },
   bills: [-38, -12, 14],
-  note: { at: [-38, 40.4], size: 3.1, line: 5 },
+  note: { y: 40.4, size: 3.1, line: 5 },
 };
