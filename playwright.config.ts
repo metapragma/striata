@@ -34,6 +34,7 @@ export default defineConfig({
         }
       : {
           name: "chromium",
+          testIgnore: "engines.spec.ts",
           use: {
             ...devices["Desktop Chrome"],
             viewport: { width: 1280, height: 900 },
