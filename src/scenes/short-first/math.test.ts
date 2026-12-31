@@ -340,15 +340,18 @@ describe("the picture", () => {
   });
 
   test.prop([between(0, 1), fc.constantFrom("first swap", "second swap", "third swap")])(
-    "never has the name of a row on another name",
+    "never has the name or the time of a row on that of another row",
     (k, shot) => {
       const own = { ...AT_START, now: END, shot: shotOf(shot) - k };
       for (const [, picture] of formsOf(own)) {
-        const names = [...picture.labels, ...(picture.moving?.labels ?? [])]
-          .filter(({ key, strength }) => key.startsWith("name ") && strength > 0.05)
+        const seen = [...picture.labels, ...(picture.moving?.labels ?? [])]
+          .filter(({ strength }) => strength > 0.02)
           .sort((a, b) => a.at[1] - b.at[1]);
-        for (const [i, name] of names.slice(1).entries()) {
-          expect(name.at[1] - (names[i]?.at[1] ?? 0)).toBeGreaterThan(name.size * 0.8);
+        for (const column of ["name ", "time "]) {
+          const texts = seen.filter(({ key }) => key.startsWith(column));
+          for (const [i, text] of texts.slice(1).entries()) {
+            expect(text.at[1] - (texts[i]?.at[1] ?? 0)).toBeGreaterThan(text.size * 0.9);
+          }
         }
       }
     },
@@ -483,16 +486,17 @@ describe("the words", () => {
     ).toEqual(["video", "video"]);
     const words = "The video waits only 1 minute.";
     expect(timeAt(words, "video") - WORK.video).toBe(1);
-    // The notes have the average of the other way: the job that goes on, or the new one, waits.
-    const counts = "Compare the time that is left.";
-    const other = rowsOf({ ...PLANS.mail, rule: "queue" });
+  });
+
+  it("compare the average with the other way", () => {
+    // The job that goes on, or the new one, waits until the other one is done.
+    const goesOn = averageOf(rowsOf({ ...PLANS.mail, rule: "queue" }));
     const photoFirst = (WORK.video + WORK.photo + WORK.photo) / 2;
-    expect(NOTES.goesOn[1]).toBe(
-      `the average is ${averageOf(other)}, not ${averageOf(rowsAt(words))}.`,
-    );
-    expect(NOTES.photoFirst[1]).toBe(
-      `the average is ${photoFirst}, not ${averageOf(rowsAt(counts))}.`,
-    );
+    const less = averageOf(rowsAt("The average is 4.5, not 5.5."));
+    const small = averageOf(rowsAt("The average is 7, not 7.5."));
+    expect([less, goesOn, small, photoFirst]).toEqual([4.5, 5.5, 7, 7.5]);
+    expect(NOTES.goesOn[0]).toBe(`If the video goes on, it is ${goesOn}.`);
+    expect(NOTES.photoFirst[0]).toBe(`If the photo goes first, it is ${photoFirst}.`);
   });
 
   it("say what is left when a job comes", () => {
@@ -524,7 +528,7 @@ describe("the words", () => {
     expect([startOf(rowsAt(soon), "mail"), startOf(first, "mail")]).toEqual([2, 11]);
     expect(NOTES.waited[1]).toContain("11 minutes");
     expect([averageOf(rowsAt("The average is 8, not 10.")), averageOf(first)]).toEqual([8, 10]);
-    expect(NOTES.equal[0]).toBe(`Short first, it is only ${averageOf(short)}.`);
+    expect(NOTES.best[0]).toBe(`Short first, it is only ${averageOf(short)}.`);
   });
 
   test.prop([order, fc.integer({ min: 2, max: 9 })])(
@@ -537,6 +541,11 @@ describe("the words", () => {
       expect(turns).toBeGreaterThan(one ?? 0);
     },
   );
+
+  it("name an average that the person can find in the last step", () => {
+    const averages = ORDERS.map((own) => averageOf(rowsOf(queue(own))));
+    expect(NOTES.aim[0]).toBe(`Find the order with the average ${Math.min(...averages)}.`);
+  });
 
   it("answer the person", () => {
     const words = "The video: it has only 3 left.";

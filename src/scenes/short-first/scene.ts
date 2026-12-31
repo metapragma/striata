@@ -59,7 +59,8 @@ const comes = "After 4 minutes, a mail comes.";
 const left = "The video has 3 left, the mail 1.";
 const goes = "So the mail interrupts the video.";
 const waits = "The video waits only 1 minute.";
-const again = "Now a photo comes, not a mail.";
+const less = "The average is 4.5, not 5.5.";
+const again = "Again, but now a photo comes.";
 const ask = "Who gets the CPU now?";
 const reply = ({ who }: FirstModel): string =>
   who === 0
@@ -68,13 +69,14 @@ const reply = ({ who }: FirstModel): string =>
       ? "Right, it has only 3 left."
       : "No: the video has only 3 left.";
 const counts = "Compare the time that is left.";
+const small = "The average is 7, not 7.5.";
 const ever = "But a long job can wait for ever.";
 
 const unknown = "Often, nobody knows the lengths.";
 const turns = "All can take turns of 1 minute.";
 const soon = "The mail starts after 2, not 11.";
 const better = "The average is 8, not 10.";
-const price = "But each change costs time.";
+const price = "But turns do not always help.";
 
 const explore = ({ own }: FirstModel): string =>
   !own.touched
@@ -168,7 +170,9 @@ export const scene = defineScene<FirstParams, FirstModel>({
           go(1, "mail first", goes, 5),
           rest(2, goes),
           go(1.6, "mail done", waits, 8),
-          rest(2.4, waits),
+          rest(0.8, waits),
+          go(0.8, "mail average", less),
+          rest(2.2, less),
           go(0.6, "away again", again),
           starts("photo", 0, again),
           go(0.8, "photo late", again),
@@ -177,12 +181,14 @@ export const scene = defineScene<FirstParams, FirstModel>({
         ].map((beat) => ({ ...beat, controls: [] })),
         { ...rest(12, ask), ask: "who" as const },
         go(0.6, "video goes on", reply),
-        rest(2.2, reply),
-        runs(1.8, 7, counts),
-        go(1.6, "least left", counts, 11),
-        rest(2.4, counts),
+        rest(2, reply),
+        go(0.6, "photo waits", counts, 5),
+        runs(2.4, 11, counts),
+        rest(0.8, counts),
+        go(0.8, "photo average", small),
+        rest(2.2, small),
         go(0.6, "for ever", ever),
-        rest(2.6, ever),
+        rest(3, ever),
       ],
     },
     {
@@ -195,12 +201,13 @@ export const scene = defineScene<FirstParams, FirstModel>({
         go(0.8, "turns", unknown),
         rest(1.6, unknown),
         runs(2.8, 6, turns),
-        go(2.4, "soon", soon, END),
+        go(0.6, "soon", soon, 7.5),
+        runs(1.8, END, soon),
         rest(1, soon),
         go(0.8, "all done", better),
-        rest(3.6, better),
+        rest(2.6, better),
         go(0.6, "price", price),
-        rest(2.4, price),
+        rest(4, price),
       ],
     },
     {

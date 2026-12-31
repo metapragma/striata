@@ -28,7 +28,7 @@ export interface Form extends NoteForm {
   readonly clock: number;
   readonly clockSize: number;
   readonly pills: PillForm;
-  /** The place of the note while the scene asks: beside the answers or below them. */
+  /** The place of a note while there are pills: beside them or below them. */
   readonly beside: Place;
 }
 

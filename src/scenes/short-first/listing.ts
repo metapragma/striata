@@ -11,5 +11,5 @@ export const listing: SceneListing = {
   },
   first: ["who-stops-it"],
   place: 10,
-  seconds: 106,
+  seconds: 110,
 };

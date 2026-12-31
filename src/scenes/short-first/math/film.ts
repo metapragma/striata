@@ -5,23 +5,22 @@ import { JOBS, type Job } from "./run";
 /** The short texts. In the tall form, each of them can have two lines. */
 export const NOTES = {
   known: ["All jobs are there, and they only use", "the CPU. Their minutes are known."],
+  worker: ["The CPU does one job at a time."],
   mean: ["On average, a job is done", "after 10 minutes."],
   sum: ["The work is 12 minutes in each order.", "Only the waiting changes."],
   wins: ["The mail is done 4 minutes earlier,", "and the photo 1 minute later."],
-  proof: [
-    "If all jobs are there at the start, a swap",
-    "that puts a shorter job first always helps.",
-  ],
+  proof: ["Here, a swap helps if it puts a shorter job", "first. Now there is no such swap."],
   mail: ["The time of the mail starts when it comes."],
-  goesOn: ["If the video goes on,", "the average is 5.5, not 4.5."],
+  goesOn: ["If the video goes on, it is 5.5."],
   goal: ["The average should be small."],
   photo: ["The time of the photo also starts", "when it comes."],
-  photoFirst: ["If the photo goes first,", "the average is 7.5, not 7."],
-  never: ["This can occur if short jobs", "come all the time."],
+  photoFirst: ["If the photo goes first, it is 7.5."],
+  never: ["This occurs if new short jobs", "come all the time."],
   lengths: ["Turns also work", "if nobody knows the lengths."],
   waited: ["One after the other, the mail", "waited for 11 minutes."],
-  equal: ["Short first, it is only 6.", "With equal lengths, turns make it larger."],
-  price: ["The picture leaves this out."],
+  best: ["Short first, it is only 6."],
+  price: ["With equal lengths, the average rises.", "On a real CPU, each change also costs time."],
+  aim: ["Find the order with the average 6."],
 } as const;
 type NoteId = keyof typeof NOTES;
 export const NOTE_IDS = Object.keys(NOTES) as readonly NoteId[];
@@ -64,7 +63,7 @@ const ALL = { ...rows(...JOBS), runner: START.runner };
 export const FILM = filmOf(
   shotsFrom(START, { notes: START.notes }, [
     ["start", note("known")],
-    ["runs", {}],
+    ["runs", note("worker")],
     ["average", { average: 1, ...note("mean") }],
 
     ["mail waits", rows("mail")],
@@ -80,22 +79,24 @@ export const FILM = filmOf(
     ["late", { seen: 1 }],
     ["mail comes", {}],
     ["mail first", note("mail")],
-    ["mail done", { average: 1, ...note("goesOn") }],
+    ["mail done", {}],
+    ["mail average", { average: 1, ...note("goesOn") }],
     ["away again", { seen: 0, average: 0 }],
     ["photo late", { seen: 1 }],
     ["ask", { who: 1, ...note("goal") }],
-    ["video goes on", { who: 0, ...note("photo") }],
-    ["least left", { average: 1, ...note("photoFirst") }],
-    ["for ever", note("never")],
+    ["video goes on", { who: 0 }],
+    ["photo waits", note("photo")],
+    ["photo average", { average: 1, ...note("photoFirst") }],
+    ["for ever", { ...rows(), ...note("never") }],
 
-    ["away for turns", { seen: 0, known: 0, average: 0 }],
+    ["away for turns", { ...ALL, seen: 0, known: 0, average: 0 }],
     ["turns", { seen: 1, ...note("lengths") }],
     ["soon", note("waited")],
-    ["all done", { average: 1, ...note("equal") }],
+    ["all done", { average: 1, ...note("best") }],
     ["price", note("price")],
 
     ["away at last", { seen: 0, known: 1, swap: 0, average: 0 }],
-    ["try", { seen: 1, average: 1, free: 1 }],
+    ["try", { seen: 1, average: 1, free: 1, ...note("aim") }],
   ]),
 );
 

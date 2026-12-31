@@ -263,7 +263,8 @@ function timesOf(
     );
   return timeOf(old) === timeOf(next)
     ? [at(old, 1)]
-    : [at(old, afterOther(1 - swapped)), at(next, afterOther(swapped))];
+    : // Two rows are at the same height in the middle of a swap. Then their numbers are away.
+      [at(old, afterOther(1 - 2 * swapped)), at(next, afterOther(2 * swapped - 1))];
 }
 
 export function draw(form: Form, moment: Moment): Drawing<Tone> {
@@ -340,7 +341,7 @@ export function draw(form: Form, moment: Moment): Drawing<Tone> {
   );
   const pills = [...answers, ...buttons];
   const [side, height] = form.beside;
-  const besideAnswers: NoteForm = { half: -side, note: { ...form.note, y: height } };
+  const besidePills: NoteForm = { half: -side, note: { ...form.note, y: height } };
 
   const firstDone = Math.min(...before.map(({ to }) => to));
   return {
@@ -389,7 +390,7 @@ export function draw(form: Form, moment: Moment): Drawing<Tone> {
       ...NOTE_IDS.flatMap((id) =>
         noteLines<Tone>(
           `note ${id}`,
-          id === "goal" ? besideAnswers : form,
+          id === "goal" || id === "aim" ? besidePills : form,
           NOTES[id],
           "text",
           afterOther(shot.notes[id]),
