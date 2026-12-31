@@ -2,22 +2,7 @@
  * The places of the picture, in its two forms. The machines are in one large row, or in
  * two small rows one below the other. What a side says is below the machines of this side.
  */
-import type { LabelStyle, Place } from "../../../math/drawing";
-
-/** A text: the place of its baseline, its end that is there, and its size. */
-export interface TextAt {
-  readonly at: Place;
-  readonly anchor: "start" | "middle" | "end";
-  readonly size: number;
-  readonly style: LabelStyle;
-}
-const textAt = (
-  x: number,
-  y: number,
-  size: number,
-  anchor: TextAt["anchor"] = "start",
-  style: LabelStyle = "name",
-): TextAt => ({ at: [x, y], size, anchor, style });
+import { type TextAt, textAt } from "../../../math/drawing";
 
 /** The places of the machines in a row. */
 export interface Places {

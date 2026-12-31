@@ -7,12 +7,12 @@ import {
   inkOn,
   type Label,
   type Line,
-  type Paint,
   type Place,
   type Surface,
   shifted,
   typeset,
   visible,
+  written,
 } from "../../../math/drawing";
 import { afterOther } from "../../../math/film";
 import { mix, mixAll, smooth, smoother, within } from "../../../math/motion";
@@ -32,7 +32,7 @@ import {
   WRITES,
   type Write,
 } from "./film";
-import type { Form, TextAt } from "./form";
+import type { Form } from "./form";
 import { CUTS, MACHINES, type Machine, VALUES } from "./split";
 import type { Tone } from "./tones";
 
@@ -47,15 +47,6 @@ const WORDS_OF_WRITE = {
   done: (value: string) => `write ${value}: done`,
   refused: (value: string) => `write ${value}: refused`,
 } as const satisfies Record<Write, (value: string) => string>;
-
-const written = (
-  key: string,
-  { at, anchor, size, style }: TextAt,
-  words: Parameters<typeof typeset<Tone>>[2],
-  tone: Paint<Tone>,
-  strength: number,
-  down = 0,
-): Text => typeset<Tone>(key, shifted(at, 0, down), words, tone, style, { anchor, size, strength });
 
 /** `areas`: what the person can click. */
 export function draw(form: Form, shot: Shot, areas: readonly OwnArea[] = []): Drawing<Tone> {
