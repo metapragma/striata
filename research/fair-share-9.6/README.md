@@ -143,6 +143,7 @@ All tables were right. Some sentences here and in the scene were not exact or no
 true after a pause. The readers of the pictures were not sure why a count never goes down, and how a person sees that the time goes back. So the scene does not say the first one
 any more, and it shows the second one without a motion backwards.
 
-The readers are programs. They saw the sources partly as summaries of the pages. Not checked: the page numbers of version 1.10.
+The readers are programs. They saw the sources partly as summaries of the pages.
 
-The chapter of the book was read in a copy on the web from 2021.
+The chapter of the book was read in a copy on the web from 2021. After that, another reader compared the sentences of the scene and the page numbers with version 1.10 of the
+book, and found no fault. The rule for two equal counts is our own: the book says that any of these jobs can go first.
