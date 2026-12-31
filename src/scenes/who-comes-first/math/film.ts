@@ -37,7 +37,7 @@ export const NOTES = {
   started: `On the clock, ${GOOD[0]?.person} was first. In turns, ${WINNER} is.`,
   same: "The shop and the web did not change.",
   serializable: "Serializable: as good as taking turns.",
-  luck: "By luck, they can still be right.",
+  adds: "If each step adds a fixed sum, they are right.",
   click: "Click on a price to turn its arrow.",
 } as const;
 export type NoteId = keyof typeof NOTES;
@@ -244,7 +244,7 @@ function film(one: number, two: number): readonly (readonly [string, Shot])[] {
 
     ["graph", whole(RING, { light: atPrices() })],
     ["name", whole(RING, { light: atPrices(), notes: note("serializable") })],
-    ["luck", whole(RING, { notes: note("luck") })],
+    ["wrong", whole(RING, { notes: note("adds") })],
 
     ["try", whole(RING, { buttons: 1, notes: note("click") })],
   ];

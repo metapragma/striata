@@ -112,7 +112,7 @@ describe("the arrows of a mix", () => {
     },
   );
 
-  it("with a ring, can still give the prices of taking turns, by luck", () => {
+  it("with a ring, can give prices that no order gives", () => {
     const adds: Work = Object.fromEntries(STEPS.map(({ id }, i) => [id, [1, 10 * (i + 1)]]));
     const doubles = { ...adds, "Ben shop": [2, 0], "Cem web": [2, 0], "Cem app": [2, 0] } as Work;
     const isRight = (work: Work) =>
@@ -124,6 +124,16 @@ describe("the arrows of a mix", () => {
     expect(isRight(adds)).toBe(true);
     expect(isRight(doubles)).toBe(false);
   });
+
+  test.prop([mixes, fc.array(fc.integer({ min: -50, max: 50 }), { minLength: 6, maxLength: 6 })])(
+    "gives the prices of each order if each step adds a fixed sum",
+    (mix, sums) => {
+      const adds: Work = Object.fromEntries(STEPS.map(({ id }, i) => [id, [1, sums[i] ?? 0]]));
+      for (const order of TURNS) {
+        expect(pricesAfter(mix, adds, 60)).toEqual(pricesAfter(takingTurns(order), adds, 60));
+      }
+    },
+  );
 });
 
 describe("the mixes of the scene", () => {
@@ -620,7 +630,7 @@ describe("the captions", () => {
       "No order keeps all three arrows.": "stuck",
       "This is the precedence graph.": "graph",
       "A ring: not conflict serializable.": "name",
-      "With a ring, prices can be wrong.": "luck",
+      "With a ring, prices can be wrong.": "wrong",
     };
     const seen = restsOf(scene);
     for (const [words, shot] of Object.entries(said)) {
