@@ -228,7 +228,7 @@ function readIn(picture: Drawing<string>) {
     }
     const place = boxOf(picture, `place ${id}`);
     return things
-      .filter(({ box }) => isIn([box.left, box.top], place) && box.bottom < place.bottom)
+      .filter(({ box }) => isIn([box.left, box.top], place) && isIn([box.right, box.bottom], place))
       .sort((a, b) => a.box.left - b.box.left);
   };
   const rows = {
@@ -412,6 +412,7 @@ describe("the picture", () => {
       for (const picture of picturesOf(p)) {
         const seen = readIn(picture);
         const where = nameOf(p);
+        expect(Object.values(seen.rows).flat(), where).toHaveLength(seen.things.length);
         const rest = looks === "first" ? `(n + ${p.second})` : `(${p.first} + n)`;
         expect(seen.result, where).toBe(
           out.replaceAll("x", "X").replace(/\(.*\)/, waits ? rest : ""),
