@@ -12,9 +12,31 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Each new scene adds time to the tests, so they run in parts at the same time. When a part
-# comes near its limit, add one more part to its list and to the number after the slash.
+# A pull request runs the tests of the scenes that its change can reach, and `main` runs all.
+# `scripts/scope.ts` decides that. It also divides the scenes into jobs, so a new scene needs
+# no change here.
 jobs:
+  scope:
+    name: what to check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      unit: ${{ steps.parts.outputs.unit }}
+      browser: ${{ steps.parts.outputs.browser }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # For a pull request, GitHub checks out its merge into main. The commit before it is main.
+          fetch-depth: 2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: Find the scenes to check
+        id: parts
+        run: node scripts/parts.ts ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }} >> "$GITHUB_OUTPUT"
+
   code:
     name: format and types
     runs-on: ubuntu-24.04
@@ -33,12 +55,16 @@ jobs:
 
   unit:
     name: unit tests ${{ matrix.part }}
+    needs: scope
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        include: ${{ fromJSON(needs.scope.outputs.unit) }}
+    env:
+      ONLY_SCENES: ${{ matrix.scenes }}
+      FILES: ${{ matrix.files }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,20 +72,22 @@ jobs:
       - uses: ./.github/actions/setup
 
       - name: Unit and property tests
-        run: pnpm exec vitest run --shard=${{ matrix.part }}/3
+        run: pnpm exec vitest run $FILES
 
   browser:
     name: browser tests in ${{ matrix.engine }} ${{ matrix.part }}
+    needs: scope
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
+      # Each part has an engine: Chromium, or WebKit, the engine of Safari and of every browser on an iPhone.
       matrix:
-        # WebKit is the engine of Safari, and of every browser on an iPhone.
-        engine: [chromium, webkit]
-        part: [1, 2, 3]
+        include: ${{ fromJSON(needs.scope.outputs.browser) }}
     env:
       E2E_ENGINE: ${{ matrix.engine }}
+      ONLY_SCENES: ${{ matrix.scenes }}
+      FILES: ${{ matrix.files }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,7 +100,7 @@ jobs:
 
       # This step also makes the production build.
       - name: Browser tests
-        run: pnpm exec playwright test --shard=${{ matrix.part }}/3
+        run: pnpm exec playwright test $FILES
 
       - name: Keep the screenshots and the report
         if: ${{ !cancelled() }}
@@ -88,7 +116,7 @@ jobs:
 
   # The one result to wait for. It is green only if every part above is green.
   check:
-    needs: [code, unit, browser]
+    needs: [scope, code, unit, browser]
     # Also after a failed part. Not for a run that a newer commit has stopped.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04

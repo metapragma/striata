@@ -20,3 +20,12 @@ export const SCENES: readonly ListedScene[] = await Promise.all(
       return file.listing;
     }),
 );
+
+const only = process.env.ONLY_SCENES?.split(" ").filter((id) => id !== "");
+const unknown = only?.filter((id) => !SCENES.some((scene) => scene.id === id)) ?? [];
+if (unknown.length > 0) {
+  throw new Error(`ONLY_SCENES names scenes that are not there: ${unknown.join(", ")}.`);
+}
+
+/** The scenes that the rules for every scene look at. `ONLY_SCENES="a b"` names them, else all: see `scripts/scope.ts`. */
+export const CHECKED = SCENES.filter(({ id }) => only === undefined || only.includes(id));
