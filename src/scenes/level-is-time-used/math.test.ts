@@ -8,6 +8,7 @@ import {
   doubleKeys,
   jumpsOf,
   labelsOf,
+  notesOnPills,
   outsideOf,
   textOf,
   textsOnTexts,
@@ -345,19 +346,6 @@ describe("the picture", () => {
     expect(jumpsOf((place) => model(atTime(place * EVERY)).drawing, end / EVERY)).toEqual([]);
   });
 
-  const notesOnPills = (picture: Picture): readonly string[] => {
-    const pills = picture.surfaces.filter(({ key }) => /^(start|button) /.test(key));
-    return labelsOf(picture)
-      .filter(({ key }) => key.startsWith("note "))
-      .flatMap(({ key, at, size }) =>
-        pills
-          .filter((pill) => {
-            const { right, top, bottom } = boxOf(picture, pill.key);
-            return at[0] < right + 1 && at[1] + size / 2 > top && at[1] - size / 2 < bottom;
-          })
-          .map((pill) => `${key} on ${pill.key}`),
-      );
-  };
   const expectInOrder = (p: LevelParams) => {
     const { drawing, tall } = model(p);
     expect(outsideOf(drawing, 800 / 9)).toEqual([]);
@@ -365,7 +353,7 @@ describe("the picture", () => {
     for (const picture of [drawing, tall]) {
       expect(textsOnTexts(picture)).toEqual([]);
       expect(doubleKeys(picture)).toEqual([]);
-      expect(notesOnPills(picture)).toEqual([]);
+      expect(notesOnPills(picture, ["start", "button"])).toEqual([]);
     }
   };
 

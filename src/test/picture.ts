@@ -183,6 +183,23 @@ function strengthsOf(drawing: Drawing<string>, lines: Lines): ReadonlyMap<string
   return new Map(all);
 }
 
+/** The notes that stand on a pill, and not beside the pills or below them. `pills`: how their keys start. */
+export function notesOnPills(drawing: Drawing<string>, pills: readonly string[]): string[] {
+  const boxes = drawing.surfaces
+    .filter(({ key }) => pills.some((start) => key.startsWith(`${start} `)))
+    .map(({ key }) => [key, boxOf(drawing, key)] as const);
+  return labelsOf(drawing)
+    .filter(({ key }) => key.startsWith("note "))
+    .flatMap(({ key, at, size }) =>
+      boxes
+        .filter(
+          ([, { right, top, bottom }]) =>
+            at[0] < right + 1 && at[1] + size / 2 > top && at[1] - size / 2 < bottom,
+        )
+        .map(([pill]) => `${key} on ${pill}`),
+    );
+}
+
 /**
  * The parts of a film that come or go at once. `pictureAt` gives the picture at a place
  * from 0 to `last`. If a part changes a lot in a small step, the function looks into the
