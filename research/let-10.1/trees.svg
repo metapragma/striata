@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-88 -50 176 100" width="1232" height="700">
+<rect x="-88" y="-50" width="176" height="100" fill="#2f0d17"/>
+<text x="-82" y="-38.69" font-size="7" fill="#f4e7dd" text-anchor="start" font-family="Newsreader, serif">Each use has its own Y. There is one X.</text>
+<text x="-82" y="46.69" font-size="3.6" fill="#ba9a9b" text-anchor="start" font-family="Hanken Grotesk, sans-serif">Each type is a small tree, as in the scene about equal types. The code is not in the picture.</text>
+<rect x="-73.00" y="-21.00" width="34" height="36" rx="3" fill="#411a25"/>
+<rect x="-19.00" y="-21.00" width="34" height="36" rx="3" fill="#411a25"/>
+<rect x="35.00" y="-21.00" width="34" height="36" rx="3" fill="#411a25"/>
+<text x="-56" y="-24.35" font-size="5" fill="#f4e7dd" text-anchor="middle" font-family="Hanken Grotesk, sans-serif">log</text>
+<path d="M-54.5 -7 C-54.5 2 -63 -1 -63 5" fill="none" stroke="#8fc4ca" stroke-width="0.6"/>
+<path d="M-49.5 -7 V17 Q-49.5 22 -44.5 22 H-4 Q-1 22 -1 25 V30" fill="none" stroke="#f1916b" stroke-width="0.6"/>
+<text x="-2" y="-24.35" font-size="5" fill="#f4e7dd" text-anchor="middle" font-family="Hanken Grotesk, sans-serif">log(1)</text>
+<path d="M-0.5 -7 C-0.5 2 -9 -1 -9 5" fill="none" stroke="#8fc4ca" stroke-width="0.6"/>
+<path d="M4.5 -7 V14 C4.5 20 2 18 2 30" fill="none" stroke="#f1916b" stroke-width="0.6"/>
+<text x="52" y="-24.35" font-size="5" fill="#f4e7dd" text-anchor="middle" font-family="Hanken Grotesk, sans-serif">log("a")</text>
+<path d="M53.5 -7 C53.5 2 45 -1 45 5" fill="none" stroke="#8fc4ca" stroke-width="0.6"/>
+<path d="M58.5 -7 V17 Q58.5 22 53.5 22 H8 Q5 22 5 25 V30" fill="none" stroke="#f1916b" stroke-width="0.6"/>
+<rect x="-57.00" y="-17.00" width="10" height="10" rx="2" fill="#8fc4ca"/><text x="-52" y="-9.95" font-size="6.2" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">→</text>
+<rect x="-68.00" y="4.00" width="10" height="10" rx="2" fill="#8fc4ca"/><text x="-63" y="11.05" font-size="6.2" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">Y</text>
+<rect x="-3.00" y="-17.00" width="10" height="10" rx="2" fill="#8fc4ca"/><text x="2" y="-9.95" font-size="6.2" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">→</text>
+<rect x="-27.90" y="2.50" width="24.9" height="13" rx="3" fill="#872841"/>
+<rect x="-26.40" y="4.00" width="12" height="10" rx="2" fill="#5b303b"/><text x="-20.4" y="11.05" font-size="6.2" fill="#f4e7dd" text-anchor="middle" font-family="Newsreader, serif">int</text>
+<rect x="-14.00" y="4.00" width="10" height="10" rx="2" fill="#8fc4ca"/><text x="-9" y="11.05" font-size="6.2" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">Y</text>
+<rect x="51.00" y="-17.00" width="10" height="10" rx="2" fill="#8fc4ca"/><text x="56" y="-9.95" font-size="6.2" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">→</text>
+<rect x="24.10" y="2.50" width="26.9" height="13" rx="3" fill="#872841"/>
+<rect x="25.60" y="4.00" width="14" height="10" rx="2" fill="#5b303b"/><text x="32.6" y="11.05" font-size="6.2" fill="#f4e7dd" text-anchor="middle" font-family="Newsreader, serif">text</text>
+<rect x="40.00" y="4.00" width="10" height="10" rx="2" fill="#8fc4ca"/><text x="45" y="11.05" font-size="6.2" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">Y</text>
+<rect x="-3.00" y="30.00" width="10" height="10" rx="2" fill="#f1916b"/><text x="2" y="37.05" font-size="6.2" fill="#280a13" text-anchor="middle" font-family="Newsreader, serif">X</text>
+</svg>

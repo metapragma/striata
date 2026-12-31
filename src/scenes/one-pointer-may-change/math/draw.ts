@@ -14,7 +14,7 @@ import {
 import { afterOther } from "../../../math/film";
 import { joined as joinedLayers, type Layer, lineAround } from "../../../math/layers";
 import { mix, smooth, unit, within } from "../../../math/motion";
-import { areaOf, inMiddle, noteLines, pillsOf } from "../../../math/parts";
+import { areaOf, choiceLayer, inMiddle, noteLines, pillsOf } from "../../../math/parts";
 import { NOTE_IDS, NOTES, type Shot } from "./film";
 import type { CodeForm, Form, MemoryForm } from "./form";
 import {
@@ -472,51 +472,34 @@ function drawOwn(form: Form, own: Own, strength: number) {
       pressed: row + 1 === own.writer && own.writer !== OWN.writer,
     })),
   ];
-  const edge = (key: string, outline: readonly Place[]) => ({
-    key: `${key} edge`,
-    points: [...outline, ...outline.slice(0, 2)],
-    width: 0.22,
-    tone: "muted" as const,
-    strength,
-  });
   const words = (key: string, at: Place, text: string, size: number) =>
     typeset<Tone>(key, at, text, "ink", "note", { size, anchor: "start", strength });
   return {
     areas,
     parts: joined([
+      choiceLayer<Tone>([...counts, ...values], { filled: "button", edge: "muted" }),
       {
-        surfaces: [
-          ...[...counts, ...values].flatMap(({ key, outline, on }): Surface<Tone>[] =>
-            on ? [{ key, outline, tone: "button", light: 1, strength }] : [],
-          ),
-          ...buttons.flatMap(({ name, corner, isOn }) =>
-            isOn
-              ? [boxAt<Tone>(`writer ${name}`, corner, button, ROUND, "button", { strength })]
-              : [],
-          ),
-        ],
-        lines: [
-          ...[...counts, ...values].flatMap(({ key, outline, on }) =>
-            on ? [] : [edge(key, outline)],
-          ),
-          ...buttons.flatMap(({ name, corner, isOn }) =>
-            isOn
-              ? []
-              : [
-                  lineAround<Tone>(
-                    `writer ${name} edge`,
-                    corner,
-                    button,
-                    0.22,
-                    "muted",
-                    strength,
-                    ROUND,
-                  ),
-                ],
-          ),
-        ],
+        surfaces: buttons.flatMap(({ name, corner, isOn }) =>
+          isOn
+            ? [boxAt<Tone>(`writer ${name}`, corner, button, ROUND, "button", { strength })]
+            : [],
+        ),
+        lines: buttons.flatMap(({ name, corner, isOn }) =>
+          isOn
+            ? []
+            : [
+                lineAround<Tone>(
+                  `writer ${name} edge`,
+                  corner,
+                  button,
+                  0.22,
+                  "muted",
+                  strength,
+                  ROUND,
+                ),
+              ],
+        ),
         labels: [
-          ...[...counts, ...values].map(({ text }) => text),
           words("pointers title", form.counts.title, "pointers", title),
           words("value title", form.values.title, "write", title),
           words(
