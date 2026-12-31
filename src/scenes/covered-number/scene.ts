@@ -59,7 +59,7 @@ const step = "The step: put one tile before n.";
 const left = "The tile goes out. n + 0 is left.";
 const same = "If n + 0 is n, this fits, too.";
 const all = "So it is true for each n.";
-const tool = "A person or a tool must give it.";
+const tool = "A person or a tool must prove it.";
 
 const lean = "Lean looks at the second one.";
 const leanDone = "There, n + 0 is n at once.";

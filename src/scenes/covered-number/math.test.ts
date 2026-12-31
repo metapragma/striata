@@ -683,7 +683,7 @@ const STORY: readonly (readonly [caption: string, isTrue: (end: Seen) => readonl
   ["The tile goes out. n + 0 is left.", (end) => [end.result === "X(n + 0)", !end.isAnswer]],
   ["If n + 0 is n, this fits, too.", (end) => [end.result === "Xn", end.isAnswer]],
   ["So it is true for each n.", (end) => [end.note === "From 0 to 1, from 1 to 2, and so on."]],
-  ["A person or a tool must give it.", (end) => [end.note.includes("does not search for it")]],
+  ["A person or a tool must prove it.", (end) => [end.note.includes("does not search for it")]],
 
   ["Lean looks at the second one.", (end) => [end.head === "n + 0", end.sees === "empty"]],
   ["There, n + 0 is n at once.", (end) => [end.result === "n", end.isAnswer]],

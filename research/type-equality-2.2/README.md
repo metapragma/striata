@@ -21,7 +21,7 @@ own calculation. A comparison with the pages above is still open.
 | --- | --- | --- | --- |
 | 1. The addition stops at a number without a value | Each length is a row of blank tiles. A machine looks at the front of the first row. A tile goes out, and it looks again. If the row is empty, the second row goes out as one piece. The number n is a cover without a visible end. If the machine stands in front of the cover, the sum stays as it is | Calculated that the picture is right for each sum. Practice that this is a usual question. Argument that the picture is clear | **Two rows and a machine.** The recommendation was taken without a separate answer of the owner, so it can still change |
 
-**No study was found** that counts how many people are wrong about n + 0, or that tests a picture of a calculation that stops (about six
+**No study was found** that counts how many people are wrong about n + 0, or that tests a picture of a calculation that stops (about eight
 searches: learners of Lean, Rocq and Agda, equality in types, lazy evaluation). So the recommendation is a reason, not a proof.
 
 What the research changed:
