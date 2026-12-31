@@ -27,7 +27,7 @@ export const PLAN = 7;
 export const TARGET = { folder: "Ben", name: "trip" } as const;
 
 export const TEXTS = {
-  4: "visa, map",
+  4: "visa, keys",
   7: "Oslo to Lima",
   // With the first slash, the path starts at the top. Without it, it starts in the folder of Ada.
   9: `/${TARGET.folder}/${TARGET.name}`,
