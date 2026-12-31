@@ -370,6 +370,8 @@ depend on the topic:
 - A scene at rest shows all of its caption, also at the first moment of a step.
 - On a phone, the page does not scroll by itself: not during play, and not when
   the Tab key goes to the playback part.
+- On a phone, the controls are directly below the words when the caption is in the
+  picture and the scene has no formula.
 - With the colors of a high contrast mode, the picture keeps its own colors.
 - Without WebGL, the words and the playback part stay.
 - The same moment always gives the same picture, and a link opens it.
