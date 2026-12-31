@@ -49,12 +49,14 @@ export function filmOf<Shot>(
   };
 }
 
-/** One number for each key. Many parts of a shot have this form. */
-export const forAll = <Key extends string>(keys: readonly Key[], value: (key: Key) => number) =>
-  Object.fromEntries(keys.map((key) => [key, value(key)])) as Readonly<Record<Key, number>>;
+/** One value for each key. Many parts of a shot have this form. */
+export const forAll = <Key extends string | number, Value>(
+  keys: readonly Key[],
+  value: (key: Key) => Value,
+) => Object.fromEntries(keys.map((key) => [key, value(key)])) as Readonly<Record<Key, Value>>;
 
 /** 1 for the keys in the list `bright`, and 0 for the others. */
-export const lit = <Key extends string>(keys: readonly Key[], bright: readonly Key[]) =>
+export const lit = <Key extends string | number>(keys: readonly Key[], bright: readonly Key[]) =>
   forAll(keys, (key) => (bright.includes(key) ? 1 : 0));
 
 /** When one text goes and another one comes at the same place, the first one is away before the second one shows. */

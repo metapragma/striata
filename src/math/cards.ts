@@ -14,7 +14,7 @@ import {
   type Surface,
   typeset,
 } from "./drawing";
-import { mix, smooth, within } from "./motion";
+import { mix, smooth } from "./motion";
 import { roundedBox } from "./outline";
 
 const LINE_PARTS = 32;
@@ -134,6 +134,3 @@ export function wire<Tone extends string>(
     dots: [dot("start", from, strength), dot("end", to, part >= 1 ? strength : 0)],
   };
 }
-
-/** For a text that comes to the place of another one: the other one is away before this one shows. */
-export const afterOther = (strength: number): number => smooth(within(strength, 0.5, 1));

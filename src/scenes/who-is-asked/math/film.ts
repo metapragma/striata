@@ -4,7 +4,7 @@
  */
 
 import { AWAY, type Reach, reachBetween, THERE } from "../../../math/cards";
-import { filmOf } from "../../../math/film";
+import { filmOf, forAll, lit } from "../../../math/film";
 import { mixAll } from "../../../math/motion";
 import {
   AFTER_MOVE,
@@ -66,21 +66,14 @@ export interface Shot {
   readonly free: number;
 }
 
-const all = <Key extends string | number, Value>(
-  keys: readonly Key[],
-  value: (key: Key) => Value,
-): Readonly<Record<Key, Value>> =>
-  Object.fromEntries(keys.map((key) => [key, value(key)])) as Readonly<Record<Key, Value>>;
-
-const ids = (on: readonly number[]): OfIds => all(IDS, (id) => (on.includes(id) ? 1 : 0));
-const machines = (on: readonly Machine[]): OfMachines =>
-  all(MACHINES, (machine) => (on.includes(machine) ? 1 : 0));
+const ids = (on: readonly number[]): OfIds => lit(IDS, on);
+const machines = (on: readonly Machine[]): OfMachines => lit(MACHINES, on);
 const linesTo = (on: readonly Machine[]) =>
-  all(MACHINES, (machine) => (on.includes(machine) ? THERE : AWAY));
-const bases = (on: readonly Base[]): OfBases => all(BASES, (base) => (on.includes(base) ? 1 : 0));
+  forAll(MACHINES, (machine) => (on.includes(machine) ? THERE : AWAY));
+const bases = (on: readonly Base[]): OfBases => lit(BASES, on);
 export const COUNTS = [1, 2, 3, 4] as const;
-const count = (number: number) => all(COUNTS, (one) => (one === number ? 1 : 0));
-const note = (shown: NoteId | null) => all(NOTE_IDS, (id) => (id === shown ? 1 : 0));
+const count = (number: number) => forAll(COUNTS, (one) => (one === number ? 1 : 0));
+const note = (shown: NoteId | null) => forAll(NOTE_IDS, (id) => (id === shown ? 1 : 0));
 
 const EMPTY: Shot = {
   hash: 0,
@@ -274,7 +267,7 @@ const SHOTS: readonly (readonly [name: string, shot: Shot])[] = [
  */
 function between(before: Shot, after: Shot, k: number): Shot {
   const lines = (from: Readonly<Record<number, Reach>>, to: Readonly<Record<number, Reach>>) =>
-    all(Object.keys(from).map(Number), (key) =>
+    forAll(Object.keys(from).map(Number), (key) =>
       reachBetween(from[key] ?? AWAY, to[key] ?? AWAY, k),
     );
   const now = mixAll(before, after, k);
