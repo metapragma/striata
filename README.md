@@ -1,19 +1,32 @@
 # striata
 
-Guided 3D scenes that explain concepts from mathematics and physics books.
+Moving pictures that explain the ideas of textbooks. Each scene answers one question
+from one part of a book, for example "Where can you cut a table and still join it back?".
 
-A scene is a directed explanation: it plays in steps, each step with a sentence
-and a formula. You can stop it, go to any moment, turn the camera, and take
-control of a parameter. The app runs in the browser only. There is no server.
+A scene plays in steps. Each step has one or more sentences, and many have a formula. You
+can stop it, go to any moment, and answer its questions. In some steps you change the
+picture yourself, and the numbers and the sentences follow. The idea decides the form: most
+pictures are flat, and an idea with three dimensions gets a 3D picture.
 
-Status: the parts for scenes, and two placeholder scenes that prove that the
-parts work together: one in 3D and one flat. All scenes have one look. See
-"The look" below.
+The app runs in the browser only. There is no server and no account: your browser keeps
+the moment at which you stopped.
 
-`join-look-up` and `serializable-mix` are samples of a finished scene. No other
-part needs them. The four scenes about normalization, `write-it-once`,
-`cut-and-join`, `when-to-cut` and `price-of-a-cut`, share the parts that cut a
-table. These are in `src/math/cut/`.
+## What is there
+
+- **The start page** shows the scenes by book and chapter, in the order to learn them, with
+  the question and the length of each. The start of a scene names the scenes to see first,
+  and its end leads to the next one.
+- **The scenes** are in `src/scenes/`, one folder for each. `src/scenes/books.ts`
+  names the books, about databases, operating systems and types, and their chapters. Not
+  every chapter has a scene yet. New scenes come often, so the list is not here: see the
+  start page.
+- **The reason for each picture** is in `research/`: which pictures were compared for the
+  idea, and why one was chosen.
+- **Two placeholder scenes**, one in 3D and one flat, are not from a book. They prove that
+  all parts work together, and a new scene starts as a copy of one of them. They are not on
+  the start page. `#placeholder-rotation` and `#placeholder-squares` open them.
+
+All scenes have one look. See "The look" below.
 
 ## Commands
 
@@ -32,7 +45,7 @@ The pnpm version is pinned in `package.json`.
 | `pnpm typecheck`  | TypeScript, all sub-projects.                                     |
 | `pnpm test`       | Unit and property tests (Vitest and fast-check).                  |
 | `pnpm test:deep`  | The same tests with 5000 random cases for each property.          |
-| `pnpm e2e`        | Builds the app, opens each scene in Chromium, and checks it.      |
+| `pnpm e2e`        | Builds the app, opens each scene in a browser, and checks it.     |
 | `pnpm check`      | All of the checks above.                                          |
 | `pnpm look <id>`  | Writes sheets with frames of one scene, and its sentences.        |
 
@@ -41,6 +54,10 @@ time. `pnpm e2e` writes one screenshot for each step of each scene to
 `artifacts/screenshots/`. They are for review by eye. The tests do not compare
 them with stored pictures. While you make a scene, `pnpm e2e --grep <scene id>` runs
 only its tests.
+
+The tests use Chromium. With `E2E_ENGINE=webkit`, they use WebKit, the engine of Safari,
+after `pnpm exec playwright install webkit`. GitHub runs both, so you do not need WebKit
+on your machine.
 
 On GitHub, the tests run in parts at the same time, and each part takes a share of the
 scenes. The check with the name `check` is green only if every part is green. The parts
@@ -116,12 +133,12 @@ src/
   timeline/    Pure: steps, interpolation, takeover, playback state.
   scenes/      One folder for each scene, the scene types, and the manifest. The manifest
                finds the scene folders by itself. `every-scene.test.ts` runs for every scene.
-  stage/       The 3D stage. The only place that uses three.js and React Three Fiber.
+  stage/       The picture. The only place that uses three.js and React Three Fiber.
                Also the page elements that lie on the picture: text, lines and click areas.
   ui/          Page parts: formula (KaTeX), caption, transport, controls.
   player/      The state of one playing scene (Zustand) and the clock.
   storage/     The only place that saves data. Browser storage is behind an interface.
-  design/      The look: colors, fonts and sizes as CSS variables. The page and the 3D stage both read them.
+  design/      The look: colors, fonts and sizes as CSS variables. The page and the picture both read them.
   app/         The start page, scene loading, links, and the way to the next scene.
   test/        Helpers for tests.
 public/        Files that the build copies: the licenses of the fonts.
@@ -130,7 +147,8 @@ e2e/           Browser tests. scenes.spec.ts runs for every scene folder. A scen
                way.spec.ts checks the start page and the way from scene to scene.
                fonts.spec.ts compares the measures of the letters with the browser.
 books/         Your local books. Git ignores the contents.
-research/      One folder for each book section: which pictures were compared, and why one was chosen.
+research/      One folder for each book section: which pictures were compared (README.md), and what
+               was chosen and why (choices.md).
 ```
 
 The tools enforce the borders:
