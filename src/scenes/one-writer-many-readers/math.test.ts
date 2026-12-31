@@ -565,7 +565,7 @@ describe("the film", () => {
         "x 1*!/y 0* . x 2*!/y 1* . x 3*!/y 2* . x 4*!/y 3* . | . x 1*/y 1*! . x 2*/y 2*! . x 3*/y 3*! . x 4*/y 4*! || 8 at 12345678 || It is called false sharing. In one test, two CPUs together were 4 to 7 times slower than one alone.",
       ],
       "In two pieces, they need 2 trips.": [
-        "x 1*!,. x 1*,. x 2*!,. x 2*,. x 3*!,. x 3*,. x 4*!,. x 4*,. | .,. .,y 1*! .,y 1* .,y 2*! .,y 2* .,y 3*! .,y 3* .,y 4*! || 2 at 12 || Do both count the same thing? Each one counts alone, and now and then somebody adds x and y.",
+        "x 1*!,. x 1*,. x 2*!,. x 2*,. x 3*!,. x 3*,. x 4*!,. x 4*,. | .,. .,y 1*! .,y 1* .,y 2*! .,y 2* .,y 3*! .,y 3* .,y 4*! || 2 at 12 || Do both count one thing? Let each count alone, and add x and y now and then.",
       ],
       "Back to three CPUs.": [". | . | ."],
       "Let a CPU read, or let it write.": ["5! 5 5 | . 5! 5 | . . 5! || 3 at 123"],

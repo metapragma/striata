@@ -22,10 +22,7 @@ export const NOTES = {
     "It is called false sharing. In one test, two CPUs",
     "together were 4 to 7 times slower than one alone.",
   ],
-  home: [
-    "Do both count the same thing? Each one counts",
-    "alone, and now and then somebody adds x and y.",
-  ],
+  home: ["Do both count one thing? Let each count", "alone, and add x and y now and then."],
 } as const;
 export type NoteId = keyof typeof NOTES;
 export const NOTE_IDS = Object.keys(NOTES) as readonly NoteId[];
