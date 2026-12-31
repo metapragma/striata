@@ -6,7 +6,8 @@
  * Pure: no graphics, no DOM.
  */
 import { boxAt } from "./cards";
-import type { Label, Paint, Surface } from "./drawing";
+import { edgesOf, type Label, type Paint, type Place, type Surface, typeset } from "./drawing";
+import { afterOther } from "./film";
 import { smooth, within } from "./motion";
 import { inMiddle } from "./parts";
 
@@ -81,6 +82,68 @@ export const barAt = <Tone extends string>(
     tone,
     look,
   );
+
+/** The space between the band and the place of its number, on each side. */
+const AROUND = 0.3;
+/** An upright band behind the rows, at one number. */
+export const bandBehind = <Tone extends string>(
+  form: LaneForm,
+  number: number,
+  [top, bottom]: readonly [top: number, bottom: number],
+  tone: Tone,
+  strength: number,
+): Surface<Tone> =>
+  boxAt<Tone>(
+    "band",
+    [xOf(form, number) - form.step / 2 - AROUND, top],
+    [form.step + 2 * AROUND, Math.max(0, bottom - top)],
+    RADIUS,
+    tone,
+    { strength },
+  );
+
+/** A large number, and the small words after it. */
+export function countAt<Tone extends string>(
+  key: string,
+  at: Place,
+  [n, words]: readonly [n: number, words: string],
+  sizes: { readonly large: number; readonly small: number },
+  tones: { readonly large: Paint<Tone>; readonly small: Paint<Tone> },
+  strength: number,
+): readonly Label<Tone>[] {
+  const more = { anchor: "start", strength } as const;
+  const large = typeset<Tone>(key, at, `${n}`, tones.large, "title", {
+    ...more,
+    size: sizes.large,
+  });
+  const after: Place = [edgesOf(large)[1] + 0.5 * sizes.small, at[1]];
+  return [
+    large,
+    typeset<Tone>(`${key} unit`, after, words, tones.small, "note", {
+      ...more,
+      size: sizes.small,
+    }),
+  ];
+}
+
+/** A short text, and how much of it is there. */
+export type Note = readonly [id: string, words: string, strength: number];
+/** Short texts that stand at one place, one after the other. A text is gone before the next one comes. */
+export const notesAt = <Tone extends string>(
+  notes: readonly Note[],
+  at: Place,
+  size: number,
+  tone: Paint<Tone>,
+): readonly Label<Tone>[] =>
+  notes
+    .filter(([, , strength]) => strength > 0)
+    .map(([id, words, strength]) =>
+      typeset<Tone>(`note ${id}`, at, words, tone, "note", {
+        anchor: "start",
+        size,
+        strength: afterOther(strength),
+      }),
+    );
 
 /** A color that comes over a part. `k`: how much of it is there. */
 export interface Layer<Tone extends string> {

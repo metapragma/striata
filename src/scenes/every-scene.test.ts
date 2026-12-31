@@ -27,20 +27,27 @@ const LONGEST_QUESTION = 72;
 
 const scenes: readonly Scene[] = await Promise.all(manifest.map(loadScene));
 
-function momentsOf(scene: Scene): number[] {
-  return Array.from({ length: Math.floor(scene.duration / EVERY) + 1 }, (_, i) => i * EVERY);
-}
+/** The words and the controls of a scene at a moment, without the picture. */
+type Moment = { readonly t: number } & Pick<Frame, "caption" | "formula" | "controls" | "question">;
+const momentsOfScenes = new Map<string, readonly Moment[]>();
 
-/** The moments at which a check fails, with the words of the scene there. */
-function wrong(
-  scene: Scene,
-  check: (frame: Frame) => boolean,
-  overrides: Overrides = NONE,
-): string[] {
-  return momentsOf(scene)
-    .map((t) => ({ t, frame: scene.frame(t, overrides) }))
-    .filter(({ frame }) => !check(frame))
-    .map(({ t, frame }) => `${t} s: ${frame.caption}`);
+/**
+ * The moments from the start to the end, if the person changes nothing. Most tests look at them,
+ * and a picture takes time, so each scene calculates them one time.
+ */
+function momentsOf(scene: Scene): readonly Moment[] {
+  const known = momentsOfScenes.get(scene.id);
+  if (known !== undefined) {
+    return known;
+  }
+  const length = Math.floor(scene.duration / EVERY) + 1;
+  const moments = Array.from({ length }, (_, i): Moment => {
+    const t = i * EVERY;
+    const { caption, formula, controls, question } = scene.frame(t, NONE);
+    return { t, caption, formula, controls, question };
+  });
+  momentsOfScenes.set(scene.id, moments);
+  return moments;
 }
 
 /** A value that the person can set with a control. */
@@ -124,13 +131,13 @@ function captionsAfterAnswers(scene: Scene): string[] {
     const every = Math.ceil(values.length / MANY_ANSWERS);
     const some = values.filter((_, i) => i % every === 0 || i === values.length - 1);
     return momentsOf(scene)
-      .filter((t) => scene.frame(t, NONE).controls.includes(control.key))
-      .flatMap((t) => some.map((value) => scene.frame(t, { [control.key]: value }).caption));
+      .filter(({ controls }) => controls.includes(control.key))
+      .flatMap(({ t }) => some.map((value) => scene.frame(t, { [control.key]: value }).caption));
   });
 }
 
 /** Words for a person: sentences, without the names of missing values. */
-function isText({ caption, formula }: Frame): boolean {
+function isText({ caption, formula }: Pick<Frame, "caption" | "formula">): boolean {
   return (
     /^\S.*[.?!]$/s.test(caption) &&
     !/undefined|NaN|null|Infinity/.test(`${caption} ${formula ?? ""}`)
@@ -201,7 +208,8 @@ describe.each(scenes.map((scene) => [scene.id, scene] as const))("the scene %s",
   });
 
   it("has full sentences at each moment", () => {
-    expect(wrong(scene, isText)).toEqual([]);
+    const wrong = momentsOf(scene).filter((moment) => !isText(moment));
+    expect(wrong.map(({ t, caption }) => `${t} s: ${caption}`)).toEqual([]);
   });
 
   test.prop([fc.double({ min: 0, max: 1, noNaN: true }), overridesOf(scene)])(
@@ -223,7 +231,7 @@ describe.each(scenes.map((scene) => [scene.id, scene] as const))("the scene %s",
 
   it("has room for each caption in the picture", () => {
     const all = new Set([
-      ...momentsOf(scene).map((t) => scene.frame(t, NONE).caption),
+      ...momentsOf(scene).map(({ caption }) => caption),
       ...captionsAtEnds(scene),
       ...captionsAfterAnswers(scene),
     ]);
@@ -249,7 +257,7 @@ describe.each(scenes.map((scene) => [scene.id, scene] as const))("the scene %s",
   });
 
   it("asks each question one time", () => {
-    const asked = momentsOf(scene).map((t) => scene.frame(t, NONE).question?.key ?? null);
+    const asked = momentsOf(scene).map(({ question }) => question?.key ?? null);
     const starts = asked.filter((key, i) => key !== null && key !== asked[i - 1]);
     expect(new Set(starts).size).toBe(starts.length);
   });
@@ -257,18 +265,17 @@ describe.each(scenes.map((scene) => [scene.id, scene] as const))("the scene %s",
   it("keeps an answer without a gap after its question", () => {
     // The page drops a value at a moment that does not offer its control. So an answer goes one
     // time, and the scene does not offer its control again after that.
-    const moments = momentsOf(scene).map((t) => ({ t, frame: scene.frame(t, NONE) }));
     for (const { key } of scene.controls.filter(({ kind }) => kind === "answer")) {
-      const offered = moments.filter(({ frame }) => frame.controls.includes(key));
+      const offered = momentsOf(scene).filter(({ controls }) => controls.includes(key));
       const [first, last] = [offered[0]?.t ?? 0, offered.at(-1)?.t ?? 0];
       expect(offered, key).toHaveLength((last - first) / EVERY + 1);
-      expect(offered[0]?.frame.question?.key, "the control starts with the question").toBe(key);
-      expect(offered.at(-1)?.frame.question, "the answer stays after the question").toBeNull();
+      expect(offered[0]?.question?.key, "the control starts with the question").toBe(key);
+      expect(offered.at(-1)?.question, "the answer stays after the question").toBeNull();
     }
   });
 
   it("offers each of its controls at some moment", () => {
-    const offered = new Set(momentsOf(scene).flatMap((t) => scene.frame(t, NONE).controls));
+    const offered = new Set(momentsOf(scene).flatMap(({ controls }) => controls));
     expect(scene.controls.map(({ key }) => key).filter((key) => !offered.has(key))).toEqual([]);
   });
 });

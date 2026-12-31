@@ -39,12 +39,13 @@ export const NOTES = {
   full: "A full page of the output goes to the disk.",
   next: "The next page of the same run takes the place.",
   twice: "Each page 2 times: for its run, and for the merge.",
-  writes: "We count reads. The sort also writes the 12 pages.",
+  writes: "We count reads. Each run is also written to the disk.",
   loads: "12 pages, 3 at a time: 4 runs.",
   one: "One place is always for the output.",
   anew: "The 2 new runs are read again.",
   pass: "Each page is read 3 times: 3 times 12 is 36.",
   many: "999 runs with 1000 pages each: 999,000 pages.",
+  jumps: "To jump less, a sort reads some pages of a run at once.",
 } as const;
 export type NoteId = keyof typeof NOTES;
 export const NOTE_IDS = Object.keys(NOTES) as readonly NoteId[];
@@ -210,6 +211,7 @@ export const FILM = filmOf(
     ["last", { ...merged("last", COUNT) }],
     ["3 times", { ...noBand, answer: 1, ...note("pass") }],
     ["many", { answer: 1, ...note("many") }],
+    ["less jumps", { answer: 1, ...note("jumps") }],
 
     ["try", { look: ownLook(OWN.places, OWN.out), going: "", ...band(OWN.out), own: 1 }],
   ]),
