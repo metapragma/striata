@@ -73,8 +73,7 @@ function cellsOf(shot: Shot): Readonly<Record<CellId, Cell>> {
   });
   return {
     "own type": cell("own type", "type", first.type, true),
-    // If both modules are there, everybody can see them. Only the choice is open.
-    "own value": cell("own value", "value", both || known ? first.values[values[own]] : null, true),
+    "own value": cell("own value", "value", known ? first.values[values[own]] : null, true),
     "other type": cell("other type", "type", second.type, both),
     "other value": cell("other value", "value", second.values[values[otherOf(shot)]], both),
     "new type": cell("new type", "type", done.includes("type") ? result.type : "", box),
