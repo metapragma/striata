@@ -10,6 +10,7 @@ import {
   typeset,
   visible,
 } from "../../../math/drawing";
+import { afterOther } from "../../../math/film";
 import { mix, mixAll, smooth, smoother, within } from "../../../math/motion";
 import {
   areaAt,
@@ -53,8 +54,6 @@ export interface Pressed extends Sent {
 const LINE = 0.5;
 /** The part of its strength that a line loses while it is quiet. */
 const QUIET = 0.35;
-/** A part that comes shows at the end of its way, after the other part has left. */
-const afterOther = (strength: number): number => smooth(within(strength, 0.5, 1));
 
 const plus = (a: Place, b: Place): Place => shifted(a, b[0], b[1]);
 
