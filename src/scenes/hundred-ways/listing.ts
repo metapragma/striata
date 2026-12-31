@@ -6,10 +6,10 @@ export const listing: SceneListing = {
   question: "How does a database find one key in a million so fast?",
   source: {
     book: "database-system-concepts",
-    chapter: "14, sections 14.3.1 and 14.3.2, and section 15.2",
+    chapter: "14, sections 14.3.1 and 14.3.2, and sections 15.2 and 15.3.1",
     pages: [
       [634, 640],
-      [692, 693],
+      [692, 695],
     ],
   },
   first: ["btree-split", "pay-for-the-jump"],
