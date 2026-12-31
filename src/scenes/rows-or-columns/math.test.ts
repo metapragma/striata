@@ -609,8 +609,10 @@ describe("the picture of a question", () => {
 
   test.prop([own])("has bright names for the columns and the sale of the question", (p) => {
     const { columns, row } = questionOf(p);
+    // The picture is made one time for all names. One time for each name is too slow.
+    const labels = labelsOf(model(p).drawing);
     const kOf = (key: string) => {
-      const tone = labelsOf(model(p).drawing).find((text) => text.key === key)?.parts[0]?.tone;
+      const tone = labels.find((text) => text.key === key)?.parts[0]?.tone;
       return typeof tone === "object" && tone.from === "muted" && tone.to === "text" ? tone.k : -1;
     };
     expect(PLACES.map((column) => kOf(`sales column ${column}`))).toEqual(

@@ -12,7 +12,7 @@ export const listing: SceneListing = {
       pages: [274, 283],
     },
   ],
-  first: ["pay-for-the-jump"],
+  first: [],
   place: 10,
   seconds: 116,
 };

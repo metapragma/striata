@@ -3,6 +3,10 @@
  * to the disk as one sorted run in one piece. A search looks at the runs from the newest one to the
  * oldest one, so from time to time a merge makes one run out of them, and writes the old rows again.
  *
+ * In the book, "merge each time" is the basic form of the tree, and the form with many runs is the
+ * stepped-merge index. Two points of the scene are true for real systems, but they are not in the book:
+ * a search stops at the newest run that has the row, and a log on the disk protects the rows in memory.
+ *
  * Pure mathematics. No graphics imports and no DOM. The parts are in `math/`: `rows.ts` has the
  * rows, the runs, the search and the costs, `look.ts` the lines of the rows, `film.ts` the shots,
  * `form.ts` the places of the two forms, and `draw.ts` the picture.
