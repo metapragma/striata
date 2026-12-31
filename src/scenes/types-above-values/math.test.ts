@@ -322,6 +322,10 @@ describe("the lines", () => {
     for (const p of [...SHOTS, ...CHOICES]) {
       for (const picture of picturesOf(p)) {
         const { lines, tiles, words, halves } = readIn(picture);
+        // Two modules stand on one place in each row.
+        const places = ["both type", "both value"].map((key) => strengthOf(picture, key));
+        const isShared = tiles.some(({ key }) => key === "other type");
+        expect(places, nameOf(p)).toEqual(isShared ? [1, 1] : [0, 0]);
         for (const { key, points } of lines) {
           for (const [x, y] of [points[0], points.at(-1)] as readonly Place[]) {
             const atTile = tiles.some(
