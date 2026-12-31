@@ -27,7 +27,7 @@ const file = "A file has 20 blocks in one piece.";
 const first = "To read, the arm must go there.";
 const jump = (m: JumpModel): string => `A jump takes about ${m.jump}.`;
 const block = (m: JumpModel): string => `Then it reads a block: ${m.block}.`;
-const others = "The others follow at once.";
+const others = "The others follow without a jump.";
 const row = (m: JumpModel): string => `The whole file takes ${m.inOne}.`;
 
 const cut = "Now the file is in twenty pieces.";
@@ -47,7 +47,7 @@ const hundredth = "Now it is only a hundredth.";
 
 const noArm = "An SSD has no arm. It is faster.";
 const closer = (m: JumpModel): string => `But a jump still costs ${m.ssdRatio} blocks.`;
-const together = "An SSD does many jumps at once.";
+const together = "It can do many jumps at once.";
 const memory = "In memory, the jump costs less.";
 
 const explore = (m: JumpModel): string =>
