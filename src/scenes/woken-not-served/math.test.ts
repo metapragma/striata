@@ -559,7 +559,7 @@ describe("the picture", () => {
     ["Ben goes", [], []],
     ["Ada is inside", [], []],
     ["wrong", ["if (no bread) wait"], ["Ada takes bread that is not there."]],
-    ["loop", ["while (no bread) wait"], []],
+    ["loop", ["while (no bread) wait"], ["Many locks do not keep the order of the line."]],
     ["Ada sleeps", ["while (no bread) wait"], []],
     ["Dan comes", [], []],
   ])("has at the shot %s this code and this note", (shot, code, note) => {

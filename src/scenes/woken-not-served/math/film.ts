@@ -21,6 +21,7 @@ import {
 export const NOTES = {
   names: ["Bench: condition variable.", "Call: signal. Room: lock."],
   wrong: ["Ada takes bread that is not there."],
+  order: ["Many locks do not keep the order of the line."],
 } as const;
 export type NoteId = keyof typeof NOTES;
 export const NOTE_IDS = Object.keys(NOTES) as readonly NoteId[];
@@ -112,7 +113,7 @@ const DAYS = [
     ["Ada is inside", [enters]],
 
     ["wrong", [], { ...code("if"), ...note("wrong"), nothing: 1 }],
-    ["loop", [], code("while")],
+    ["loop", [], { ...code("while"), ...note("order") }],
     ["Ada sleeps", [sleeps], code("while")],
     ["Dan comes", [comes("Dan")]],
     ["Dan is inside", [enters]],

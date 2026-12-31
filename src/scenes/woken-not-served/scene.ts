@@ -158,7 +158,7 @@ export const scene = defineScene<BakeryParams, BakeryModel>({
         go(0.6, "wrong", wrong),
         rest(3, wrong),
         go(0.6, "loop", loop),
-        rest(2.4, loop),
+        rest(4, loop),
         go(1.3, "Ada sleeps", again),
         rest(1.2, again),
         go(0.7, "Dan comes", dan),

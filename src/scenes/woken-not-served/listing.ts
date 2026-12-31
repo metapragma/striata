@@ -15,5 +15,5 @@ export const listing: SceneListing = {
   },
   first: ["lost-wakeup"],
   place: 20,
-  seconds: 114,
+  seconds: 116,
 };

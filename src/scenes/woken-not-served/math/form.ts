@@ -96,6 +96,7 @@ export const WIDE: Form = {
   notes: {
     names: { at: [LEFT, 46.6], line: null },
     wrong: { at: [-22, 46.6], line: null },
+    order: { at: [-14, 46.6], line: null },
   },
 };
 
@@ -138,5 +139,6 @@ export const TALL: Form = {
   notes: {
     names: { at: [-38.4, 40], line: 5 },
     wrong: { at: [-38.4, 42.4], line: null },
+    order: { at: [-38.4, 42.4], line: null },
   },
 };

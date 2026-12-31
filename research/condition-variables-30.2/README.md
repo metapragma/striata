@@ -116,6 +116,8 @@ go in, sit down, wake somebody, go out. The same at each moment: each person is 
   this call can wake another customer.
 - Practice: a signal is "a hint", and nothing stops another process from going in before the woken one ([Lampson and Redell 1980](https://research.cs.wisc.edu/areas/os/Qual/papers/mesa.pdf), part). The price of the
   Mesa rule is one more look after a wait. The rule of Hoare costs more process switches (the same source).
+- Practice: the first one in the line does not always go in first. The usual lock of Java promises no order at all, and only its "fair" form prefers the thread that waits longest
+  ([ReentrantLock](https://cr.openjdk.org/~alanb/sc/api/java.base/java/util/concurrent/locks/ReentrantLock.html)). So to be first in the line is no proof, and a note in the scene says this.
 - Practice: POSIX asks for a loop too, and it allows wake-ups without a reason
   ([POSIX](https://man7.org/linux/man-pages/man3/pthread_cond_broadcast.3p.html)).
 - Measured, for moving pictures of three classic problems with threads, one of them with a monitor: 34 students volunteered, and 22 took part. In a test two weeks later there was no clear difference to a textbook
