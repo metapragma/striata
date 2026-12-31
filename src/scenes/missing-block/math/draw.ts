@@ -5,7 +5,6 @@ import {
   type Drawing,
   inkOn,
   type Label,
-  type Paint,
   type Place,
   type Surface,
   typeset,
@@ -16,6 +15,7 @@ import { bandBehind, rowAt, xOf } from "../../../math/lanes";
 import { joined, type Layer, lineAround } from "../../../math/layers";
 import { mix, smooth, within } from "../../../math/motion";
 import { HALF_WORD, inMiddle, noteLines } from "../../../math/parts";
+import { blend } from "../../../math/recovery/parts";
 import {
   COLUMNS,
   type Column,
@@ -55,9 +55,6 @@ const rowBox = ({ lanes }: Form): readonly [left: number, width: number] => [
   lanes.left + 0.05 * lanes.step,
   (COLUMNS.length - 0.1) * lanes.step,
 ];
-
-const blend = (from: Tone, to: Tone, k: number): Paint<Tone> =>
-  k <= 0 ? from : k >= 1 ? to : { from, to, k };
 
 /** One bit: its place, its color, and its number. In the middle of a change, no number is there. */
 function drawCell(
@@ -107,7 +104,6 @@ function drawCell(
 
 /** The price leaves its card before the bits come. */
 const bitsPart = ({ now }: Moment): number => smooth(within(now.bits, 0.35, 0.8));
-const cardPart = ({ now }: Moment): number => 1 - smooth(within(now.bits, 0.35, 0.8));
 
 /** The name of a disk, its card, its price, and the words about it. */
 function drawDisk(form: Form, moment: Moment, disk: Disk): Partial<Layer<Tone>> {
@@ -117,8 +113,8 @@ function drawDisk(form: Form, moment: Moment, disk: Disk): Partial<Layer<Tone>> 
   const [left, width] = rowBox(form);
   const shows = disk === EXTRA ? extra : 1;
   const there = Math.max(...moment.cells[disk].map((cell) => cell.there));
-  const { words, strength } = moment.prices[disk];
-  const card = cardPart(moment) * shows;
+  const { text, strength } = moment.prices[disk];
+  const card = (1 - bitsPart(moment)) * shows;
   const box = (key: string, tone: Tone, light: number, part: number): Surface<Tone> =>
     boxAt<Tone>(
       `${key} ${disk}`,
@@ -129,8 +125,8 @@ function drawDisk(form: Form, moment: Moment, disk: Disk): Partial<Layer<Tone>> 
       { light, strength: part },
     );
   const says = moment.status[disk];
-  const broken = says.words === "broken" ? says.strength : 0;
-  const line = status.words[says.words as keyof typeof status.words] ?? "";
+  const broken = says.text === "broken" ? says.strength : 0;
+  const line = status.words[says.text as keyof typeof status.words] ?? "";
   return {
     surfaces: [box("card place", "empty", 0, card), box("card", toneOf(disk), 1, card * there)],
     labels: [
@@ -142,13 +138,13 @@ function drawDisk(form: Form, moment: Moment, disk: Disk): Partial<Layer<Tone>> 
         "value",
         { anchor: "start", size: names.size, strength: shows },
       ),
-      inMiddle<Tone>(`card price ${disk}`, [left + width / 2, y], words, "dark", price.card, {
+      inMiddle<Tone>(`card price ${disk}`, [left + width / 2, y], text, "dark", price.card, {
         strength: strength * (1 - smooth(within(bits, 0, 0.35))),
       }),
       inMiddle<Tone>(
         `price ${disk}`,
         [price.x, y],
-        words,
+        text,
         found[disk] > 0
           ? blend("text", "answer", found[disk])
           : blend("text", "muted", 1 - bright[disk]),

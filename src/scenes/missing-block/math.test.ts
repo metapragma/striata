@@ -234,6 +234,9 @@ const countsOf = (picture: Picture): readonly string[] =>
     }
     const places = [number, word].map((text) => columnAt(picture, text));
     expect(places).toEqual([one, one]);
+    // From the top: the last row, the number, its word.
+    const heights = [boxOf(picture, `place ${EXTRA} 1`).bottom, middleOf(number)[1], word.at[1]];
+    expect(heights).toEqual([...heights].sort((a, b) => a - b));
     return `${textIn(number)} ${textIn(word)}`;
   });
 /** The same, from the signs that a person reads. */
@@ -265,7 +268,6 @@ const GRIDS: Readonly<Record<string, readonly string[]>> = {
   "extra back": [ONE, TWO, THREE, FOUR, EXTRA_ROW],
   parity: [ONE, TWO, THREE, FOUR, EXTRA_ROW],
   price: [ONE, TWO, NEW_THREE, FOUR, EXTRA_ROW],
-  "two odd": [ONE, TWO, NEW_THREE, FOUR, EXTRA_ROW],
   follow: [ONE, TWO, NEW_THREE, FOUR, NEW_EXTRA],
   reads: [ONE, TWO, NEW_THREE, FOUR, NEW_EXTRA],
   turns: [ONE, TWO, NEW_THREE, FOUR, NEW_EXTRA],
@@ -307,6 +309,8 @@ describe("the picture", () => {
         expect([shot, gridOf(picture)]).toEqual([shot, grid]);
         const counts = shot === "bits" ? COLUMNS.map(() => "") : countsFrom(grid);
         expect([shot, countsOf(picture)]).toEqual([shot, counts]);
+        const name = shot === "bits" ? undefined : "number of 1s";
+        expect([shot, wordsAt(picture, "counts")]).toEqual([shot, name]);
       }
     }
   });
@@ -334,7 +338,7 @@ describe("the picture", () => {
         for (const one of DATA) {
           // The price is at one place only.
           expect(labelOf(picture, `${isCard ? "" : "card "}price ${one}`)).toBe(undefined);
-          const text = labelOf(picture, `price ${one}`);
+          const text = labelOf(picture, `${isCard ? "card " : ""}price ${one}`);
           expect(text === undefined || diskAt(picture, text) === one).toBe(true);
         }
       }
@@ -647,7 +651,6 @@ describe("the picture", () => {
     const extraBits = CHANGED.map((one) => `${EXTRA} ${one}`);
     const expected: Readonly<Record<string, readonly string[]>> = {
       price: newBits,
-      "two odd": newBits,
       follow: [...newBits, ...extraBits],
       reads: [...newBits, ...extraBits],
       wrong: [`1 ${WRONG}`],
@@ -725,7 +728,7 @@ describe("the picture", () => {
         const { cells, prices: said, status } = FILM.at(shotOf(from) + k);
         const isLast = (cells[one].at(-1)?.there ?? 0) > 0;
         const isThere = [said[one], status[one]].some(
-          ({ words, strength }) => strength > 0 && !["", "broken"].includes(words),
+          ({ text, strength }) => strength > 0 && !["", "broken"].includes(text),
         );
         expect([from, k, isThere && !isLast]).toEqual([from, k, false]);
       }
@@ -940,7 +943,7 @@ describe("the words", () => {
     // The person sees the question before the bit.
     for (const [i, { caption }] of PLAYED.entries()) {
       if (caption === "Which bit was in column 1?") {
-        expect(["111100", "011001"]).not.toContain(gridOf(FILMED[i]?.drawing ?? at("ask"))[1]);
+        expect(gridOf(FILMED[i]?.drawing ?? at("ask"))[1]).toMatch(/^[.?]\.{5}$/);
       }
     }
   });
@@ -1030,6 +1033,9 @@ describe("the words", () => {
     expect(COLUMNS.length).toBe(6);
     expect(NOTES.copies.join(" ")).toContain("four prices would need four more disks.");
     expect(DATA.length).toBe(4);
+    // RAID 5 has one extra row in turns, and RAID 6 has two of them.
+    expect(NOTES.turns.join(" ")).toContain("in RAID 5, each disk has the extra row for some");
+    expect(NOTES.six.join(" ")).toContain("any two lost disks can come back");
     expect(NOTES.pairs.join(" ")).toBe(
       `In each column, two answers fit: ${COLUMNS.map(() => 2).join(" × ")} = ${answersFor(2)} pairs.`,
     );

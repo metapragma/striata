@@ -1,4 +1,5 @@
 /** The shots of the scene, in order, and the picture between two shots. */
+import { turn, type Word } from "../../../math/cut/words";
 import { filmWith, forAll, lit, shotsFrom } from "../../../math/film";
 import { mix, mixAll, smooth, smoother, staggered, within } from "../../../math/motion";
 import { numberNow } from "../../../math/recovery/parts";
@@ -73,7 +74,7 @@ export interface Shot {
   readonly asked: number;
   /** 1: all lost bits have a question mark. */
   readonly unknown: number;
-  /** 1: the row comes from the other rows. */
+  /** 1: the row was lost, and the other rows gave it back. */
   readonly found: OfDisks<number>;
   /** 0: the scene does not talk about this disk. */
   readonly bright: OfDisks<number>;
@@ -170,7 +171,6 @@ const SHOTS = shotsFrom<Shot>(START, ONCE, [
   ["parity", { found: all(0), status: all(""), ...note("name") }],
 
   ["price", { rows: { ...later, [EXTRA]: first[EXTRA] }, ...marks("changed") }],
-  ["two odd", marks("changed")],
   ["follow", { rows: later, ...marks("changed", "follow") }],
   [
     "reads",
@@ -198,11 +198,6 @@ const SHOTS = shotsFrom<Shot>(START, ONCE, [
   ["own", { rows: later, ...note("own") }],
 ]);
 
-/** Some words, and how well they show. */
-export interface Said {
-  readonly words: string;
-  readonly strength: number;
-}
 /** One bit of a disk: 0, 1, or on its way between them, and how much of it is there. */
 export interface Cell {
   readonly value: number;
@@ -214,8 +209,8 @@ export interface Moment {
   readonly cells: OfDisks<readonly Cell[]>;
   /** The number of 1s in each column. */
   readonly ones: readonly { readonly count: number; readonly strength: number }[];
-  readonly prices: OfDisks<Said>;
-  readonly status: OfDisks<Said>;
+  readonly prices: OfDisks<Word>;
+  readonly status: OfDisks<Word>;
   readonly band: { readonly at: number; readonly strength: number };
   /** The numbers of a shot that can be between two values. */
   readonly now: Pick<
@@ -292,16 +287,6 @@ function bandBetween(before: Shot, after: Shot, k: number): Moment["band"] {
   };
 }
 
-/** Words that change: the old ones are away before the new ones come. */
-function saidBetween(before: string, after: string, k: number, comes: number): Said {
-  if (before === after) {
-    return { words: after, strength: 1 };
-  }
-  return k < 0.5
-    ? { words: before, strength: 1 - smooth(within(k, 0, 0.45)) }
-    : { words: after, strength: smooth(within(k, comes, 1)) };
-}
-
 /** The words after a row that the rule fills come with its last bit. */
 const LAST = 0.9;
 
@@ -328,10 +313,8 @@ function between(before: Shot, after: Shot, k: number): Moment {
       const [count, strength] = numberNow({ from, to, k: way });
       return { count, strength };
     }),
-    prices: forAll(DISKS, (disk) =>
-      saidBetween(priceIn(before, disk), priceIn(after, disk), k, comes),
-    ),
-    status: forAll(DISKS, (disk) => saidBetween(before.status[disk], after.status[disk], k, comes)),
+    prices: forAll(DISKS, (disk) => turn(priceIn(before, disk), priceIn(after, disk), k, comes)),
+    status: forAll(DISKS, (disk) => turn(before.status[disk], after.status[disk], k, comes)),
     band: bandBetween(before, after, k),
     now: {
       bits: mix(before.bits, after.bits, k),

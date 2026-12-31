@@ -8,7 +8,7 @@ import { hasBit } from "../../../math/bits";
 /** The columns, from the first bit of a row to the last one. */
 export const COLUMNS = [1, 2, 3, 4, 5, 6] as const;
 export type Column = (typeof COLUMNS)[number];
-/** A row is one of these numbers of rows: 64 for six bits. */
+/** So many different rows are possible: 64 with six bits. A row is a number from 0 to 63. */
 export const VALUES = 2 ** COLUMNS.length;
 
 /** The disks, from the top of the picture. The last one is the extra disk. */

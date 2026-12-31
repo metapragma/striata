@@ -65,7 +65,7 @@ export function boxAt(at: Place, width: number, height: number, radius: number):
 }
 
 /** A color between two meanings, without a change at both ends. */
-export function blend(from: Tone, to: Tone, k: number): Paint<Tone> {
+export function blend<Of extends string>(from: Of, to: Of, k: number): Paint<Of> {
   return k <= 0 ? from : k >= 1 ? to : { from, to, k };
 }
 

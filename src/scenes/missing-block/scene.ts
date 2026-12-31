@@ -170,8 +170,7 @@ export const scene = defineScene<DisksParams, DisksModel>({
       beats: [
         go(1.2, "price", price),
         rest(1.6, price),
-        go(0.2, "two odd", twoOdd),
-        rest(2, twoOdd),
+        rest(2.2, twoOdd),
         go(1, "follow", follow),
         rest(1.8, follow),
         go(0.6, "reads", reads),
