@@ -1,6 +1,6 @@
 /** The shots of the scene, in order. The timeline goes from shot to shot. */
 import { DEVICES } from "../../../math/disk/time";
-import { type Film, filmOf } from "../../../math/film";
+import { filmOf, shotsFrom } from "../../../math/film";
 import type { Range } from "../../../math/range";
 import { blocksWith, LARGE, LIMIT, PERCENT } from "./large";
 import type { Key } from "./table";
@@ -104,71 +104,68 @@ const START: Shot = {
 
 type Change = Partial<Shot>;
 
-function filmFrom(start: Shot, changes: readonly (readonly [string, Change])[]): Film<Shot> {
-  let now = start;
-  return filmOf(
-    changes.map(([name, change]) => {
-      now = { ...now, notes: note(), ...change };
-      return [name, now];
-    }),
-  );
-}
-
 /** The names of the six shots in which a question reads one row after the other. */
 export const readsOf = (what: string): readonly string[] =>
   Array.from({ length: SIX }, (_, i) => `${what} ${i + 1}`);
 const reading = (what: string, readAfter: (rows: number) => Each): readonly [string, Change][] =>
   readsOf(what).map((shot, i) => [shot, { read: readAfter(i + 1), memory: 1 }]);
 
-export const FILM = filmFrom(START, [
-  ["file", {}],
-  ["ids", { shows: only("id") }],
-  ["4 to 9", { asks: only("id") }],
-  ...reading("id", (rows) => ({ id: rows, name: 0 })),
-  ["2", { memory: 0, answer: only("id") }],
+export const FILM = filmOf(
+  shotsFrom(START, { notes: note() }, [
+    ["file", {}],
+    ["ids", { shows: only("id") }],
+    ["4 to 9", { asks: only("id") }],
+    ...reading("id", (rows) => ({ id: rows, name: 0 })),
+    ["2", { memory: 0, answer: only("id") }],
 
-  ["names", { shows: { id: 1, name: 1 }, asks: only(null), answer: only(null) }],
-  ["Bo to Gus", { asks: only("name") }],
-  ...reading("name", (rows) => ({ id: SIX, name: rows })),
-  ["6", { memory: 0, answer: only("name") }],
-  ["4", { whole: 1 }],
+    ["names", { shows: { id: 1, name: 1 }, asks: only(null), answer: only(null) }],
+    ["Bo to Gus", { asks: only("name") }],
+    ...reading("name", (rows) => ({ id: SIX, name: rows })),
+    ["6", { memory: 0, answer: only("name") }],
+    ["4", { whole: 1 }],
 
-  ["again", { again: 1 }],
-  ["all", { again: 0 }],
-  ["six ids", { asks: only("id"), answer: only("id") }],
+    ["again", { again: 1 }],
+    ["all", { again: 0 }],
+    ["six ids", { asks: only("id"), answer: only("id") }],
 
-  ["names away", { asks: only(null), answer: only(null), gone: only("name") }],
-  ["names again", { asks: only("name"), read: { id: SIX, name: 0 } }],
-  ["places", { listed: 1, gone: only(null) }],
-  ["list", { list: 1 }],
-  ...reading("sorted", (rows) => ({ id: SIX, name: rows })),
-  ["3", { memory: 0, answer: only("name") }],
+    ["names away", { asks: only(null), answer: only(null), gone: only("name") }],
+    ["names again", { asks: only("name"), read: { id: SIX, name: 0 } }],
+    ["places", { listed: 1, gone: only(null) }],
+    ["list", { list: 1 }],
+    ...reading("sorted", (rows) => ({ id: SIX, name: rows })),
+    ["3", { memory: 0, answer: only("name") }],
 
-  [
-    "million",
-    { there: 0, answer: only(null), bills: { whole: 1, index: 0, sorted: 0 }, notes: note("size") },
-  ],
-  [
-    "one",
-    {
-      read: only(null),
-      listed: 0,
-      list: 0,
-      bills: { whole: 1, index: 1, sorted: 0 },
-      notes: note("apart"),
-    },
-  ],
-  ["limit", { rows: Math.log10(LIMIT), limit: 1, notes: note("apart") }],
-  ["percent", { rows: Math.log10(PERCENT), limit: 0, notes: note("apart") }],
-  ["less", { bills: { whole: 1, index: 1, sorted: 1 }, notes: note("gaps") }],
+    [
+      "million",
+      {
+        there: 0,
+        answer: only(null),
+        bills: { whole: 1, index: 0, sorted: 0 },
+        notes: note("size"),
+      },
+    ],
+    [
+      "one",
+      {
+        read: only(null),
+        listed: 0,
+        list: 0,
+        bills: { whole: 1, index: 1, sorted: 0 },
+        notes: note("apart"),
+      },
+    ],
+    ["limit", { rows: Math.log10(LIMIT), limit: 1, notes: note("apart") }],
+    ["percent", { rows: Math.log10(PERCENT), limit: 0, notes: note("apart") }],
+    ["less", { bills: { whole: 1, index: 1, sorted: 1 }, notes: note("gaps") }],
 
-  ["back", { there: 1, bills: { whole: 0, index: 0, sorted: 0 } }],
-  ["turned", { turned: 1 }],
-  ["turned names", { read: { id: 0, name: SIX } }],
-  ["3, not 6", { answer: only("name") }],
-  ["turned ids", { asks: only("id"), answer: only(null) }],
-  ["all ids", { read: { id: SIX, name: SIX } }],
-  ["6, not 2", { answer: only("id") }],
+    ["back", { there: 1, bills: { whole: 0, index: 0, sorted: 0 } }],
+    ["turned", { turned: 1 }],
+    ["turned names", { read: { id: 0, name: SIX } }],
+    ["3, not 6", { answer: only("name") }],
+    ["turned ids", { asks: only("id"), answer: only(null) }],
+    ["all ids", { read: { id: SIX, name: SIX } }],
+    ["6, not 2", { answer: only("id") }],
 
-  ["try", { own: 1 }],
-]);
+    ["try", { own: 1 }],
+  ]),
+);

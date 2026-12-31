@@ -1,6 +1,6 @@
 /** The shots of the scene, in order. The timeline goes from shot to shot. */
 import { DEVICES, timeFor, timeWords } from "../../../math/disk/time";
-import { type Film, filmOf, lit } from "../../../math/film";
+import { filmOf, lit, shotsFrom } from "../../../math/film";
 import { askedOn, type Page, wayTo } from "./tree";
 
 /** The signs that fit on a page. A page with 99 signs has 100 parts. */
@@ -116,46 +116,38 @@ const START: Shot = {
   own: 0,
 };
 
-function filmFrom(start: Shot, changes: readonly (readonly [string, Partial<Shot>])[]): Film<Shot> {
-  let now = start;
-  return filmOf(
-    changes.map(([name, change]) => {
-      now = { ...now, notes: note(null), ...change };
-      return [name, now];
-    }),
-  );
-}
-
 /** The questions on the first pages of the way. */
 const askedOnFirst = (pages: number): number => askedOn(FULL_WAY.slice(0, pages));
 
-export const FILM = filmFrom(START, [
-  ["keys", {}],
-  // The sign of a question comes in the middle of its time, and then one half gets bright.
-  ["sign", { asked: 0.65 }],
-  ["half", { asked: 1 }],
-  ["page", { near: 0, paged: 1, read: 1 }],
-  ["four", { asked: 4 }],
-  ["one", { asked: askedOnFirst(1) }],
-  ["two", { asked: askedOnFirst(2) }],
-  ["all", { asked: QUESTIONS, found: 1 }],
-  ["time", { time: 1, notes: note("disk") }],
+export const FILM = filmOf(
+  shotsFrom(START, { notes: note(null) }, [
+    ["keys", {}],
+    // The sign of a question comes in the middle of its time, and then one half gets bright.
+    ["sign", { asked: 0.65 }],
+    ["half", { asked: 1 }],
+    ["page", { near: 0, paged: 1, read: 1 }],
+    ["four", { asked: 4 }],
+    ["one", { asked: askedOnFirst(1) }],
+    ["two", { asked: askedOnFirst(2) }],
+    ["all", { asked: QUESTIONS, found: 1 }],
+    ["time", { time: 1, notes: note("disk") }],
 
-  ["merged", { merged: 1, notes: note("disk") }],
-  ["numbers", { numbers: 1 }],
-  ["folded", { folded: 1 }],
-  ["first", { at: atPage("first") }],
-  ["middle", { at: atPage("middle") }],
-  ["last", { at: atPage("last") }],
+    ["merged", { merged: 1, notes: note("disk") }],
+    ["numbers", { numbers: 1 }],
+    ["folded", { folded: 1 }],
+    ["first", { at: atPage("first") }],
+    ["middle", { at: atPage("middle") }],
+    ["last", { at: atPage("last") }],
 
-  ["full", { at: atPage(null), notes: note("loose") }],
-  ["million", { grown: 1, notes: note("half") }],
-  ["most", { grown: 2 }],
+    ["full", { at: atPage(null), notes: note("loose") }],
+    ["million", { grown: 1, notes: note("half") }],
+    ["most", { grown: 2 }],
 
-  ["counts", { counts: 1 }],
-  ["upper", { framed: 1 }],
-  ["memory", { memory: 1 }],
-  ["data", { notes: note("data") }],
+    ["counts", { counts: 1 }],
+    ["upper", { framed: 1 }],
+    ["memory", { memory: 1 }],
+    ["data", { notes: note("data") }],
 
-  ["try", { own: 1, framed: 0, memory: 0, notes: note("slow") }],
-]);
+    ["try", { own: 1, framed: 0, memory: 0, notes: note("slow") }],
+  ]),
+);
