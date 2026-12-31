@@ -3,15 +3,22 @@ import { areaInRow, boxAt, boxInRow, cornersOf } from "../../../math/cards";
 import {
   type Area,
   type Drawing,
-  edgesOf,
   type Label,
   type Paint,
-  type Surface,
   typeset,
   visible,
 } from "../../../math/drawing";
 import { afterOther } from "../../../math/film";
-import { barAt, inLayers, numberAt, rowAt, xOf } from "../../../math/lanes";
+import {
+  bandBehind,
+  barAt,
+  countAt,
+  inLayers,
+  notesAt,
+  numberAt,
+  rowAt,
+  xOf,
+} from "../../../math/lanes";
 import { mix, unit, within } from "../../../math/motion";
 import { HALF_WORD } from "../../../math/parts";
 import { NOTE_IDS, NOTES, type Shot } from "./film";
@@ -99,20 +106,6 @@ function drawRows(form: Form, look: Look) {
   return { surfaces: [...homes, ...bars, ...rows], labels };
 }
 
-/** An upright band behind the rows, on the number that the scene talks about. */
-const drawBand = (form: Form, { band, bandShows }: Shot): Surface<Tone> => {
-  const { left, step, room } = form;
-  const reach = 0.6;
-  return boxAt<Tone>(
-    "band",
-    [left + (band - 1) * step - reach / 2, room.top - 0.4],
-    [step + reach, room.height + 0.8],
-    RADIUS,
-    "empty",
-    { strength: bandShows },
-  );
-};
-
 /**
  * The names of the lines come when the rows are almost at their lines, and they go before the rows
  * go. So on a phone, no row goes over a name on its way to another line.
@@ -172,18 +165,19 @@ function drawCount(form: Form, { look, answer, own }: Shot): readonly Text[] {
     ["total", readsOf(Math.round(look.places)), "pages read at the end", own],
   ] as const;
   const tone: Paint<Tone> = { from: "text", to: "answer", k: answer };
-  return counts.flatMap(([key, read, words, shows]) => {
-    if (shows === 0) {
-      return [];
-    }
-    const more = { anchor: "start", strength: afterOther(shows) } as const;
-    const large = typeset<Tone>(key, [-form.half, y], `${read}`, tone, "title", { ...more, size });
-    const at = [edgesOf(large)[1] + 0.5 * form.small, y] as const;
-    return [
-      large,
-      typeset<Tone>(`${key} unit`, at, words, "text", "note", { ...more, size: form.small }),
-    ];
-  });
+  const sizes = { large: size, small: form.small };
+  return counts.flatMap(([key, read, words, shows]) =>
+    shows === 0
+      ? []
+      : countAt<Tone>(
+          key,
+          [-form.half, y],
+          [read, words],
+          sizes,
+          { large: tone, small: "text" },
+          afterOther(shows),
+        ),
+  );
 }
 
 /** The note of the last step: how to begin, or where the next row is. */
@@ -212,15 +206,7 @@ function drawNotes(form: Form, moment: Moment): readonly Text[] {
     ...NOTE_IDS.map((id) => [id, NOTES[id], notes[id]] as const),
     ["own", ownNote(moment), own] as const,
   ];
-  return texts
-    .filter(([, , strength]) => strength > 0)
-    .map(([id, words, strength]) =>
-      typeset<Tone>(`note ${id}`, [-form.half, form.note], words, "text", "note", {
-        anchor: "start",
-        size: form.small,
-        strength: afterOther(strength),
-      }),
-    );
+  return notesAt<Tone>(texts, [-form.half, form.note], form.small, "text");
 }
 
 /** In the last step, a click on a place sets the memory, and a click on a row moves the merge to it, if there is one. */
@@ -258,9 +244,13 @@ export function draw(form: Form, moment: Moment): Drawing<Tone> {
   const shot = sceneOf(moment);
   const rows = drawRows(form, shot.look);
   const memory = drawPlaces(form, shot);
+  // The band is behind all lines.
+  const { top, height } = form.room;
+  const ends = [top - 0.4, top + height + 0.4] as const;
+  const band = bandBehind<Tone>(form, shot.band, ends, "empty", shot.bandShows);
   return {
     boxes: [],
-    surfaces: visible([drawBand(form, shot), ...rows.surfaces, ...memory.surfaces]),
+    surfaces: visible([band, ...rows.surfaces, ...memory.surfaces]),
     lines: [],
     dots: [],
     labels: visible([
