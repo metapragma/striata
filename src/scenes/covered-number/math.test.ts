@@ -1,6 +1,6 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
-import type { Drawing } from "../../math/drawing";
+import { type Drawing, edgesOf, type Paint } from "../../math/drawing";
 import { areasOnAreas, boundsOf } from "../../test/area";
 import { restsOf } from "../../test/film";
 import {
@@ -62,6 +62,9 @@ const picturesOf = (p: SumParams): readonly Drawing<string>[] => {
   const { drawing, tall } = model(p);
   return [drawing, tall];
 };
+/** The name of a color. Between two colors, it is the one that shows more. */
+const toneOf = (tone: Paint<string>): string =>
+  typeof tone === "string" ? tone : tone.k > 0.5 ? tone.to : tone.from;
 const nameOf = ({ shot, first, second, cover, looks }: SumParams): string =>
   shot === LAST ? `try ${first} ${second} ${cover} ${looks}` : `${FILM.names[shot] ?? shot}`;
 
@@ -186,7 +189,7 @@ function readIn(picture: Drawing<string>) {
       key: label.key,
       text: textOf(picture, label.key) ?? "",
       letters: lettersOf(label),
-      tone: label.parts.map(({ tone }) => tone).join(),
+      tone: label.parts.map(({ tone }) => toneOf(tone)).join(),
     }));
   const textIn = (key: string): string =>
     words
@@ -292,7 +295,7 @@ const BY_HAND: readonly (readonly [
   ["waits", "n + 0", "n  (n + 0) n", "not known"],
   ["not n", "n + 0", "n  (n + 0) n", "not known"],
 
-  ["value", "2 + 0", "XX   XX", ""],
+  ["value", "2 + 0", "XX   XX", "a tile"],
   ["run 1", "2 + 0", "-X  X XX", "a tile"],
   ["run 2", "2 + 0", "--  XX XX", "empty"],
   ["run end", "2 + 0", "--  XX XX", "", "same"],
@@ -327,6 +330,16 @@ describe("the shots", () => {
         const seen = readIn(picture);
         expect(seen.head, shot).toBe(head);
         expect([seen.first, seen.second, seen.result, seen.promised].join(" "), shot).toBe(rows);
+        // Each thing is in one of the four rows. The two rows below come with the promise.
+        expect(Object.values(seen.rows).flat(), shot).toHaveLength(seen.things.length);
+        const places = picture.surfaces.filter(({ key }) => key.startsWith("place "));
+        expect(places, shot).toHaveLength(/^(two lists|plus)$/.test(shot) ? 2 : 4);
+        const names = seen.words
+          .filter(({ key }) => key.startsWith("name "))
+          .map(({ text }) => text);
+        expect(names.map((name) => name.split(" ")[0]).join(" "), shot).toBe(
+          places.length === 2 ? "first second" : "first second comes promised",
+        );
         expect(seen.sees, shot).toBe(sees);
         const results = [...seen.rows.result, ...seen.rows.promised];
         expect(
@@ -356,6 +369,35 @@ describe("the shots", () => {
   });
 });
 
+/** The shots with a note below the picture, and how the note starts. */
+const NOTES_BY_HAND = {
+  "two lists": "Each tile",
+  plus: "Each tile",
+  promise: "The compiler checks",
+  name: "n is an input",
+  "n first": "For example",
+  waits: "A type Join",
+  "not n": "n was promised",
+  "each n": "There is no last",
+  true: "From 0 to 1",
+  proof: "Lean and Agda",
+  Lean: "Agda, Rocq",
+  back: "Click a length",
+} as const satisfies Record<string, string>;
+
+describe("the notes", () => {
+  it("stand only at the shots that need them", () => {
+    const starts = Object.values(NOTES_BY_HAND);
+    const found = FILM.names.slice(0, -1).flatMap((name) => {
+      const [wide, tall] = picturesOf({ ...REST, shot: shotOf(name) }).map((p) => readIn(p).note);
+      expect(tall, name).toBe(wide);
+      const start = starts.find((text) => wide?.startsWith(text)) ?? wide;
+      return wide === "" ? [] : [[name, start]];
+    });
+    expect(Object.fromEntries(found)).toEqual(NOTES_BY_HAND);
+  });
+});
+
 describe("the picture", () => {
   it("has the result of the addition for each choice of the person", () => {
     for (const p of CHOICES) {
@@ -364,6 +406,7 @@ describe("the picture", () => {
         `${"x".repeat(p.second)}${p.cover === 2 ? "n" : ""}`,
       ];
       const looks = p.looks === 0 ? "first" : "second";
+      const own = { first: p.first, second: p.second, cover: p.cover, looks: p.looks };
       const out = addLetters(a, b, looks);
       const waits = out.includes("(");
       for (const picture of picturesOf(p)) {
@@ -373,8 +416,10 @@ describe("the picture", () => {
         expect(seen.result, where).toBe(
           out.replaceAll("x", "X").replace(/\(.*\)/, waits ? rest : ""),
         );
-        // Lean writes n + 1 for a tile and then n. The picture says so if a person can see it.
-        const isLean = looks === "second" && p.cover > 0 && p.first + p.second > 0;
+        // Lean writes n + 1 for a tile and then n. A note says so if a person can read such a number.
+        const last = scene.frame(scene.duration, own).caption;
+        const texts = [last, ...seen.words.map(({ text }) => text)].join(" / ");
+        const isLean = looks === "second" && /n \+ [1-9]/.test(texts.replace(seen.note, ""));
         expect(seen.note.startsWith(isLean ? "Lean writes n + 1" : "Click a length"), where).toBe(
           true,
         );
@@ -486,6 +531,13 @@ describe("the picture", () => {
           expect(upper?.[0], where).toBeLessThan(box.left + (box.bottom - box.top));
           expect(upper?.[1], where).toBeGreaterThan(above?.bottom ?? Number.NaN);
           expect(lower?.[1], where).toBeLessThan(box.top);
+          const letter = labelsOf(picture).find(
+            ({ key }) => key === `${rows.promised[i]?.key} words`,
+          );
+          if (letter !== undefined) {
+            const [from, to] = edgesOf(letter);
+            expect((from + to) / 2, where).toBeCloseTo(upper?.[0] ?? Number.NaN, 1);
+          }
         });
       }
     }
@@ -541,6 +593,59 @@ describe("the picture", () => {
     }
   });
 
+  it("has a machine that stands still while it comes or goes", () => {
+    let count = 0;
+    for (const [shot, name] of FILM.names.entries()) {
+      const [before, after] = [FILM.at(Math.max(shot - 1, 0)).after, FILM.at(shot).after];
+      if (before.machine === after.machine) {
+        continue;
+      }
+      count += 1;
+      for (const form of [0, 1] as const) {
+        const at = (k: number) =>
+          boxOf(picturesOf({ ...REST, shot: shot - 1 + k })[form] as Drawing<string>, "machine");
+        expect([at(0.5).left, at(0.8).left], name).toEqual([at(0.2).left, at(0.2).left]);
+      }
+    }
+    expect(count).toBeGreaterThan(10);
+  });
+
+  it("keeps a sum that waits at its place, also while it goes", () => {
+    for (const form of [0, 1] as const) {
+      const places = new Map<string, Set<string>>();
+      for (const p of FILM_AT) {
+        const picture = picturesOf(p)[form] as Drawing<string>;
+        for (const { key } of picture.surfaces.filter((one) => /^sum .* [n\d]$/.test(one.key))) {
+          const { left, top } = boxOf(picture, key);
+          places.set(key, (places.get(key) ?? new Set()).add(`${left} ${top}`));
+        }
+      }
+      // n + 0 is there alone, and later behind one tile.
+      expect(Object.fromEntries([...places].map(([key, { size }]) => [key, size]))).toEqual({
+        "sum n + 0": 2,
+        "sum 0 + n": 1,
+        "sum n + 2": 1,
+      });
+    }
+  });
+
+  it("gives a number and its tiles the cream color at the same time", () => {
+    for (const name of ["three", "run end", "start end"]) {
+      for (const k of [0.1, 0.5, 0.9]) {
+        for (const picture of picturesOf({ ...REST, shot: shotOf(name) - 1 + k })) {
+          const label = labelsOf(picture).find(({ key }) => key.startsWith("number promised"));
+          const tone = label?.parts[0]?.tone;
+          const share = typeof tone === "object" ? tone.k : Number.NaN;
+          expect(share).toBeGreaterThan(0);
+          expect(share).toBeLessThan(1);
+          if (name !== "start end") {
+            expect(share).toBeCloseTo(strengthOf(picture, "promised 0 answer"), 6);
+          }
+        }
+      }
+    }
+  });
+
   it("moves n as one thing, and it never opens before the run", () => {
     for (const name of ["n out", "n first", "step", "Lean", "Lean end", "Lean waits"]) {
       for (const k of [0.2, 0.5, 0.8]) {
@@ -557,17 +662,22 @@ describe("the picture", () => {
     for (const picture of picturesOf({ ...REST, shot: shotOf("value") - 0.65 })) {
       const seen = ["first 0", "first 1", "n", "promised 0", "promised n"];
       expect(seen.map((key) => strengthOf(picture, key))).toEqual([1, 1, 1, 1, 1]);
+      // The cover lies on them.
       const order = picture.surfaces.map(({ key }) => key);
-      expect(order.indexOf("n")).toBeGreaterThan(-1);
+      expect(order.indexOf("first 0")).toBeLessThan(order.indexOf("n"));
+      expect(order.indexOf("first 1")).toBeLessThan(order.indexOf("n"));
+      expect(order.indexOf("promised 0")).toBeLessThan(order.indexOf("promised n"));
     }
   });
 
   it("has a cover without an end, and a tile with an end", () => {
     for (const p of [...SHOTS, ...CHOICES]) {
       for (const picture of picturesOf(p)) {
-        for (const { key, sign, fades, box } of readIn(picture).things) {
+        for (const { key, fades, box } of readIn(picture).things) {
           const [from, to] = fades ?? [];
-          expect(fades !== undefined, `${key} in ${nameOf(p)}`).toBe(/[n_]$/.test(sign));
+          expect(fades !== undefined, `${key} in ${nameOf(p)}`).toBe(
+            /^(print of |promised )?n( of the proof)?$/.test(key),
+          );
           if (fades !== undefined) {
             expect(from).toBeGreaterThan(box.left + 5);
             expect(to).toBeCloseTo(box.right, 6);
@@ -608,8 +718,10 @@ describe("the picture", () => {
     for (const p of [...SHOTS, ...CHOICES]) {
       for (const picture of picturesOf(p)) {
         const { rows, words } = readIn(picture);
-        for (const { key, isAnswer } of Object.values(rows).flat()) {
+        for (const { key, sign, isAnswer } of Object.values(rows).flat()) {
           const word = words.find((one) => one.key === `${key} words`);
+          // A tile and a print have no word.
+          expect(word !== undefined, `${key} in ${nameOf(p)}`).toBe(/^[n(]/.test(sign));
           expect(word === undefined || word.tone === (isAnswer ? "dark" : "text")).toBe(true);
         }
       }

@@ -11,10 +11,18 @@ import {
   typeset,
   visible,
 } from "../../../math/drawing";
-import { afterOther } from "../../../math/film";
+import { afterOther, inTurn, shareOf } from "../../../math/film";
 import { joined, type Layer } from "../../../math/layers";
 import { mix, smooth, smoother, within } from "../../../math/motion";
-import { areaOf, choiceLayer, inMiddle, noteLines, type Pill, pillsOf } from "../../../math/parts";
+import {
+  areaOf,
+  choiceLayer,
+  HALF,
+  inMiddle,
+  noteLines,
+  type Pill,
+  pillsOf,
+} from "../../../math/parts";
 import { type Moment, NOTES, type Shot } from "./film";
 import { type Form, ROWS, type RowId } from "./form";
 import { isWhole, otherOf, promisedOf, SIDES, type Side, seesAt, waitingIn, wordsOf } from "./sum";
@@ -52,32 +60,46 @@ function outIn({ sum, moves, waits }: Shot) {
 }
 
 /** Both results are done, and they have the same form. */
-function areEqual(shot: Shot): boolean {
-  const [out, promised] = [outIn(shot), promisedOf(shot.sum)];
-  return (
-    shot.compares &&
-    (out.whole || shot.waits === "n") &&
-    out.tiles === promised.tiles &&
-    out.cover === promised.cover
-  );
+const areEqual = (shot: Shot): boolean =>
+  shot.compares && (outIn(shot).whole || shot.waits === "n");
+
+const COVER = { kind: "cover", tone: "number", light: 1, words: "n", strength: 1 } as const;
+const TILE = { kind: "tile", words: "", strength: 1 } as const;
+
+/** The row that the code promises: all tiles, and then n. */
+function promisedIn({ sum }: Shot, answer: number): readonly Piece[] {
+  const { tiles, cover } = promisedOf(sum);
+  const row = { row: "promised", answer } as const;
+  return [
+    ...Array.from(
+      { length: tiles },
+      (_, i): Piece => ({
+        ...TILE,
+        ...row,
+        key: `promised ${i}`,
+        column: i,
+        tone: "number",
+        light: 1,
+      }),
+    ),
+    ...(cover ? [{ ...COVER, ...row, key: "promised n", column: tiles }] : []),
+  ];
 }
 
-/** All things in the picture at a moment of rest. */
+/** All things that show in the picture at a moment of rest. */
 function piecesOf(shot: Shot): readonly Piece[] {
   const { sum, moves, below, bright, waits } = shot;
   const { looks } = sum;
   const out = outIn(shot);
   const answer = areEqual(shot) ? 1 : 0;
-  const cover = { kind: "cover", tone: "number", light: 1, words: "n", strength: 1 } as const;
-  const tile = { kind: "tile", words: "", strength: 1 } as const;
-  const lengths = SIDES.flatMap((side): readonly Piece[] => {
+  const pieces: Piece[] = SIDES.flatMap((side): readonly Piece[] => {
     const count = sum[side];
     const isWorked = side === looks;
     // Where the first thing of this row stands if it is out.
     const start = isWorked ? 0 : sum[looks].tiles;
     const isOut = (i: number): boolean => (isWorked ? i < moves : out.whole);
     const things: Piece[] = Array.from({ length: count.tiles }, (_, i) => ({
-      ...tile,
+      ...TILE,
       key: `${side} ${i}`,
       row: isOut(i) ? "result" : side,
       column: isOut(i) ? start + i : i,
@@ -86,13 +108,13 @@ function piecesOf(shot: Shot): readonly Piece[] {
       answer: isOut(i) ? answer : 0,
     }));
     if (count.cover) {
-      const isGone = !isWorked && out.whole;
+      // The machine cannot take n out, so n is out only with the whole other row.
       things.push({
-        ...cover,
+        ...COVER,
         key: "n",
-        row: isGone ? "result" : side,
-        column: isGone ? start + count.tiles : count.tiles,
-        answer: isGone ? answer : 0,
+        row: out.whole ? "result" : side,
+        column: out.whole ? start + count.tiles : count.tiles,
+        answer: out.whole ? answer : 0,
       });
     }
     const prints = things
@@ -111,54 +133,16 @@ function piecesOf(shot: Shot): readonly Piece[] {
       );
     return [...prints, ...things];
   });
-  const promised = promisedOf(sum);
-  return [
-    ...lengths,
-    {
-      key: `sum ${waitingIn(sum)}`,
-      kind: "sum",
-      row: "result",
-      column: sum[looks].tiles,
-      tone: "machine",
-      light: 1,
-      answer: 0,
-      words: waitingIn(sum),
-      strength: waits === "sum" ? 1 : 0,
-    },
-    {
-      ...cover,
-      key: "n of the proof",
-      row: "result",
-      column: sum[looks].tiles,
-      answer,
-      strength: waits === "n" ? 1 : 0,
-    },
-    ...Array.from(
-      { length: promised.tiles },
-      (_, i): Piece => ({
-        ...tile,
-        key: `promised ${i}`,
-        row: "promised",
-        column: i,
-        tone: "number",
-        light: 1,
-        answer,
-        strength: below ? 1 : 0,
-      }),
-    ),
-    ...(promised.cover
-      ? [
-          {
-            ...cover,
-            key: "promised n",
-            row: "promised",
-            column: promised.tiles,
-            answer,
-            strength: below ? 1 : 0,
-          } as const,
-        ]
-      : []),
-  ];
+  const behind: Pick<Piece, "row" | "column"> = { row: "result", column: sum[looks].tiles };
+  if (waits === "sum") {
+    const words = waitingIn(sum);
+    const plate = { kind: "sum", tone: "machine", light: 1, answer: 0, strength: 1 } as const;
+    pieces.push({ ...plate, ...behind, key: `sum ${words}`, words });
+  }
+  if (waits === "n") {
+    pieces.push({ ...COVER, ...behind, key: "n of the proof", answer });
+  }
+  return below ? [...pieces, ...promisedIn(shot, answer)] : pieces;
 }
 
 /** The upper left corner of a thing in a row. */
@@ -202,32 +186,27 @@ const FALL = 0.7;
 /** n gets a value: first its tiles are there, below the cover. Then the cover goes. */
 const OPEN = { tiles: 0.3, cover: 0.4 } as const;
 
-/** When a thing that is new comes, and when a thing that is not there later goes. */
-function timesOf({ after, k }: Moment, kind: Piece["kind"]) {
-  if (after.opens) {
-    return { comes: smooth(within(k, 0, OPEN.tiles)), stays: 1 - smooth(within(k, OPEN.cover, 1)) };
-  }
-  // A sum that waits comes and goes at the place of other things.
-  return {
-    comes: kind === "sum" ? smooth(within(k, 0.5, 1)) : afterOther(k),
-    stays: afterOther(1 - k),
-  };
-}
+/** How strong a thing is that is new, and how strong a thing is that is not there later. */
+const comingAndGoing = ({ after, k }: Moment): readonly [comes: number, goes: number] =>
+  after.opens
+    ? [smooth(within(k, 0, OPEN.tiles)), 1 - smooth(within(k, OPEN.cover, 1))]
+    : [afterOther(k), afterOther(1 - k)];
 
 function drawPieces(form: Form, moment: Moment): { readonly still: Parts; readonly moving: Parts } {
   const { before, after, k } = moment;
   const [from, to] = [before, after].map(
     (shot) => new Map(piecesOf(shot).map((piece) => [piece.key, piece])),
   ) as [Map<string, Piece>, Map<string, Piece>];
+  const [comes, goes] = comingAndGoing(moment);
   const still: Parts[] = [];
   const moving: Parts[] = [];
-  for (const key of new Set([...from.keys(), ...to.keys()])) {
+  // A thing that is new lies below a thing that goes.
+  for (const key of new Set([...to.keys(), ...from.keys()])) {
     const [a, b] = [from.get(key), to.get(key)];
     const piece = b ?? a;
     if (piece === undefined) {
       continue;
     }
-    const { comes, stays } = timesOf(moment, piece.kind);
     const soft = smoother(k);
     const [start, end] = [a ?? piece, b ?? piece];
     const falls = a !== undefined && b !== undefined && (a.row !== b.row || a.column !== b.column);
@@ -236,14 +215,7 @@ function drawPieces(form: Form, moment: Moment): { readonly still: Parts; readon
       cornerOf(form, start.row, start.column),
       cornerOf(form, end.row, end.column),
     ];
-    const strength =
-      a === undefined
-        ? piece.strength * comes
-        : b === undefined
-          ? piece.strength * stays
-          : a.strength === b.strength
-            ? a.strength
-            : a.strength * stays + b.strength * comes;
+    const there = a === undefined ? comes : b === undefined ? goes : 1;
     (falls ? moving : still).push(
       drawPiece(
         form,
@@ -251,7 +223,7 @@ function drawPieces(form: Form, moment: Moment): { readonly still: Parts; readon
           ...piece,
           light: mix(start.light, end.light, soft),
           answer: mix(start.answer, end.answer, soft),
-          strength,
+          strength: piece.strength * there,
         },
         [mix(x0, x1, way), mix(y0, y1, way)],
       ),
@@ -260,14 +232,10 @@ function drawPieces(form: Form, moment: Moment): { readonly still: Parts; readon
   return { still: joined<Tone>(still), moving: joined<Tone>(moving) };
 }
 
-/** A number of both shots on its way: 1 is yes, 0 is no. */
-const share = ({ before, after, k }: Moment, is: (shot: Shot) => boolean): number =>
-  mix(is(before) ? 1 : 0, is(after) ? 1 : 0, smoother(k));
-
 /** The place of each row: a flat box without tiles. */
 function drawPlaces(form: Form, moment: Moment): Parts {
   const { rows, edge, tile } = form;
-  const below = share(moment, (shot) => shot.below);
+  const below = shareOf(moment, (shot) => shot.below);
   return {
     surfaces: ROWS.map((id) =>
       boxAt<Tone>(
@@ -282,17 +250,15 @@ function drawPlaces(form: Form, moment: Moment): Parts {
   };
 }
 
-/** The words of both shots at one place. The first ones go before the other ones come. */
-function wordsOn(
+/** The words of both shots at one place. */
+const wordsOn = (
   { before, after, k }: Moment,
   wordsIn: (shot: Shot) => string,
-  draw: (words: string, strength: number, shot: Shot) => Label<Tone>,
-): readonly Label<Tone>[] {
-  const [a, b] = [wordsIn(before), wordsIn(after)];
-  return a === b
-    ? [draw(b, 1, after)]
-    : [draw(a, afterOther(1 - k), before), draw(b, afterOther(k), after)];
-}
+  draw: (words: string, strength: number) => Label<Tone>,
+): readonly Label<Tone>[] =>
+  inTurn(wordsIn(before), wordsIn(after), k)
+    .filter(([words]) => words !== "")
+    .map(([words, strength]) => draw(words, strength));
 
 const NAMES = { result: "comes out", promised: "promised" } as const;
 
@@ -306,7 +272,7 @@ function doneWords(shot: Shot, id: "result" | "promised"): string {
 /** The numbers and the small names of the rows. */
 function drawWords(form: Form, moment: Moment): Parts {
   const { rows, head, names, tile, half } = form;
-  const below = share(moment, (shot) => shot.below);
+  const below = shareOf(moment, (shot) => shot.below);
   const small = (
     id: RowId,
     at: Place,
@@ -337,7 +303,7 @@ function drawWords(form: Form, moment: Moment): Parts {
   const results = (["result", "promised"] as const).flatMap((id) => {
     const { left, top } = rows[id];
     const isBeside = names.below === "beside";
-    const y = isBeside ? top + tile.size[1] / 2 + 0.33 * names.number : top - names.up;
+    const y = isBeside ? top + tile.size[1] / 2 + HALF * names.number : top - names.up;
     const end = left + rows[id].width;
     const name = isBeside
       ? small(id, [-half, y], NAMES[id], "start", below)
@@ -349,12 +315,12 @@ function drawWords(form: Form, moment: Moment): Parts {
       ...wordsOn(
         moment,
         (shot) => doneWords(shot, id),
-        (words, strength, shot) =>
+        (words, strength) =>
           typeset<Tone>(
             `number ${id} ${words}`,
             [right, y],
             words,
-            areEqual(shot) ? "answer" : "text",
+            { from: "text", to: "answer", k: shareOf(moment, areEqual) },
             "value",
             { anchor: "end", size: names.number, strength: strength * below },
           ),
@@ -366,10 +332,10 @@ function drawWords(form: Form, moment: Moment): Parts {
       ...above,
       typeset<Tone>("plus", [head.plus, head.y], "+", "text", "value", {
         size: head.size,
-        strength: share(moment, ({ plus }) => plus),
+        strength: shareOf(moment, ({ plus }) => plus),
       }),
       ...results,
-    ].filter(({ parts }) => parts.some(({ text }) => text !== "")),
+    ],
   };
 }
 
@@ -380,7 +346,7 @@ const columnIn = ({ sum, moves }: Shot): number => Math.min(moves, sum[sum.looks
 function drawMachine(form: Form, moment: Moment): Parts {
   const { machine, tile, rows, edge } = form;
   const { before, after, k } = moment;
-  const there = share(moment, (shot) => shot.machine);
+  const there = shareOf(moment, (shot) => shot.machine);
   if (there === 0) {
     return {};
   }
@@ -412,8 +378,6 @@ function drawMachine(form: Form, moment: Moment): Parts {
     return Math.max(end - start + 2 * machine.room, tile.size[0] + 2 * machine.edge);
   };
   const width = mix(widthOf(a), widthOf(b), smooth(time));
-  const word = (shot: Shot, strength: number): Label<Tone> =>
-    wordAt(wordLeft(width), sees(shot), strength);
   const box = (key: string, at: Place, size: readonly [width: number, height: number]) =>
     boxAt<Tone>(key, at, size, tile.round + machine.edge / 2, "machine", { strength: there });
   return {
@@ -425,10 +389,9 @@ function drawMachine(form: Form, moment: Moment): Parts {
       ),
       box("machine word", [wordLeft(width), top], [width, machine.height]),
     ],
-    labels:
-      sees(a) === sees(b)
-        ? [word(b, 1)]
-        : [word(a, afterOther(1 - time)), word(b, afterOther(time))],
+    labels: inTurn(sees(a), sees(b), time).map(([words, strength]) =>
+      wordAt(wordLeft(width), words, strength),
+    ),
   };
 }
 
@@ -454,7 +417,7 @@ function drawLines(form: Form, moment: Moment): Parts {
         ] as const,
         width: line.width,
         tone: "text" as const,
-        strength: share(moment, (shot) => i < pairsIn(shot)),
+        strength: shareOf(moment, (shot) => i < pairsIn(shot)),
       };
     }),
   };
@@ -465,17 +428,15 @@ export const COVERS = [null, "first", "second"] as const satisfies readonly (Sid
 
 /** The two choices of the person: where n is, and where the addition looks. */
 function pillsIn(form: Form, moment: Moment) {
-  const { sum, free } = moment.after;
-  const there = share(moment, (shot) => shot.free);
+  const { sum } = moment.after;
+  const there = shareOf(moment, (shot) => shot.free);
   const cover = COVERS.findIndex((side) => side !== null && sum[side].cover);
   const row = (
     place: "cover" | "looks",
     words: readonly string[],
     isOn: (i: number) => boolean,
   ): readonly Pill<Tone>[] =>
-    pillsOf<Tone>(form.pills[place], place, words, there, { on: "text", off: "text" }, (i) =>
-      free ? isOn(i) : false,
-    );
+    pillsOf<Tone>(form.pills[place], place, words, there, { on: "text", off: "text" }, isOn);
   return {
     covers: row("cover", ["no n", "n is first", "n is second"], (i) => i === Math.max(cover, 0)),
     looks: row("looks", ["look at first", "look at second"], (i) => SIDES[i] === sum.looks),
@@ -488,13 +449,10 @@ function drawPills(form: Form, moment: Moment): Parts {
 }
 
 function drawNotes(form: Form, { before, after, k }: Moment): Parts {
-  const note = (id: Shot["note"], strength: number) =>
-    id === null ? [] : noteLines<Tone>(`note ${id}`, form, NOTES[id], "text", strength);
   return {
-    labels:
-      before.note === after.note
-        ? note(after.note, 1)
-        : [...note(before.note, afterOther(1 - k)), ...note(after.note, afterOther(k))],
+    labels: inTurn(before.note, after.note, k).flatMap(([id, strength]) =>
+      id === null ? [] : noteLines<Tone>(`note ${id}`, form, NOTES[id], "text", strength),
+    ),
   };
 }
 

@@ -58,11 +58,8 @@ export const promisedOf = ({ first, second }: Sum): Count => ({
   cover: first.cover || second.cover,
 });
 
-/** The compiler sees that both lengths are the same: they have the same form. */
-export function fits(sum: Sum): boolean {
-  const [result, promised] = [resultOf(sum), promisedOf(sum)];
-  return result.tiles === promised.tiles && result.behind === (promised.cover ? "n" : "nothing");
-}
+/** The compiler sees that both lengths are the same. A sum that is done always has the form of the promise. */
+export const fits = (sum: Sum): boolean => resultOf(sum).behind !== "sum";
 
 /**
  * A length in words. A tile in front of the cover is a number that the addition can look at. So the known part stands on the

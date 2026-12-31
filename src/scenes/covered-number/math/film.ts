@@ -3,7 +3,7 @@
  * idea: the sum, and how many moves the machine has made. The places come from `draw.ts`.
  */
 import { filmWith, shotsFrom } from "../../../math/film";
-import { type Count, movesOf, resultOf, type Side, type Sum } from "./sum";
+import { type Count, fits, movesOf, promisedOf, type Side, type Sum } from "./sum";
 
 /** The short texts below the picture, each in two parts. */
 export const NOTES = {
@@ -90,10 +90,13 @@ const SHOTS = shotsFrom<Shot>(START, ONCE, [
   ["ask", {}],
   ["not known", { machine: true }],
   ["waits", { waits: "sum", note: "script" }],
-  ["not n", { compares: true, note: "refused" }],
+  ["not n", { note: "refused" }],
 
-  ["value", { ...NEW, sum: sum(known(2), known(0)), opens: true, bright: ["first"] }],
-  ["run 1", { machine: true, moves: 1, bright: ["first"] }],
+  [
+    "value",
+    { ...NEW, sum: sum(known(2), known(0)), machine: true, opens: true, bright: ["first"] },
+  ],
+  ["run 1", { moves: 1, bright: ["first"] }],
   ["run 2", { moves: 2, bright: ["first"] }],
   ["run end", { machine: false, moves: 3, compares: true }],
   ["value 0", { sum: sum(known(0), known(0)), moves: 1 }],
@@ -128,9 +131,12 @@ export interface Moment {
 }
 export const FILM = filmWith<Shot, Moment>(SHOTS, (before, after, k) => ({ before, after, k }));
 
-/** In this sum, a number has some tiles and then n, and the words have the order of Lean: n + 1. */
-const isInOrderOfLean = ({ first, second, looks }: Sum): boolean =>
-  looks === "second" && (first.cover || second.cover) && first.tiles + second.tiles > 0;
+/** A person can read a number in the order of Lean: "n + 1". The promise is in the caption only if the sum is done. */
+const hasOrderOfLean = (sum: Sum): boolean =>
+  sum.looks === "second" &&
+  [sum.first, sum.second, ...(fits(sum) ? [promisedOf(sum)] : [])].some(
+    ({ tiles, cover }) => cover && tiles > 0,
+  );
 
 /** The shot for the sum of the person: the machine has done all that it can do. */
 export const shotFor = (shot: Shot, own: Sum): Shot => ({
@@ -138,7 +144,7 @@ export const shotFor = (shot: Shot, own: Sum): Shot => ({
   sum: own,
   moves: movesOf(own),
   machine: true,
-  waits: resultOf(own).behind === "sum" ? "sum" : "no",
+  waits: fits(own) ? "no" : "sum",
   compares: true,
-  note: isInOrderOfLean(own) ? "words" : shot.note,
+  note: hasOrderOfLean(own) ? "words" : shot.note,
 });
