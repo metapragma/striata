@@ -172,6 +172,9 @@ counts.
 The parts that must be in the scene: a sum of two known numbers first, then 0 + n and n + 0 as two separate moments, then the run, then the
 proof with a start and a step, then the addition of Lean.
 
+Two first readers of the film stopped at the same places. So the scene also says these three things: the run is only a thought, because the
+compiler refused the code. The step of the proof uses the sentence for n. And with the proof, the code passes.
+
 ### What the scene must not say
 
 - "n + 0 is not n." It is n for each n. The compiler does not see it by calculation.
