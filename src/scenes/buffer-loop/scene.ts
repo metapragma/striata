@@ -65,7 +65,7 @@ const again = "And LRU on this list?";
 const keeps = (m: BufferModel): string => `LRU keeps them: ${count(m.keeps, "read")}.`;
 const neither = "Neither is good for all lists.";
 const best = "The best rule knows the future.";
-const guess = "A real rule can only guess.";
+const guess = "Without a plan, a rule must guess.";
 
 const explore = ({ own, untouched }: BufferModel): string => {
   if (untouched) {
