@@ -252,6 +252,7 @@ code of its own. The parts are:
   the outlines: `roundedBox`, `strip`, `arrowAlong` for an arrow along a way, and
   `cutOut` for a surface that grows or comes out from behind an edge. If you cut a
   surface, give the full outline as `whole`, so the light stays at its place. A
+  surface with `fades` has no visible end, for example a length that nobody knows. A
   surface in a color without a quiet form is flat when its `light` is 0, for example
   an empty place.
 - `lines` and `dots`. A thin line in the color of the ground divides a surface.
