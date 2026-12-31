@@ -11,7 +11,7 @@ import {
   visible,
 } from "../../../math/drawing";
 import { afterOther } from "../../../math/film";
-import { mix, smooth, within } from "../../../math/motion";
+import { hasStarted, mix, smooth, within } from "../../../math/motion";
 import { cutOut } from "../../../math/outline";
 import { areaOf, HALF, inMiddle, noteLines, piece, pillsOf } from "../../../math/parts";
 import { NOTE_IDS, NOTES, type Shot } from "./film";
@@ -106,7 +106,7 @@ function timerLine(
 
 export function draw(form: Form, { shot, rules, now, choice }: Moment): Drawing<Tone> {
   const { ends, row, thickness, radius } = form;
-  const pieces = piecesOf(rules).filter(({ from }) => from < now);
+  const pieces = piecesOf(rules).filter(({ from }) => hasStarted(from, now));
   const x = (time: number): number => placeOf(form, time);
   const showOf = (holder: Holder): number => (holder === "kernel" ? shot.kernel : 1);
 

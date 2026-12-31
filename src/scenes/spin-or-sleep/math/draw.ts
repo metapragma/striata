@@ -10,7 +10,7 @@ import {
   visible,
 } from "../../../math/drawing";
 import { afterOther } from "../../../math/film";
-import { mix, smooth, within } from "../../../math/motion";
+import { hasStarted, mix, smooth, within } from "../../../math/motion";
 import { cutOut } from "../../../math/outline";
 import { areaOf, inMiddle, type NoteForm, noteLines, piece, pillsOf } from "../../../math/parts";
 import { NOTE_IDS, NOTES, type Shot } from "./film";
@@ -192,7 +192,7 @@ function piecesIn(form: Form, row: Row): Parts {
   const { key, y, until, named } = row;
   const strength = row.strength * row.tried;
   const parts = row.pieces
-    .filter(({ from }) => from < until)
+    .filter(({ from }) => hasStarted(from, until))
     .map((own, i, all) => {
       // With one CPU, Ada works two times, and so does the timer.
       const again = all.slice(0, i).filter(({ does }) => does === own.does).length;

@@ -235,9 +235,11 @@ const shownRules = (p: StopParams): Rules =>
   p.off + p.music + p.game > 0 ? rulesOf(choiceOf(p)) : RUNS[RUN_IDS[p.run] ?? "calm"];
 const shownRun = (p: StopParams): readonly Piece[] => piecesOf(shownRules(p));
 const nowOf = (p: StopParams): number => (p.off + p.music + p.game > 0 ? END : p.now);
+/** A shorter piece than this has no outline. */
+const SHORT = 1e-9;
 /** The pieces up to now. None, while one run goes and another one comes. */
 const startedOf = (p: StopParams): readonly Piece[] =>
-  FILM.at(p.shot).past > 0 ? shownRun(p).filter(({ from }) => from < nowOf(p)) : [];
+  FILM.at(p.shot).past > 0 ? shownRun(p).filter(({ from }) => nowOf(p) - from > SHORT) : [];
 
 const partsOf = ({ surfaces }: Picture) =>
   surfaces.filter(({ key }) => HOLDERS.some((holder) => key.startsWith(`${holder} `)));
@@ -259,6 +261,17 @@ describe("the picture", () => {
           form.row[holder] - form.thickness / 2 - 1e-9,
         );
         expect(Math.max(...ys)).toBeLessThanOrEqual(form.row[holder] + form.thickness / 2 + 1e-9);
+      }
+    }
+  });
+
+  it("has an outline for each piece, also a moment after its start", () => {
+    const START = scene.frame(10, {}).params as unknown as StopParams;
+    // The film can have such a time at the start of a motion.
+    for (const now of [0, 6e-16, 1e-12, 1e-6, 2, 2 + 1e-12]) {
+      for (const [, picture] of formsOf({ ...START, now })) {
+        const empty = picture.surfaces.filter(({ outline }) => outline.length < 3);
+        expect([now, empty.map(({ key }) => key)]).toEqual([now, []]);
       }
     }
   });
