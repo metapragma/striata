@@ -1,7 +1,15 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
 import { type Drawing, type Place, wordsOf } from "../../math/drawing";
-import { boxOf, doubleKeys, labelsOf, lettersOf, outsideOf, textOf } from "../../test/picture";
+import {
+  boxOf,
+  doubleKeys,
+  isIn,
+  labelsOf,
+  outsideOf,
+  textOf,
+  textsOnTexts,
+} from "../../test/picture";
 import { type BoxParams, model, type Tone } from "./math";
 import { SHOT_NAMES, shotOf } from "./math/film";
 import {
@@ -141,9 +149,8 @@ function rowsMoved(small: number, big: number, memory: number, boxes: boolean): 
 describe("the tables of the scene", () => {
   it("have the numbers that the scene speaks about", () => {
     expect(PAIRS).toHaveLength(FLIGHTS.length);
-    const { busy, shared, loads, dealt, fair, apart, together } = model(base);
+    const { busy, shared, loads, dealt, apart, together } = model(base);
     expect([dealt, apart, together]).toEqual([7, 6, 0]);
-    expect(fair * BOXES).toBe(FLIGHTS.length);
     expect(busy).toEqual({ name: "Ada", id: BUSY, flights: 4, box: 1, machine: 1, totals: 3 });
     expect([shared, loads]).toEqual([[10, 40], 3]);
   });
@@ -192,10 +199,6 @@ const formsAt = (shot: number, more: Partial<BoxParams> = {}): readonly Picture[
   return [drawing, tall];
 };
 
-/** The corner of a box, and the opposite one. */
-const isIn = ([x, y]: Place, { left, right, top, bottom }: ReturnType<typeof boxOf>): boolean =>
-  left <= x && x <= right && top <= y && y <= bottom;
-
 /** The box of a place in the picture. */
 function boxAt(picture: Picture, place: Place | undefined): number {
   const found = boxNumbers.find(
@@ -232,25 +235,6 @@ function totalsAt(picture: Picture) {
 /** The picture at some moments of each beat, in both forms. */
 const MOMENTS = Array.from({ length: (SHOT_NAMES.length - 1) * 8 + 1 }, (_, i) => i / 8);
 const nameAt = (shot: number): string => `${SHOT_NAMES[Math.floor(shot)]} + ${shot % 1}`;
-
-/** The texts that lie on another text, if no moving row covers one of them. */
-function textsOnTexts(picture: Picture): string[] {
-  const covers = (picture.moving?.surfaces ?? []).map(({ key }) => boxOf(picture, key));
-  const texts = picture.labels
-    .filter(({ strength = 1 }) => strength > 0.15)
-    .map((text) => ({ key: text.key, box: lettersOf(text) }))
-    .filter(({ box }) => !covers.some((cover) => box.every((corner) => isIn(corner, cover))));
-  return texts.flatMap(({ key, box: [[left, top], [right, bottom]] }, i) =>
-    texts
-      .slice(i + 1)
-      .filter(
-        ({ box: [from, to] }) =>
-          Math.min(right, to[0]) - Math.max(left, from[0]) > 0.4 &&
-          Math.min(bottom, to[1]) - Math.max(top, from[1]) > 0.4,
-      )
-      .map((other) => `${key} on ${other.key}`),
-  );
-}
 
 describe("the picture", () => {
   it("shows the count of the lines that leave their box, in both forms", () => {

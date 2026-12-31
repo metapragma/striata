@@ -107,8 +107,8 @@ export const WIDE: Form = {
     size: [23.5, 7],
     pitch: 8,
     text: 4.1,
-    count: { at: [48.4, 34.6], size: 32 },
-    words: { at: [49, 42], size: 4.9 },
+    count: { at: [48.4, 36.4], size: 32 },
+    words: { at: [49, 43.6], size: 4.9 },
   },
 };
 

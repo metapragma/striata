@@ -27,7 +27,7 @@ export const RULE_IDS = Object.keys(RULES) as readonly RuleId[];
 
 /** The name of each rule in the picture. */
 export const RULE_WORDS: Readonly<Record<RuleId, string>> = {
-  rest: `id mod ${BOXES}`,
+  rest: "remainder",
   range: "id range",
   turn: "in turn",
 };

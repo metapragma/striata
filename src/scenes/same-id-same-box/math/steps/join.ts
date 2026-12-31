@@ -62,6 +62,13 @@ export function joinSteps(form: Form): NamedShot[] {
     ],
     ...boxes,
     ["read twice", withWords(all, readsOf(form, WITH_BOXES.reads))],
+    [
+      "fits",
+      withWords(
+        all,
+        readsOf(form, WITH_BOXES.reads, ["if the pilots of each box", "fit in the memory"]),
+      ),
+    ],
     ["price", withWords(all, readsOf(form, WITH_BOXES.reads, price))],
     ["hash", withWords(all, readsOf(form, WITH_BOXES.reads))],
   ];

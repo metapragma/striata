@@ -44,34 +44,34 @@ const alone = "So join one box at a time.";
 const shares = ({ shared, busy: { box } }: BoxModel): string =>
   `Ids ${shared.join(" and ")} share box ${box}.`;
 const compare = "So still compare the ids.";
-const lastBox = "Now each flight is read 2 times.";
+const lastBox = "Each flight is now read again.";
 const still = "100 loads, 100 boxes: still 2 reads.";
 const price = (m: BoxModel): string => `But with ${m.loads} loads, boxes cost more.`;
-const hash = "The rule is a hash: a hash join.";
+const hash = "Such a rule is a hash: a hash join.";
 
-const dealt = (m: BoxModel): string => `What if each box gets ${m.fair} flights?`;
+const dealt = "Or deal the flights out in turn.";
 const leave = (m: BoxModel): string => `${m.dealt} lines leave their box.`;
 const lost = "A join box by box loses them.";
-const larger = (m: BoxModel): string => `Or join ${m.busy.name} to all larger ids.`;
+const larger = (m: BoxModel): string => `Another join: ${m.busy.name} and larger ids.`;
 const each = (m: BoxModel): string => `${m.busy.name}'s partners are in every box.`;
 const equalOnly = "Boxes work only for equal ids.";
 
-const machines = "Or give each box its own machine.";
-const waits = (m: BoxModel): string => `The result waits for machine ${m.busy.machine}.`;
+const machines = "Give each box its own machine.";
+const waits = (m: BoxModel): string => `Machine ${m.busy.machine} works the longest.`;
 const piece = (m: BoxModel): string => `${m.busy.name}'s flights are one piece.`;
-const another = "Another function moves the piece.";
-const never = "No function of the id can cut it.";
-const copy = (m: BoxModel): string => `Or copy ${m.busy.name}, and cut the flights.`;
+const another = "Another rule moves the piece.";
+const never = "No rule of the id can cut it.";
+const copy = (m: BoxModel): string => `Or copy ${m.busy.name}. Then cut anywhere.`;
 
-const count = "Now count the flights of each id.";
+const count = "A new task: count flights per id.";
 const anywhere = "At first they lie on any machine.";
 const own = "Each machine counts its own rows.";
 const meet = "Then the totals of one id meet.";
-const most = (m: BoxModel): string => `At most ${m.busy.totals} totals for each id.`;
+const most = (m: BoxModel): string => `At most ${m.busy.totals} totals meet for each id.`;
 const million = (m: BoxModel): string => `A million flights: still at most ${m.busy.totals}.`;
 
 const two = (m: BoxModel): string => `Two different rules: ${m.apart} lines leave.`;
-const one = (m: BoxModel): string => `One rule for both: ${m.together} lines leave.`;
+const one = (m: BoxModel): string => `Both by id range: ${m.together} lines leave.`;
 const choose = "Now choose a rule for each table.";
 const result = ({ rules: { chosen, kind, leaving } }: BoxModel): string =>
   !chosen
@@ -184,7 +184,8 @@ export const scene = defineScene<BoxParams, BoxModel>({
         go(0.9, "join 2", lastBox),
         go(0.6, "read twice", lastBox),
         rest(0.9, lastBox),
-        rest(2.35, still),
+        go(0.5, "fits", still),
+        rest(2.1, still),
         go(0.6, "price", price),
         rest(2.2, price),
         go(0.5, "hash", hash),
@@ -202,7 +203,7 @@ export const scene = defineScene<BoxParams, BoxModel>({
         rest(1.4, leave),
         rest(2, lost),
         go(1.2, "not equal", larger),
-        rest(0.85, larger),
+        rest(1.2, larger),
         go(1.1, "larger", each),
         rest(1, each),
         rest(2, equalOnly),
@@ -261,7 +262,7 @@ export const scene = defineScene<BoxParams, BoxModel>({
           rest(1.4, one),
           go(0.05, "try", choose),
         ]),
-        rest(3.6, result),
+        rest(3.3, result),
       ],
     },
   ],

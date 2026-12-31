@@ -12,7 +12,7 @@ import type { Form } from "../form";
 import { RULE_IDS, RULE_WORDS, type RuleId } from "../rules";
 import { inBoxes, linksOf, lostIn, PAIRS, type Rules, standBy } from "../stand";
 
-export const SIDES = ["pilots", "flights"] as const;
+const SIDES = ["pilots", "flights"] as const;
 
 /** The rules that the person can choose for a table. */
 export const choicesOf = (

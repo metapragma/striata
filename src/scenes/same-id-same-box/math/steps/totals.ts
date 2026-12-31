@@ -140,10 +140,7 @@ export function totalSteps(form: Form): NamedShot[] {
     words: names,
   });
   /** The number comes when the totals of the busy id have met. */
-  const limit = countOf(form.count, "totals", TOTALS_OF_BUSY, [
-    `totals for id ${BUSY},`,
-    "1 per machine",
-  ]);
+  const limit = countOf(form.count, "totals", TOTALS_OF_BUSY, ["totals met", `for id ${BUSY}`]);
   /** The words that a new total covers go when it is there. */
   const covered = (arrived: readonly Total[]): Record<string, Turn> =>
     Object.fromEntries(

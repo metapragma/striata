@@ -76,6 +76,34 @@ export function boxOf(drawing: Drawing<string>, key: string) {
   };
 }
 
+type Sides = ReturnType<typeof boxOf>;
+
+export const isIn = ([x, y]: Place, { left, right, top, bottom }: Sides): boolean =>
+  left <= x && x <= right && top <= y && y <= bottom;
+
+/**
+ * The texts that lie on another text, if no moving surface covers one of them. A text
+ * that is almost gone does not count.
+ */
+export function textsOnTexts(drawing: Drawing<string>): string[] {
+  const covers = (drawing.moving?.surfaces ?? []).map(({ key }) => boxOf(drawing, key));
+  const texts = drawing.labels
+    .filter(({ strength = 1 }) => strength > 0.15)
+    .map((text) => ({ key: text.key, box: lettersOf(text) }))
+    .filter(({ box }) => !covers.some((cover) => box.every((corner) => isIn(corner, cover))));
+  return texts.flatMap(({ key, box: [[left, top], [right, bottom]] }, i) =>
+    texts
+      .slice(i + 1)
+      .filter(
+        ({ box: [from, to] }) =>
+          Math.min(right, to[0]) - Math.max(left, from[0]) > TOUCH &&
+          Math.min(bottom, to[1]) - Math.max(top, from[1]) > TOUCH,
+      )
+      .map((other) => `${key} on ${other.key}`),
+  );
+}
+const TOUCH = 0.4;
+
 /** The keys that two parts of the same list have. */
 export function doubleKeys({ surfaces, lines, dots, labels, areas, moving }: Drawing<string>) {
   const lists = [

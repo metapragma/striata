@@ -1,5 +1,5 @@
 /** The parts of a shot that each scene with two tables needs: rows, words, names, numbers and choices. */
-import type { LabelStyle, Part, Place } from "../drawing";
+import type { Area, LabelStyle, Part, Place } from "../drawing";
 import type { Row } from "../table";
 import type { Parts, PlatePart, RowPart, Shot, Tone, WordPart } from "./shot";
 
@@ -117,7 +117,7 @@ export function countOf(
   return {
     [`${key} number ${number}`]: word({ at, size }, `${number}`, tone, "giant"),
     ...linesOf(`${key} word`, texts, words, line, "text", "name"),
-    ...linesOf(`${key} note`, note, notes, noteLine, "muted", "data"),
+    ...linesOf(`${key} note`, note, notes, noteLine, "text", "data"),
   };
 }
 
@@ -196,3 +196,24 @@ export function drawChoices<Id extends string>(
     ),
   };
 }
+
+/** The click areas of the choices. A click gives `param` the number of the choice, from 1. `chosen` 0: none. */
+export const areasOf = <Id extends string>(
+  param: string,
+  choices: readonly Choice<Id>[],
+  chosen: number,
+  about: string,
+): readonly Area[] =>
+  choices.map(({ id, words, box: [[left, top], [right, bottom]] }, i) => ({
+    key: `${param} ${id}`,
+    corners: [
+      [left, top],
+      [right, top],
+      [right, bottom],
+      [left, bottom],
+    ],
+    label: `${about}: ${words}`,
+    pressed: chosen === i + 1,
+    tabStop: true,
+    set: { [param]: i + 1 },
+  }));
