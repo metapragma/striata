@@ -28,7 +28,7 @@ const full = "5 places: the memory is full.";
 const who = "Block 6 needs a place. Who goes?";
 const lru = "LRU: the one used longest ago.";
 const goes = "So block 1 goes.";
-const ask = "How many uses read the disk?";
+const ask = "18 uses: how many read the disk?";
 const on = "LRU goes on, use after use.";
 const said = (m: BufferModel): string =>
   m.guess === null
@@ -61,9 +61,11 @@ const works = "Now MRU works on this list.";
 const out = "MRU throws out block 1.";
 const later = "And then block 4 goes too.";
 const eight = (m: BufferModel): string => `So here MRU has ${count(m.loses, "read")}.`;
+const again = "And LRU on this list?";
 const keeps = (m: BufferModel): string => `LRU keeps them: ${count(m.keeps, "read")}.`;
 const neither = "Neither is good for all lists.";
 const best = "The best rule knows the future.";
+const guess = "A real rule can only guess.";
 
 const explore = ({ own, untouched }: BufferModel): string => {
   if (untouched) {
@@ -207,16 +209,18 @@ export const scene = defineScene<BufferParams, BufferModel>({
         rest(2.4, favourites),
         go(2.4, "loses round", works),
         go(0.6, "first out", out),
-        rest(1.6, out),
-        go(1.6, "loses", later),
-        rest(0.8, later),
-        rest(1.8, eight),
-        go(1.4, "keeps", keeps),
-        rest(2.4, keeps),
+        rest(2.2, out),
+        go(1.4, "second out", later),
+        rest(2.2, later),
+        go(0.8, "loses", eight),
+        rest(2, eight),
+        go(1.6, "keeps", again),
+        rest(2.8, keeps),
         go(0.4, "neither", neither),
         rest(1.8, neither),
         go(0.4, "future", best),
         rest(2.6, best),
+        rest(2.4, guess),
       ],
     },
     {

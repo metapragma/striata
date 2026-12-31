@@ -10,6 +10,8 @@ export interface Form {
   readonly cell: readonly [width: number, height: number];
   /** The space between two blocks. */
   readonly gap: number;
+  /** The space between the sheet and the names of its rows. */
+  readonly beside: number;
   /** The size of the words in the cells and of the names beside them. */
   readonly data: number;
   readonly small: number;
@@ -24,6 +26,7 @@ export const WIDE: Form = {
   sheet: [-74.4, -23.6],
   cell: [14, 4.9],
   gap: 1.2,
+  beside: 1.4,
   data: LABEL_STYLES.data.size,
   small: LABEL_STYLES.note.size,
   bills: { across: [30, -15], down: [30, 16] },
@@ -33,9 +36,10 @@ export const WIDE: Form = {
 
 export const TALL: Form = {
   half: 38,
-  sheet: [-31.6, -44.7],
+  sheet: [-31, -44.7],
   cell: [11, 4.9],
   gap: 0.7,
+  beside: 1.1,
   data: 2.9,
   small: 3.1,
   bills: { across: [-38, 23], down: [3, 23] },

@@ -193,9 +193,9 @@ export const scene = defineScene<SheetParams, SheetModel>({
         rest(1.8, once),
         go(0.4, "find", short),
         rest(2.8, short),
-        rest(2.2, change),
+        rest(2.4, change),
         go(1.6, "change", moves),
-        rest(2.4, moves),
+        rest(3.2, moves),
       ],
     },
     {

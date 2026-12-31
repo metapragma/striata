@@ -17,7 +17,7 @@ import {
   textsOnTexts,
 } from "../../test/picture";
 import { type Bill, model, OWN, type SheetParams, shotOf, type Tone } from "./math";
-import { FILM, QUESTION_IDS, QUESTIONS, type QuestionId } from "./math/film";
+import { FILM, NOTES, QUESTION_IDS, QUESTIONS, type QuestionId } from "./math/film";
 import {
   ALL_COLUMNS,
   BLOCKS,
@@ -27,6 +27,8 @@ import {
   type Cut,
   columnsAfter,
   columnsIn,
+  DAYS,
+  DAYS_AFTER,
   FILES,
   type Question,
   RIGHTS,
@@ -256,15 +258,15 @@ describe("the film", () => {
       across: "In this scene, a block has room for 12 cells.",
       sum: "At the start, no block is in the memory.",
       down: "The cells stay in their places. Only the cut is new.",
-      "sum down": "In a large table, one column has many blocks.",
+      "sum down": "With 1200 sales: 100 blocks, and not 600.",
       place: "The same place in each block: the same sale.",
       two: "The day is not in the sum, but we must read it too.",
       six: "With all columns, both cuts read the whole table.",
-      both: "Real files often do both: groups of rows, each cut down.",
-      alike: "In a row, a day, a shop and an item are neighbours.",
+      both: "Real files often cut across first, then each part down.",
+      alike: "In a row, the neighbours are of different kinds.",
       packed: "A large column then needs fewer blocks.",
       find: "Sale 7? 3 and 4 are 7, so its day is Tue.",
-      change: "So one change can rewrite the whole block.",
+      change: "6 places, not 4: a full block has no room for that.",
       rights: "r: this user may read the file. w: may write.",
       "file down": "Cut down: each file has a list of its users.",
       "user down": "A real list leaves out the empty cells.",
@@ -449,6 +451,21 @@ describe("the film", () => {
     }
   });
 
+  /** Beside each group of days are the numbers of its sales, in the picture and not on a block. */
+  const expectNumbers = (picture: Picture, numbers: readonly string[]): void => {
+    const inOrder = (key: string) =>
+      shown(picture)
+        .filter((text) => text.key.startsWith(key))
+        .sort((a, b) => a.at[1] - b.at[1]);
+    const [beside, days] = [inOrder("numbers"), inOrder("days")];
+    expect(beside.map(wordsOf)).toEqual(numbers);
+    expect(days).toHaveLength(numbers.length);
+    for (const [i, text] of beside.entries()) {
+      expectClose(text.at[1], days[i]?.at[1] ?? 0);
+      expect(edgesOf(text)[1]).toBeLessThan(boxOf(picture, "down 1").left - 1);
+    }
+  };
+
   it("writes equal days only once, and the block of the days gets short", () => {
     for (const form of ["drawing", "tall"] as const) {
       const [open, packed] = [model(at("alike"))[form], model(at("packed"))[form]];
@@ -466,6 +483,7 @@ describe("the film", () => {
       // The other columns stay as they are, and a number of a sale has no line in all blocks now.
       expect(boxOf(packed, "down 2")).toEqual(boxOf(open, "down 2"));
       expect(wordsIn(packed, /^sales row/)).toEqual([]);
+      expectNumbers(packed, ["1-3", "4-7", "8-9", "10-12"]);
     }
   });
 
@@ -510,7 +528,15 @@ describe("the film", () => {
         const beside = labelsOf(picture).find(({ key }) => key === `sales ${i + 1} 2`);
         expectClose(text.at[1], beside?.at[1] ?? 0);
       }
+      expectNumbers(picture, ["1-3", "4", "5", "6-7", "8-9", "10-12"]);
     }
+  });
+
+  it("says in its notes what the numbers of a larger table are", () => {
+    // 1200 sales, one place for each value, and 12 places in a block.
+    const blocks = (columns: number) => (1200 * columns) / ROOM;
+    expect(NOTES.large).toBe(`With 1200 sales: ${blocks(1)} blocks, and not ${blocks(6)}.`);
+    expect(NOTES.change).toMatch(`${DAYS_AFTER.length} places, not ${DAYS.length}: `);
   });
 
   it("has the rights of the users as another table with the same cells", () => {

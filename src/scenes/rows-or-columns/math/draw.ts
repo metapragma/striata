@@ -34,6 +34,7 @@ import {
   type Question,
   RIGHTS,
   ROWS_IN_BLOCK,
+  type Run,
   SALES,
   USERS,
   wasteOf,
@@ -142,9 +143,10 @@ const needOf = ({ asked }: Scene, row: number, column: number): number =>
     ),
   );
 
-/** A group of equal neighbours is written once, with its length. */
-const wordsFor = (days: typeof DAYS): readonly string[] =>
-  days.map(({ value, long }) => `${long}×${value}`);
+/** A group of equal neighbours is written once, with its length. The sales of the group are beside it. */
+const wordsOf = ({ value, long }: Run): string => `${long}×${value}`;
+const salesOf = ({ first, long }: Run): string =>
+  long === 1 ? `${first}` : `${first}-${first + long - 1}`;
 /** When a day changes, the groups after it move down. */
 const movedBy = (changed: number): number => smooth(within(changed, 0.2, 0.8));
 
@@ -259,22 +261,33 @@ function drawCells(form: Form, places: Places, scene: Scene) {
       }
     }
   }
-  const group = (words: string, place: number, strength: number): Text => {
-    const middle = y(1) + (place + 0.5) * height;
-    return word(`days ${words}`, 1, middle, words, "text", strength * within(packed, 0.92, 1));
+  const group = (run: Run, place: number, now: number): readonly Text[] => {
+    const [words, middle] = [wordsOf(run), y(1) + (place + 0.5) * height];
+    const strength = now * within(packed, 0.92, 1);
+    const sales = typeset<Tone>(
+      `numbers ${words}`,
+      [x(1) - form.beside, middle + HALF_WORD * form.data],
+      salesOf(run),
+      "muted",
+      "data",
+      { size: form.data, strength, anchor: "end" },
+    );
+    return [word(`days ${words}`, 1, middle, words, "text", strength), sales];
   };
-  const [before, after] = [wordsFor(DAYS), wordsFor(DAYS_AFTER)];
-  for (const [i, words] of before.entries()) {
-    const to = after.indexOf(words);
+  /** A group has a place in the other list too, if the change does not touch it. */
+  const placeIn = (days: typeof DAYS, run: Run): number =>
+    days.findIndex((other) => wordsOf(other) === wordsOf(run));
+  for (const [i, run] of DAYS.entries()) {
+    const to = placeIn(DAYS_AFTER, run);
     labels.push(
-      to < 0
-        ? group(words, i, 1 - within(changed, 0, 0.2))
-        : group(words, mix(i, to, movedBy(changed)), 1),
+      ...(to < 0
+        ? group(run, i, 1 - within(changed, 0, 0.2))
+        : group(run, mix(i, to, movedBy(changed)), 1)),
     );
   }
-  for (const [i, words] of after.entries()) {
-    if (!before.includes(words)) {
-      labels.push(group(words, i, within(changed, 0.8, 1)));
+  for (const [i, run] of DAYS_AFTER.entries()) {
+    if (placeIn(DAYS, run) < 0) {
+      labels.push(...group(run, i, within(changed, 0.8, 1)));
     }
   }
   return { surfaces, labels };
@@ -306,11 +319,11 @@ function namesOf(form: Form, places: Places, scene: Scene): readonly Text[] {
       const k = sumOf((question) => question.row === row);
       return typeset<Tone>(
         `${table} row ${row}`,
-        [x(1) - 1.4, y(row) + height / 2 + HALF_WORD * form.data],
+        [x(1) - form.beside, y(row) + height / 2 + HALF_WORD * form.data],
         NAMES[table][row - 1] ?? "",
         { from: "muted", to: "text", k },
         "data",
-        // A packed column has no longer one place for each sale.
+        // A packed column has no longer one place for each sale. Its groups have their own numbers.
         { size: form.data, strength: strength * (1 - within(packed, 0, 0.25)), anchor: "end" },
       );
     });

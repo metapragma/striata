@@ -27,6 +27,8 @@ export const NOTES = {
   just: "Each time, the block used just now goes.",
   plan: "The database plans the loop, so it can choose MRU.",
   index: "Like the root of an index, which each search reads.",
+  first: "Block 1 was used just now, at use 12.",
+  second: "Block 4 was used just now, at use 16.",
   third: "LRU throws out block 3. Nobody needs it again.",
   future: "Out goes the block with the farthest next use.",
 } as const;
@@ -149,7 +151,8 @@ export const FILM = filmOf(
     ["other list", { ...listIs("favourites"), ...counts("loses") }],
     ["favourites", { ...focus(1, 4), ...note("index") }],
     ["loses round", done(12)],
-    ["first out", { ...done(13), ...focus(1) }],
+    ["first out", { ...done(13), ...focus(1), ...note("first") }],
+    ["second out", { ...done(17), ...focus(4), ...note("second") }],
     ["loses", all],
     ["keeps", { ...counts("keeps"), ...note("third") }],
     ["neither", {}],

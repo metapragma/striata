@@ -83,7 +83,7 @@ export const wasteOf = (cut: Cut, question: Question, blocks: number): number =>
 };
 
 /** Equal neighbours in a list: their value, the number of the first one, and how many there are. */
-interface Run {
+export interface Run {
   readonly value: string;
   readonly first: number;
   readonly long: number;

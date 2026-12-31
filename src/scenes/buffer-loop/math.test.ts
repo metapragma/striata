@@ -261,6 +261,7 @@ const MOMENTS: Readonly<Record<string, readonly [setting: Setting, now: number]>
   favourites: [COUNTED.loses, 0],
   "loses round": [COUNTED.loses, 12],
   "first out": [COUNTED.loses, 13],
+  "second out": [COUNTED.loses, 17],
   loses: [COUNTED.loses, 18],
   keeps: [COUNTED.keeps, 18],
   neither: [COUNTED.keeps, 18],
@@ -328,6 +329,8 @@ describe("the film", () => {
       mru: "Each time, the block used just now goes.",
       plan: "The database plans the loop, so it can choose MRU.",
       favourites: "Like the root of an index, which each search reads.",
+      "first out": "Block 1 was used just now, at use 12.",
+      "second out": "Block 4 was used just now, at use 16.",
       keeps: "LRU throws out block 3. Nobody needs it again.",
       future: "Out goes the block with the farthest next use.",
       try: "Click a place of the memory, or change the rule.",
@@ -416,6 +419,28 @@ describe("the film", () => {
     expect(memoryOf(COUNTED.mru)[5]).toEqual([1, 2, 3, 4, 6]);
   });
 
+  it("speaks about the two favourites, and then about the one that goes", () => {
+    for (const [shot, bright] of [
+      ["favourites", [1, 4]],
+      ["first out", [1]],
+      ["second out", [4]],
+      ["loses", []],
+    ] as const) {
+      for (const picture of formsOf(at(shot))) {
+        const tones = BLOCKS.map(
+          (block) => labelsOf(picture).find(({ key }) => key === `block ${block}`)?.parts[0]?.tone,
+        );
+        expect(tones, shot).toEqual(
+          BLOCKS.map((block) => ({
+            from: "muted",
+            to: "text",
+            k: bright.some((one) => one === block) ? 1 : 0,
+          })),
+        );
+      }
+    }
+  });
+
   it("has a line from use 6 to the next use of each block in the memory", () => {
     for (const shot of ["next", "steps", "needed", "last used"]) {
       for (const picture of formsOf(at(shot))) {
@@ -459,6 +484,7 @@ describe("the film", () => {
       again: 6,
       "loses round": 12,
       "first out": 13,
+      "second out": 17,
     })) {
       for (const picture of formsOf(at(shot))) {
         const [cell, box] = [boxOf(picture, `cell ${use}`), boxOf(picture, "band")];
@@ -760,7 +786,7 @@ describe("the captions", () => {
       "Block 6 needs a place. Who goes?": "sixth",
       "LRU: the one used longest ago.": "oldest",
       "So block 1 goes.": "gone",
-      "How many uses read the disk?": "gone",
+      "18 uses: how many read the disk?": "gone",
       "All 18 uses read the disk.": "all",
       "As if there were no memory at all.": "all",
       "Look again at use 6.": "back",
@@ -780,11 +806,12 @@ describe("the captions", () => {
       "Now another list of uses.": "other list",
       "Blocks 1 and 4 are favourites.": "favourites",
       "MRU throws out block 1.": "first out",
-      "And then block 4 goes too.": "loses",
+      "And then block 4 goes too.": "second out",
       "So here MRU has 8 reads.": "loses",
       "LRU keeps them: 6 reads.": "keeps",
       "Neither is good for all lists.": "neither",
       "The best rule knows the future.": "future",
+      "A real rule can only guess.": "future",
       "Fewer places: LRU, MRU or FIFO?": "try",
     };
     expect(Object.fromEntries(restsOf(scene))).toEqual(
@@ -792,6 +819,7 @@ describe("the captions", () => {
     );
     expect(captions("rule")).toContain("So most blocks can stay.");
     expect(captions("favourites")).toContain("Now MRU works on this list.");
+    expect(captions("favourites")).toContain("And LRU on this list?");
   });
 
   it("say what is true about the loop", () => {
@@ -817,6 +845,8 @@ describe("the captions", () => {
       [4, 17],
       [1, 18],
     ]);
+    // Both were used one step before.
+    expect([LISTS.favourites[12 - 1], LISTS.favourites[16 - 1]]).toEqual([1, 4]);
     for (const [i, blocks] of memoryOf(COUNTED.keeps).entries()) {
       const seen = LISTS.favourites.slice(0, i + 1);
       expect([1, 4].every((one) => !seen.includes(one as never) || blocks.includes(one))).toBe(
