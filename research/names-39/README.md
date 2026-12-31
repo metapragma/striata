@@ -44,7 +44,7 @@ Our own data. Four entries in two folders, and one program.
 
 | File | Text |
 | --- | --- |
-| 4 | visa, map |
+| 4 | visa, keys |
 | 7 | Oslo to Lima, and later Oslo to Kyiv |
 | 9 | /Ben/trip |
 
