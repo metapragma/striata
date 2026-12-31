@@ -7,6 +7,7 @@ import { type Drawing, edgesOf, wordsOf } from "./drawing";
 import {
   arcOf,
   areaOf,
+  choiceLayer,
   clockAt,
   clockOf,
   inMiddle,
@@ -130,6 +131,27 @@ describe("words in pills", () => {
         expect(text.parts[0]?.tone).toBe(on ? "on" : "off");
         end = Math.max(...x);
       }
+    },
+  );
+
+  test.prop([form, words, fc.nat(3), between(0, 1)])(
+    "of a choice are filled or have an edge around them",
+    (place, texts, chosen, strength) => {
+      const pills = pillsOf<Tone>(place, "a", texts, strength, TONES, (i) => i === chosen);
+      const layer = choiceLayer<Tone>(pills, { filled: "on", edge: "beside" });
+      const [filled, others] = [pills.filter(({ on }) => on), pills.filter(({ on }) => !on)];
+      expect(layer.surfaces).toEqual(
+        filled.map(({ key, outline }) => ({ key, outline, tone: "on", light: 1, strength })),
+      );
+      expect(layer.lines.map(({ key }) => key)).toEqual(others.map(({ key }) => `${key} edge`));
+      for (const [i, { points, tone, strength: shown }] of layer.lines.entries()) {
+        const { outline = [] } = others[i] ?? {};
+        // The line goes around the pill one time and then along its first part again.
+        expect(points.slice(0, outline.length)).toEqual(outline);
+        expect(points.slice(outline.length)).toEqual(outline.slice(0, 2));
+        expect([tone, shown]).toEqual(["beside", strength]);
+      }
+      expect(layer.labels.map(wordsOf)).toEqual(texts);
     },
   );
 

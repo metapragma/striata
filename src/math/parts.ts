@@ -14,6 +14,7 @@ import {
   shifted,
   typeset,
 } from "./drawing";
+import type { Layer } from "./layers";
 import { mix, smooth, within } from "./motion";
 import { roundedBox } from "./outline";
 
@@ -161,6 +162,31 @@ export function pillsOf<Tone extends string>(
     return { key: `${key} ${i}`, i, words, text, outline, strength, on: isOn(i) };
   });
 }
+
+/** The pills of a choice: the ones that are on are filled, and each of the others has a thin edge. */
+export const choiceLayer = <Tone extends string>(
+  pills: readonly Pill<Tone>[],
+  tones: { readonly filled: Tone; readonly edge: Tone },
+): Layer<Tone> => ({
+  surfaces: pills.flatMap(({ key, outline, on, strength }) =>
+    on ? [{ key, outline, tone: tones.filled, light: 1, strength }] : [],
+  ),
+  lines: pills.flatMap(({ key, outline, on, strength }) =>
+    on
+      ? []
+      : [
+          {
+            key: `${key} edge`,
+            // The line repeats its first two places, so it is closed where it starts, too.
+            points: [...outline, ...outline.slice(0, 2)],
+            width: 0.22,
+            tone: tones.edge,
+            strength,
+          },
+        ],
+  ),
+  labels: pills.map(({ text }) => text),
+});
 
 /** The place for a click on a pill. */
 export const areaOf = (
