@@ -23,7 +23,7 @@ export function App() {
   const { sceneId } = parseLink(address);
   const entry = sceneId === null ? undefined : findEntry(sceneId);
   const view = useRef<HTMLDivElement>(null);
-  useNewView(view, address);
+  const from = useNewView(view, address);
 
   useEffect(() => {
     document.title = entry === undefined ? APP_NAME : `${entry.title} · ${APP_NAME}`;
@@ -32,7 +32,7 @@ export function App() {
   return (
     <div className="view" ref={view} tabIndex={-1}>
       {sceneId === null ? (
-        <StartPage entries={manifest} />
+        <StartPage entries={manifest} from={from} />
       ) : entry === undefined ? (
         <Page title="Scene not found">
           <p className="message" role="alert">
@@ -50,24 +50,24 @@ export function App() {
 
 /**
  * A browser starts at the top of a new page. A new address of this app is not a new
- * page, so the app does the same itself. On the start page, the person goes on at the
- * scene that they came from.
+ * page, so the app does the same itself. Gives the scene that the person came from.
  */
-function useNewView(view: React.RefObject<HTMLElement | null>, address: string): void {
+function useNewView(
+  view: React.RefObject<HTMLElement | null>,
+  address: string,
+): React.RefObject<string | null> {
   const last = useRef(address);
+  const from = useRef<string | null>(null);
   useEffect(() => {
     if (last.current === address) {
       return;
     }
-    const from = parseLink(last.current).sceneId;
+    from.current = parseLink(last.current).sceneId;
     last.current = address;
     window.scrollTo(0, 0);
     view.current?.focus({ preventScroll: true });
-    if (parseLink(address).sceneId === null) {
-      const links = view.current?.querySelectorAll<HTMLElement>("a[data-scene-id]") ?? [];
-      [...links].find(({ dataset }) => dataset.sceneId === from)?.focus();
-    }
   }, [view, address]);
+  return from;
 }
 
 type Loaded =
