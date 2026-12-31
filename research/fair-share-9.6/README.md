@@ -63,7 +63,7 @@ to the others. If not, it has the CPU alone until it is no longer behind.
 
 **Structure.** Without the words of the topic: there are some sums, and each one grows in steps of its own size. The smallest sum always makes the next step.
 Objects: the jobs, their steps, their sums. Operations: the smallest one makes a step; one sum stands still; one sum jumps up to the others. The
-same: if all start together, the largest sum is never more than one largest step ahead of the smallest one. So the number of the steps of a job is nearly its share. In
+same: if all start together and none stands still, the largest sum is never more than one largest step ahead of the smallest one. So the number of the steps of a job is nearly its share. In
 mathematics, seats in a parliament are given in this way: the party with the smallest quotient gets the next seat.
 
 **Usual errors.**
@@ -82,10 +82,10 @@ mathematics, seats in a parliament are given in this way: the party with the sma
 - Bars of counted time, one for each job. A turn is a piece, and its length is what it counts. Passes. The end of a bar is the count, and the number of the pieces is the CPU time, so
   equal ends with different numbers of pieces are the share. A pause is a place without pieces. Limits: the order of the turns
   is only in the motion, and a person can read the bar as CPU time. So the CPU time is a number beside the bar, and each piece has its own number.
-- The count as a line over the time, one line for each job. The paper on stride scheduling draws it with marks for each client
+- The count as a line over the time, one line for each job. The paper on stride scheduling draws its "pass value", which is our count, with marks for each client
   ([Waldspurger and Weihl, 1995](https://web.eecs.umich.edu/~prabal/teaching/eecs582-w13/readings/stride.pdf), figure 2, practice, sections 1 to 5.2 read). Passes for the question "who goes next, and
   when?": time is an axis. Fails for the shares: a person must count the steps of three lines that cross.
-- A search tree with the jobs, sorted by their count. Pages about Linux draw it ([an example](https://unseel.pages.dev/cs/cfs-scheduler), practice). Fails: it shows how to find the smallest count
+- A search tree with the jobs, sorted by their virtual run time, which is our count. A page about Linux draws it ([an example](https://unseel.pages.dev/cs/cfs-scheduler), practice). Fails: it shows how to find the smallest count
   quickly, not why the smallest one is fair.
 - A row for the CPU with the names of the jobs, as in the scene "Scheduling: who goes first?". Fails for the reason: it shows who had each turn, but the count is not there.
 
@@ -105,13 +105,13 @@ mathematics, seats in a parliament are given in this way: the party with the sma
   shares of the last step and for random ones.
 - Argument, from the paper above: for two jobs, the error is never more than one turn. With many jobs, one of them can be further from its share: the authors have
   an example with 101 clients, where it is 50 turns.
-- Measured, about another picture: a simulator in which students fill a grid with the turns of each job did not change the results of the exam. 45 students without it and 46 with it, from two years: for
-  turns in a circle, 56 percent against 46 percent were right, not significant
-  ([Bennett-Manke and Ebling, 2025](https://nemo.asee.org/public/conferences/365/papers/48619/download)). It has no fair share, and the two classes also had other lessons. So a picture with turns alone promises little. A question before the answer has better evidence.
+- Measured, about another picture: students used a simulator in which they fill a grid with the turns of each job. No significant change in the exam was found. 45 students without it and 46 with it, from two years: for
+  turns in a circle, 56 percent against 46 percent were right (p = 0.34), and the groups are small
+  ([Bennett-Manke and Ebling, 2025](https://nemo.asee.org/public/conferences/365/papers/48619/download)). It has no fair share, and the two classes also had other lessons. So we cannot expect much from a picture with turns alone. A question before the answer has better evidence.
 - Practice: the documents of Linux say that the older scheduler always tried to run the task with the smallest virtual run time
-  ([CFS](https://docs.kernel.org/7.1/_sources/scheduler/sched-design-CFS.rst.txt)). Since version 6.6, Linux changes to a newer rule. It still compares each task with its fair part, and then the
+  ([CFS](https://docs.kernel.org/7.1/_sources/scheduler/sched-design-CFS.rst.txt)). In version 6.6, Linux began to change to a newer rule. It still compares each task with its fair part: among the tasks that did not get too much, the
   earliest deadline goes first ([EEVDF](https://docs.kernel.org/7.1/_sources/scheduler/sched-eevdf.rst.txt)).
-- Practice, from another field: a network can share a line in the same way. The start of a new packet is the later one of two times: the end of the packet before it, and now
+- Practice, from another field: a network can share a line in the same way. The start of a new packet is the later one of two virtual times: the end of the packet before it in the same queue, and now
   ([Fair queuing](https://en.wikipedia.org/wiki/Fair_queuing)). This is the same repair: move up, and never back.
 - Rules from `references/learning-rules.md`: ask for a guess before the answer, show the wrong case first, and use motion where the speed of a change is the thing to learn: the bar of the backup
   grows three times as fast as the bar of the game.
@@ -124,7 +124,10 @@ The colors are the same as in the two scenes about scheduling before: coral is t
 **Stay correct.**
 
 - The bound for the gap needs a common start, jobs that are always ready, and full turns of the same length.
-- The shares are exact only when all counts are equal. In between, they are nearly right.
+- Without a pause, the shares are exact when all counts are equal, and only then. In between, they are nearly right. After a count has moved up, equal counts do not mean
+  exact shares: in the scene, all are at 30 at the end, with 9, 10 and 5 minutes.
+- The 6 is a free choice. We take it because 3, 2 and 1 divide it.
+- A longer pause means a longer wait for the others, but only in whole turns: after 6 minutes and after 7 minutes, the game is 12 behind.
 - A share is a part of the jobs that are ready. During the pause, the video gets 2 of 3 minutes.
 - The repair moves a count up, never back: if the job is already ahead of the smallest count, its count stays.
 - The older scheduler of Linux gives longer turns to a larger weight, not more turns of the same length. The rule for the next job is the same.
@@ -132,4 +135,9 @@ The colors are the same as in the two scenes about scheduling before: coral is t
 
 ## Check of this file
 
-CHECK
+Four readers, who did not write this file, checked it and the scene. One opened each linked source again, one compared the sentences of the scene with the chapter, one
+calculated the tables and all choices of the last step with an own simulation, and one saw only the pictures. All tables were right. Nine sentences here and in the scene were not exact or not
+clear, and they are corrected. The most important one: "equal counts mean exact shares" is not true after a pause. The readers are programs. They saw the sources partly as summaries of the pages. Not checked:
+the page numbers of version 1.10.
+
+The chapter of the book was read in a copy on the web from 2021.

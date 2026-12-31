@@ -45,6 +45,7 @@ const still = "The smallest count still goes next.";
 const ask = "Who goes next?";
 const reply = ({ who }: FairModel): string =>
   who === 2 ? "No: the game is furthest behind." : "The game: it is furthest behind.";
+const third = "So the game gets one more minute.";
 const six = "All are at 6, after 3, 2 and 1 min.";
 const close = "The counts stay close together.";
 
@@ -67,8 +68,8 @@ const explore = ({ own }: FairModel): string =>
       : own.together
         ? "Equal counts: the shares are exact."
         : own.tie
-          ? `A tie: next, the ${own.next}.`
-          : `Next, the ${own.next}: smallest count.`;
+          ? `Two are equal: the ${own.next} goes next.`
+          : `The ${own.next} is furthest behind.`;
 
 const share = (initial: number) => ({
   initial,
@@ -139,8 +140,9 @@ export const scene = defineScene<FairParams, FairModel>({
         { ...rest(12, ask), ask: "who" as const },
         go(0.6, "next", reply),
         rest(2.8, reply),
-        go(0.6, "last one", six, TOGETHER - 0.6),
-        runs(0.8, TOGETHER, six),
+        go(0.6, "last one", third, TOGETHER - 0.6),
+        runs(1, TOGETHER, third),
+        rest(0.4, third),
         go(0.6, "exact", six),
         rest(3, six),
         go(0.6, "close", close, TOGETHER + 0.4),
@@ -168,7 +170,7 @@ export const scene = defineScene<FairParams, FairModel>({
     },
     {
       id: "up",
-      title: "Back to the others",
+      title: "Move up after a pause",
       controls: [],
       beats: [
         go(1.4, "once more", again, PAUSE.to),

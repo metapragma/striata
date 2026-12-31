@@ -258,26 +258,23 @@ function timesOf(form: Form, { shot }: Moment, first: Head): Label<Tone> {
 function ticksOf(form: Form, shot: Shot): readonly Label<Tone>[] {
   const reach = reachOf(shot);
   const shown = afterOther(shot.weighted);
-  const text = (key: string, x: number, words: string, strength: number, anchor?: "start") =>
-    typeset<Tone>(key, [x, form.ticks], words, "muted", "note", {
-      size: form.smallSize,
-      strength: shown * strength,
-      ...(anchor === undefined ? {} : { anchor }),
-    });
-  const word = text("count", -form.half, "Count", 1, "start");
+  const more = { size: form.smallSize, strength: shown };
   return [
-    word,
+    typeset<Tone>("count", [-form.half, form.ticks + form.countDown], "Count", "muted", "note", {
+      ...more,
+      anchor: "start",
+    }),
     ...TICKS.map((tick) => {
-      const isZero = tick === 0 && form.inOneLine;
       // A new number comes when the row has reached it.
       const comes = smooth(within(reach, Math.min(tick, FAR - 0.25), Math.min(tick + 2, FAR)));
-      const room = tick <= NEAR ? 1 : comes;
-      return text(
+      const stays = tick % WHOLE === 0 ? 1 : 1 - smooth(within(shot.far, 0, 0.4));
+      return typeset<Tone>(
         `count ${tick}`,
-        isZero ? edgesOf(word)[1] + 1.2 : xOf(form, reach, tick),
+        [xOf(form, reach, tick), form.ticks],
         String(tick),
-        room * (tick % WHOLE === 0 ? 1 : 1 - smooth(within(shot.far, 0, 0.4))),
-        isZero ? "start" : undefined,
+        "muted",
+        "note",
+        { ...more, strength: shown * (tick <= NEAR ? stays : comes) },
       );
     }),
   ];

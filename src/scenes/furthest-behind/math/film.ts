@@ -6,15 +6,15 @@ export const NOTES = {
   part: ["So of 6 minutes,", "they should get 3, 2 and 1."],
   equal: ["If two counts are equal,", "the upper job goes first."],
   wrong: ["The game should get 3 times", "as much as the backup."],
-  divided: ["6 divided by the share:", "a larger share makes it count less."],
+  divided: ["Take any number, here 6,", "and divide it by the share."],
   why: ["It had 2 minutes already,", "but its count is only 4."],
-  exact: ["Equal counts: each job has", "exactly its share."],
-  gap: ["The gap is at most 6:", "the most that a minute counts."],
+  exact: ["So each job has", "exactly its share."],
+  gap: ["While all want the CPU,", "no count is more than 6 ahead."],
   ready: ["Of 3 minutes, the video gets 2", "and the backup gets 1."],
   longer: ["After a longer pause,", "they wait even longer."],
-  never: ["To the smallest count", "of the others, but never back."],
-  often: ["A job that often sleeps", "can get less than its share."],
-  own: ["A new run of 12 minutes,", "without a pause."],
+  never: ["To the smallest of their counts.", "A count never goes down."],
+  often: ["A job that often pauses", "can get less than its share."],
+  own: ["A new run,", "without a pause."],
 } as const;
 type NoteId = keyof typeof NOTES;
 export const NOTE_IDS = Object.keys(NOTES) as readonly NoteId[];

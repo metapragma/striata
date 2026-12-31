@@ -279,8 +279,7 @@ describe("the picture", () => {
     for (const [form, picture] of formsOf(p)) {
       for (const text of labelsOf(picture)) {
         const [, tick] = /^count (\d+)$/.exec(text.key) ?? [];
-        // On a phone, the 0 is beside the word "Count".
-        if (tick !== undefined && !(form === TALL && tick === "0")) {
+        if (tick !== undefined) {
           const [left, right] = edgesOf(text);
           expect(Math.abs((left + right) / 2 - xOf(form, reach, Number(tick)))).toBeLessThan(0.1);
         }
@@ -452,7 +451,7 @@ describe("the words", () => {
     expect(Object.values(SHARES)).toEqual([3, 2, 1]);
     expect(NOTES.part).toEqual(["So of 6 minutes,", "they should get 3, 2 and 1."]);
     expect(SHARES.game + SHARES.video + SHARES.backup).toBe(6);
-    expect(SHARES.game / SHARES.backup).toBe(3);
+    expect(NOTES.wrong[0]).toBe(`The game should get ${SHARES.game / SHARES.backup} times`);
   });
 
   it("say that all get the same if each minute counts the same", () => {
@@ -467,6 +466,8 @@ describe("the words", () => {
     const { drawing } = model(at("So one minute counts 2, 3 or 6."));
     const numbers = JOBS.map((job) => textOf(drawing, `number ${job} 0`));
     expect(numbers).toEqual(["2", "3", "6"]);
+    const [any] = /\d+/.exec(NOTES.divided[0]) ?? [];
+    expect(numbers).toEqual(JOBS.map((job) => String(Number(any) / SHARES[job])));
     expect(JOBS.map((job) => Number(textOf(drawing, `number ${job} 0`)) * SHARES[job])).toEqual([
       6, 6, 6,
     ]);
@@ -506,8 +507,14 @@ describe("the words", () => {
     const gaps = counts
       .slice(0, PAUSE.from + 1)
       .map((now) => Math.max(...Object.values(now)) - Math.min(...Object.values(now)));
-    expect(Math.max(...gaps)).toBeLessThanOrEqual(6);
+    const [ahead] = /\d+/.exec(NOTES.gap.join(" ")) ?? [];
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(Number(ahead));
+    // The sentence is about the largest step.
+    expect(Number(ahead)).toBe(6 / Math.min(...Object.values(SHARES)));
     expect(at("The counts stay close together.").now).toBe(PAUSE.from);
+    // The caption about 6 comes when it is true.
+    const early = PLAYED.filter(({ caption }) => caption === "All are at 6, after 3, 2 and 1 min.");
+    expect(early.every(({ params: { now } }) => now === 6)).toBe(true);
   });
 
   it("say what happens after a pause, without a repair", () => {
@@ -556,8 +563,8 @@ describe("the words", () => {
         : smallest === 3
           ? "Equal counts: the shares are exact."
           : smallest === 2
-            ? `A tie: next, the ${order[minute]}.`
-            : `Next, the ${order[minute]}: smallest count.`;
+            ? `Two are equal: the ${order[minute]} goes next.`
+            : `The ${order[minute]} is furthest behind.`;
     expect(caption).toBe(expected);
     expect(textOf(model(p).drawing, `next ${order[minute]}`)).toBe("next");
   });
