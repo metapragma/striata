@@ -17,9 +17,11 @@ import {
   onBaseline,
   type Place,
   shifted,
+  textAt,
   typeset,
   visible,
   wordsOf,
+  written,
 } from "./drawing";
 import { letterOf } from "./letters";
 
@@ -202,6 +204,22 @@ describe("a text", () => {
       expect(y).toBeLessThan(lower + 0.4 * text.size);
     }
   });
+
+  test.prop([place, from(1, 12), fc.constantFrom("start", "middle", "end"), real(60)])(
+    "stands on its place in a form, and in a row it goes down with the row",
+    ([x, y], size, anchor, down) => {
+      const own = textAt(x, y, size, anchor, "note");
+      const text = written("a", own, "Oslo", "red", 0.5, down);
+      expect(text).toEqual(
+        typeset("a", [x, y + down], "Oslo", "red", "note", { anchor, size, strength: 0.5 }),
+      );
+      const [left, right] = edgesOf(text);
+      expectClose({ start: left, middle: (left + right) / 2, end: right }[anchor] + 1000, x + 1000);
+      const first = written("a", own, "Oslo", "red", 0.5);
+      expect(first).toEqual(written("a", own, "Oslo", "red", 0.5, 0));
+      expectClose(text.at[1] - first.at[1] + 1000, down + 1000);
+    },
+  );
 
   it("is dark on a bright surface, and light on a quiet one", () => {
     expect([0, 0.4, 0.6, 1].map(inkOn)).toEqual(["text", "text", "dark", "dark"]);

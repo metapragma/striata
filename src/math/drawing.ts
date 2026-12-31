@@ -276,6 +276,32 @@ export function typeset<Tone extends string>(...text: Parameters<typeof label<To
   return onBaseline(flush(label(...text)));
 }
 
+/** Where a text is in a form of the picture: its baseline, its end that is there, and its size. */
+export interface TextAt {
+  readonly at: Place;
+  readonly anchor: "start" | "middle" | "end";
+  readonly size: number;
+  readonly style: LabelStyle;
+}
+export const textAt = (
+  x: number,
+  y: number,
+  size: number,
+  anchor: TextAt["anchor"] = "start",
+  style: LabelStyle = "name",
+): TextAt => ({ at: [x, y], size, anchor, style });
+
+/** The text at this place. `down`: the place is in a row, and the row is so far down. */
+export const written = <Tone extends string>(
+  key: string,
+  { at, anchor, size, style }: TextAt,
+  words: Parameters<typeof typeset<Tone>>[2],
+  tone: Paint<Tone>,
+  strength: number,
+  down = 0,
+): Label<Tone> =>
+  typeset<Tone>(key, shifted(at, 0, down), words, tone, style, { anchor, size, strength });
+
 /** A thin line below the letters of a level text, as below a link: a person can click the text. */
 export function lineBelow<Tone extends string>(
   text: Label<Tone>,

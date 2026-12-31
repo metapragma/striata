@@ -255,11 +255,12 @@ code of its own. The parts are:
 - `lines` and `dots`. A thin line in the color of the ground divides a surface.
 - `labels`: text. Each style has a font and a size, and `size` changes the size.
   `typeset` puts the baseline and the edge of the letters at a place, so texts of
-  different sizes stand on one line and start on one upright line. `edgesOf` gives
-  the left and the right end of the letters, for something beside a text. `inkOn`
-  gives the tone of the words on a surface. `alongWay` bends a text with a strip.
-  With `dot` the dot of an i shows the color of an object, in the styles with the
-  picture font.
+  different sizes stand on one line and start on one upright line. `textAt` is a
+  place for a text in a form of the picture, and `written` writes a text there.
+  `edgesOf` gives the left and the right end of the letters, for something beside a
+  text. `inkOn` gives the tone of the words on a surface. `alongWay` bends a text
+  with a strip. With `dot` the dot of an i shows the color of an object, in the
+  styles with the picture font.
 - `areas`: places for a click. A second click on an area with `pressed` takes the
   choice back, and a click on an area with `startsAgain` takes back all of its values.
 - `moving`: parts that go over the other parts.
