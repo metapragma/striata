@@ -460,7 +460,10 @@ describe("the picture", () => {
         expect(large.map(wordsOf), shot).toEqual(words.slice(0, 1));
         const [key = ""] = large.map((label) => label.key.split(" number")[0]);
         const beside = labelsOf(picture)
-          .filter((label) => / (number|word|note) /.test(label.key) && label.key.startsWith(key))
+          .filter(
+            (label) =>
+              / (number|word|words|note)( |$)/.test(label.key) && label.key.startsWith(key),
+          )
           .map(wordsOf);
         expect(beside, shot).toEqual(words);
         const bright = large.every(({ parts }) => parts.every(({ tone }) => tone === "answer"));
