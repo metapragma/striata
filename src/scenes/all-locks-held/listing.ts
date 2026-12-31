@@ -6,7 +6,7 @@ export const listing: SceneListing = {
   question: "Why can the result be wrong if each step has its lock?",
   source: {
     book: "database-system-concepts",
-    chapter: "18, section 18.1.3",
+    chapter: "18, sections 18.1.1 and 18.1.3",
     pages: [
       [836, 836],
       [841, 843],

@@ -2,6 +2,7 @@ import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
 import { DEVICES, timeFor } from "../../math/disk/time";
 import { type Drawing, type Label, wordsOf } from "../../math/drawing";
+import { rangeAfter } from "../../math/range";
 import { expectClose } from "../../test/approx";
 import { between } from "../../test/arbitraries";
 import {
@@ -16,7 +17,7 @@ import {
 import { type IndexParams, LIMITS, model, ORDERS, OWN, shotOf, type Tone } from "./math";
 import { FILM, readsOf } from "./math/film";
 import { blocksWith, byIndex, LARGE, LIMIT, limitOn, sortedFirst, WHOLE } from "./math/large";
-import { KEYS, type Key, type Range, rangeAfter } from "./math/table";
+import { KEYS, type Key } from "./math/table";
 import { scene } from "./scene";
 
 /** The file and the indexes, written one more time. */
@@ -194,39 +195,6 @@ describe("the question of the person", () => {
 });
 
 describe("a click", () => {
-  const range = fc
-    .tuple(entry, entry)
-    .map(([a, b]): Range => ({ from: Math.min(a, b), to: Math.max(a, b) }));
-
-  test.prop([range, entry])("puts an end of the range on the entry", (before, click) => {
-    fc.pre(before.from < before.to || click !== before.from);
-    const { from, to } = rangeAfter(before, click);
-    expect(from).toBeLessThanOrEqual(to);
-    expect([from, to]).toContain(click);
-    if (click < before.from || click > before.to) {
-      // Outside of the range, the range grows.
-      expect([from, to]).toEqual([Math.min(before.from, click), Math.max(before.to, click)]);
-    } else {
-      expect(from).toBeGreaterThanOrEqual(before.from);
-      expect(to).toBeLessThanOrEqual(before.to);
-    }
-  });
-
-  test.prop([range, entry])(
-    "changes something, and comes to each single entry and to all of them",
-    (before, click) => {
-      const after = rangeAfter(before, click);
-      expect(after).not.toEqual(before);
-      // More clicks on the same entry leave only this entry. The next click selects all entries.
-      let now = before;
-      for (let clicks = 0; clicks < 3 && now.from < now.to; clicks++) {
-        now = rangeAfter(now, click);
-      }
-      expect(now.from).toBe(now.to);
-      expect(rangeAfter(now, now.from)).toEqual({ from: 1, to: 12 });
-    },
-  );
-
   test.prop([asked])("has a place on each entry of the two indexes", (own) => {
     const from = Math.min(own.from, own.to);
     const to = Math.max(own.from, own.to);
@@ -238,7 +206,7 @@ describe("a click", () => {
         const place =
           index === "id" ? Number(row) + 1 : BY_NAME.indexOf(nameOf(Number(row) + 1)) + 1;
         const own2 =
-          index === own.key ? rangeAfter({ from, to }, place) : { from: place, to: place };
+          index === own.key ? rangeAfter({ from, to }, place, 12) : { from: place, to: place };
         expect(set).toEqual({ side: index === "id" ? 0 : 1, ...own2 });
         const words = (entryAt: number) => (index === "id" ? `${entryAt}` : BY_NAME[entryAt - 1]);
         expect(label).toBe(
@@ -281,7 +249,7 @@ describe("the last step", () => {
 
   test.prop([asked])("has only this question at the stop of the step", (own) => {
     const { shot: _, ...values } = ofPerson(own);
-    const stop = scene.frame(start + 0.25, values).params as IndexParams;
+    const stop = scene.frame(start, values).params as IndexParams;
     expect(stop.shot).toBe(shotOf("try"));
     for (const picture of formsOf(stop)) {
       expect(listOf(picture, own.key)).toEqual(readsIn(own).reads);
@@ -529,9 +497,9 @@ describe("the film", () => {
 
   it("has no part that comes or goes at once", () => {
     // How well a part shows does not depend on the form.
-    const jumps = jumpsOf((shot) => model({ ...START, shot }).drawing, shotOf("try"));
+    const jumps = jumpsOf((shot) => model({ ...START, shot }).drawing, shotOf("try"), "lines too");
     // A bill has whole rows, so its bar grows from one row to the next one.
-    expect(jumps.filter((jump) => !jump.startsWith("surface index jumps"))).toEqual([]);
+    expect(jumps.filter((jump) => !/^(surface|light) index jumps/.test(jump))).toEqual([]);
   });
 
   it("counts only up while a number is there, never shows 0 blocks, and is cream only at the end", () => {

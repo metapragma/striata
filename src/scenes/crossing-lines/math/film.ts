@@ -1,8 +1,9 @@
 /** The shots of the scene, in order. The timeline goes from shot to shot. */
 import { DEVICES } from "../../../math/disk/time";
 import { type Film, filmOf } from "../../../math/film";
+import type { Range } from "../../../math/range";
 import { blocksWith, LARGE, LIMIT, PERCENT } from "./large";
-import type { Key, Range } from "./table";
+import type { Key } from "./table";
 
 /** What the question of the film wants from each index. Both are six rows. */
 export const ASKED: Readonly<Record<Key, Range>> = {

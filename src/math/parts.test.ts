@@ -1,9 +1,11 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
+import { expectClose } from "../test/approx";
 import { between } from "../test/arbitraries";
 import { boxOf } from "../test/picture";
 import { type Drawing, edgesOf, wordsOf } from "./drawing";
 import {
+  arcOf,
   areaOf,
   clockAt,
   inMiddle,
@@ -27,6 +29,31 @@ const form: fc.Arbitrary<PillForm> = fc.record({
   size: between(3, 8),
 });
 const TONES = { on: "on", off: "off" } as const;
+
+describe("a jump", () => {
+  const jump = fc.record({ x: between(-80, 0), long: between(0.1, 80), high: between(1, 12) });
+
+  test.prop([jump, between(0, 1)])(
+    "goes over the row from one place to the other, and a short one is lower",
+    ({ x, long, high }, done) => {
+      const [first, last] = [arcOf([x, 5], x + long, high, 1), arcOf([x, 5], x + long, high, done)];
+      expectClose(first.at(-1)?.[0] ?? 0, x + long);
+      expectClose(first.at(-1)?.[1] ?? 0, 5);
+      const top = Math.min(...first.map(([, y]) => y));
+      expectClose(5 - top, Math.min(high, 0.75 * long), 1e-9);
+      // A part of a jump lies on the whole jump, on the upper half of an ellipse. It only ends before.
+      expect(last[0]).toEqual([x, 5]);
+      for (const [across, y] of last) {
+        const [side, up] = [(across - x) / (long / 2) - 1, (5 - y) / (5 - top)];
+        expectClose(side ** 2 + up ** 2, 1, 1e-9);
+        expect(up).toBeGreaterThanOrEqual(-1e-9);
+      }
+      const ends = last.map(([end]) => end);
+      expect(ends).toEqual([...ends].sort((a, b) => a - b));
+      expectClose(ends.at(-1) ?? 0, x + (long * (1 - Math.cos(Math.PI * done))) / 2);
+    },
+  );
+});
 
 describe("a piece of a row", () => {
   test.prop([between(-50, 0), between(1, 50), between(-40, 40), between(4, 12)])(
