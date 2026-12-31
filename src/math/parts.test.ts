@@ -8,6 +8,7 @@ import {
   arcOf,
   areaOf,
   clockAt,
+  clockOf,
   inMiddle,
   noteLines,
   type PillForm,
@@ -141,6 +142,29 @@ describe("words in pills", () => {
       expect(areaOf(pill, {}, true).pressed).toBe(true);
     }
   });
+});
+
+describe("a clock with buttons", () => {
+  test.prop([between(1, 9), between(0.5, 3), between(-40, 40)])(
+    "has each time in the middle of its button",
+    (height, room, y) => {
+      const x = (time: number): number => 20 * time;
+      const times = clockOf<Tone>({ clock: y, button: [room, height] }, 5, x, (time) =>
+        time === 2 ? "on" : "off",
+      );
+      expect(times.map(({ text }) => wordsOf(text))).toEqual([1, 2, 3, 4, 5].map(clockAt));
+      for (const { time, text, outline } of times) {
+        expect(text.parts.map(({ tone }) => tone)).toEqual([time === 2 ? "on" : "off"]);
+        const [xs, ys] = [outline.map(([at]) => at), outline.map(([, at]) => at)];
+        const [left, right] = edgesOf(text);
+        expect(Math.min(...xs)).toBeCloseTo(left - room, 6);
+        expect(Math.max(...xs)).toBeCloseTo(right + room, 6);
+        expect((left + right) / 2).toBeCloseTo(x(time), 6);
+        expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(height, 6);
+        expect((Math.max(...ys) + Math.min(...ys)) / 2).toBeCloseTo(y, 6);
+      }
+    },
+  );
 });
 
 describe("the small helpers", () => {

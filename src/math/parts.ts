@@ -7,6 +7,7 @@
 import {
   type Area,
   edgesOf,
+  LABEL_STYLES,
   type Label,
   type Paint,
   type Place,
@@ -79,6 +80,39 @@ export function wordsOfWork<Tone extends string>(
           strength: smooth(within(1 - fits, 0.5, 1)) * smooth(within(right - left, 0, 1)),
         }),
       ];
+}
+
+/** The place of a clock: the height of its middle, and the space around a time that is a button. */
+export interface ClockForm {
+  readonly clock: number;
+  readonly button: readonly [room: number, height: number];
+}
+
+/** The first times of a clock, one for each minute, each with the outline of its button. */
+export function clockOf<Tone extends string>(
+  { clock, button: [room, height] }: ClockForm,
+  count: number,
+  x: (time: number) => number,
+  toneOf: (time: number) => Tone,
+  strength = 1,
+): readonly {
+  readonly time: number;
+  readonly text: Label<Tone>;
+  readonly outline: readonly Place[];
+}[] {
+  return Array.from({ length: count }, (_, i) => {
+    const time = i + 1;
+    const text = typeset<Tone>(
+      `time ${time}`,
+      [x(time), clock + HALF * LABEL_STYLES.note.size],
+      clockAt(time),
+      toneOf(time),
+      "note",
+      { strength },
+    );
+    const [left, right] = edgesOf(text);
+    return { time, text, outline: piece(left - room, right + room, clock, height, height / 2) };
+  });
 }
 
 /** The place of a row of pills: from the left end, at the height of their middle. */
