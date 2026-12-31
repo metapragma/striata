@@ -1,4 +1,5 @@
 /** The rows of the file, the two indexes, and the blocks that a question reads. */
+import type { Range } from "../../../math/range";
 
 export interface Row {
   readonly id: number;
@@ -38,12 +39,6 @@ export const placeIn = (file: readonly number[], row: number): number => file.in
 /** The number of a block, from 1. */
 export const blockAt = (place: number): number => Math.floor(place / IN_BLOCK) + 1;
 
-/** The neighbours in an index that a question wants, from 1. `from` is never larger than `to`. */
-export interface Range {
-  readonly from: number;
-  readonly to: number;
-}
-
 /** The rows of a question, in the order in which it reads them. */
 export function rowsOf(key: Key, { from, to }: Range): readonly number[] {
   return INDEXES[key].slice(from - 1, to);
@@ -65,23 +60,4 @@ export function blocksOf(file: readonly number[], rows: readonly number[]): read
  */
 export function readsFor(blocks: readonly number[]): number {
   return blocks.filter((block, i) => block !== blocks[i - 1]).length;
-}
-
-/** The range after a click on an entry. */
-export function rangeAfter({ from, to }: Range, entry: number): Range {
-  if (entry < from) {
-    return { from: entry, to };
-  }
-  if (entry > to) {
-    return { from, to: entry };
-  }
-  // A click on the only entry: all entries. On an end: only this entry is left.
-  // In the middle: the nearer end comes to it.
-  if (from === to) {
-    return { from: 1, to: COUNT };
-  }
-  if (entry === from || entry === to) {
-    return { from: entry, to: entry };
-  }
-  return entry - from <= to - entry ? { from: entry, to } : { from, to: entry };
 }
