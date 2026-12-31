@@ -101,7 +101,7 @@ function oneMachine(own: "spin" | "sleep"): readonly string[] {
         // Ben sees at once that the lock is not free, and goes to sleep.
         [left, next, reason] = [2, "Ada", "sleep"];
       } else {
-        [on, next, left] = [next, on === "Ada" ? "Ben" : "Ada", 10];
+        [on, next, left] = [next, next === "Ada" ? "Ben" : "Ada", 10];
       }
     }
     left -= 1;
