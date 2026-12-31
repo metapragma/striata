@@ -1,6 +1,6 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
-import { expectClose, expectCloseVector } from "../../test/approx";
+import { expectClose, isCloseVector } from "../../test/approx";
 import { between, real } from "../../test/arbitraries";
 import { areaOf } from "../../test/area";
 import { edgesOf } from "../drawing";
@@ -89,8 +89,9 @@ describe("the words that go to the flights", () => {
         (x) => cells("cell", [{ ...key, x: 0 }], TABLE[0] as TableRow, [x, y], 1)[0],
       );
       const [first, last] = [1e-9, 1 - 1e-9].map((own) => keysOnWay(key, ways, own)[0]);
-      expectCloseVector(first?.at ?? [], start?.at ?? [], 1e-6);
-      expectCloseVector(last?.at ?? [], end?.at ?? [], 1e-6);
+      // A small share of the way is a small distance, also from a place near 0.
+      expect(isCloseVector(first?.at ?? [], start?.at ?? [], 0, 1e-6)).toBe(true);
+      expect(isCloseVector(last?.at ?? [], end?.at ?? [], 0, 1e-6)).toBe(true);
       expect(last).toMatchObject({ parts: end?.parts, size: end?.size, strength: end?.strength });
       expect(first?.strength).toBe(0);
       // Before and after, the words are a part of a row.

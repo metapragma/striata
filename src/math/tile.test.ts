@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { expectClose } from "../test/approx";
 import { between, real } from "../test/arbitraries";
 import { boxOf } from "../test/picture";
-import type { Label, Surface } from "./drawing";
+import { type Label, type Surface, typeset } from "./drawing";
 import { drawTile, meltDown, middleOf, outlineOf, type Tile } from "./tile";
 
 const share = fc.oneof(fc.constantFrom(0, 1), between(0, 1));
@@ -43,6 +43,12 @@ describe("drawTile", () => {
     expectClose(box.right + 100, own.at[0] + own.size[0] + 100);
     expectClose(box.bottom + 100, own.at[1] + own.size[1] + 100);
     expect(labels.map(({ key }) => key)).toEqual(["tile-word"]);
+    const [{ x, down } = { x: 0, down: 0 }] = own.columns;
+    // The word starts at its place from the left side, on its line below the middle.
+    const place = [own.at[0] + x, own.at[1] + own.size[1] / 2 + down] as const;
+    const word = typeset("word", place, "Ada", "dark", "value", { anchor: "start", size: 3 });
+    expectClose((labels[0]?.at[0] ?? 0) + 100, word.at[0] + 100);
+    expectClose((labels[0]?.at[1] ?? 0) + 100, word.at[1] + 100);
   });
 
   test.prop([tile, share])("leaves an empty place when it goes away", (own, gone) => {
@@ -57,6 +63,12 @@ describe("drawTile", () => {
       expect(strength).toBeLessThanOrEqual(Math.abs(1 - 2 * gone) + 1e-9);
     }
     expect(labels).toHaveLength(gone === 0.5 ? 0 : 1);
+  });
+
+  test.prop([tile])("keeps the word on an empty place easy to read, but weaker", (own) => {
+    const [on, off] = [draw(own), draw(own, 1)].map(({ labels }) => labels[0]?.strength ?? 0);
+    expect(off).toBeLessThan(on ?? 0);
+    expect(off).toBeGreaterThan(0.7 * (on ?? 0));
   });
 
   test.prop([tile, tile])(
@@ -126,6 +138,27 @@ describe("meltDown", () => {
       last.at[1] + last.size[1] + 200,
       (tiles.at(-1)?.at[1] ?? 0) + (tiles.at(-1)?.size[1] ?? 0) + 200,
     );
+  });
+
+  test.prop([column, share])("has one word and no space when the word moves", (tiles, melt) => {
+    const now = meltDown(tiles, melt);
+    const [first] = now as [(typeof now)[0]];
+    // The word leaves its place in its own part.
+    const moves = Math.abs((first.tile.columns[0]?.down ?? 0) - 1) > 0.2;
+    now.forEach(({ tile: own, words }, i) => {
+      const next = now[i + 1]?.tile.at[1];
+      if (next !== undefined) {
+        const over = own.at[1] + own.size[1] - next;
+        // A part lies a little on the next one, but never far.
+        expect(over).toBeLessThanOrEqual(0.3 + 1e-9);
+        if (moves) {
+          expect(over).toBeGreaterThan(0);
+        }
+      }
+      if (moves && i > 0) {
+        expect(words).toBeLessThan(0.1);
+      }
+    });
   });
 
   it("has nothing to do with no tile", () => {
