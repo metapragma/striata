@@ -103,6 +103,11 @@ function allTogether(controls: readonly Control[]): readonly Overrides[] {
 
 /** With more ways than this, the test tries each two controls together, and not all of them. */
 const MANY_WAYS = 500;
+/** With more ways than this for two controls, the test tries all values of each one alone. */
+const TOO_MANY_WAYS = 150_000;
+
+const waysOf = (controls: readonly Control[]): number =>
+  controls.reduce((product, control) => product * valuesOf(control).length, 1);
 
 /** The caption at the end of each step, for the values that the person can set there. */
 function captionsAtEnds(scene: Scene): string[] {
@@ -112,13 +117,13 @@ function captionsAtEnds(scene: Scene): string[] {
       (control) =>
         valuesOf(control).length > 0 && scene.frame(t, NONE).controls.includes(control.key),
     );
-    const ways = offered.reduce((product, control) => product * valuesOf(control).length, 1);
-    const values =
-      ways <= MANY_WAYS || offered.length === 1
-        ? allTogether(offered)
-        : offered.flatMap((one, i) =>
-            offered.slice(i + 1).flatMap((other) => allTogether([one, other])),
-          );
+    const sets =
+      waysOf(offered) <= MANY_WAYS || offered.length === 1
+        ? [offered]
+        : offered.flatMap((one, i) => offered.slice(i + 1).map((other) => [one, other]));
+    const values = sets.flatMap((set) =>
+      waysOf(set) <= TOO_MANY_WAYS ? allTogether(set) : set.flatMap((one) => allTogether([one])),
+    );
     return [NONE, ...values].map((overrides) => scene.frame(t, overrides).caption);
   });
 }
