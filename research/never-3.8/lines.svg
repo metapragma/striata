@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 860" role="img">
+<title>Pilots and flights in four states. First the filter takes single flights away. Then each flight stands beside its pilot, and the pilot without a flight has an empty place. The two flights that prove something are bright. Then the pilots with such a flight go away, and three pilots stay.</title>
+<rect width="1240" height="860" fill="#2f0d17"/>
+<text x="30" y="45" font-family="serif" font-size="23" fill="#f4e7dd" text-anchor="start">The filter sees one row at a time.</text>
+<path d="M30 110L30.28 107L31.12 104.11L32.49 101.43L34.34 99.05L36.6 97.06L39.19 95.52L42.02 94.5L45 94.03L46 94L203.6 94L205.74 95.31L206 96.4L206 127.6L204.69 129.74L203.6 130L46 130L43 129.72L40.11 128.88L37.43 127.51L35.05 125.66L33.06 123.4L31.52 120.81L30.5 117.98L30.03 115L30 114Z" fill="#f1916b"/>
+<path d="M30 148.4L30.28 145.4L31.12 142.51L32.49 139.83L34.34 137.45L36.6 135.46L39.19 133.92L42.02 132.9L45 132.43L46 132.4L203.6 132.4L205.74 133.71L206 134.8L206 166L204.69 168.14L203.6 168.4L46 168.4L43 168.12L40.11 167.28L37.43 165.91L35.05 164.06L33.06 161.8L31.52 159.21L30.5 156.38L30.03 153.4L30 152.4Z" fill="#f1916b"/>
+<path d="M30 186.8L30.28 183.8L31.12 180.91L32.49 178.23L34.34 175.85L36.6 173.86L39.19 172.32L42.02 171.3L45 170.83L46 170.8L203.6 170.8L205.74 172.11L206 173.2L206 204.4L204.69 206.54L203.6 206.8L46 206.8L43 206.52L40.11 205.68L37.43 204.31L35.05 202.46L33.06 200.2L31.52 197.61L30.5 194.78L30.03 191.8L30 190.8Z" fill="#6f2a35"/>
+<path d="M30 225.2L30.28 222.2L31.12 219.31L32.49 216.63L34.34 214.25L36.6 212.26L39.19 210.72L42.02 209.7L45 209.23L46 209.2L203.6 209.2L205.74 210.51L206 211.6L206 242.8L204.69 244.94L203.6 245.2L46 245.2L43 244.92L40.11 244.08L37.43 242.71L35.05 240.86L33.06 238.6L31.52 236.01L30.5 233.18L30.03 230.2L30 229.2Z" fill="#6f2a35"/>
+<path d="M30 263.6L30.28 260.6L31.12 257.71L32.49 255.03L34.34 252.65L36.6 250.66L39.19 249.12L42.02 248.1L45 247.63L46 247.6L203.6 247.6L205.74 248.91L206 250L206 281.2L204.69 283.34L203.6 283.6L46 283.6L43 283.32L40.11 282.48L37.43 281.11L35.05 279.26L33.06 277L31.52 274.41L30.5 271.58L30.03 268.6L30 267.6Z" fill="#f1916b"/>
+<path d="M349.12 96.4L350.43 94.26L351.52 94L533.12 94L536.12 94.28L539.01 95.12L541.69 96.49L544.07 98.34L546.06 100.6L547.6 103.19L548.62 106.02L549.09 109L549.12 110L549.12 114L548.84 117L548 119.89L546.63 122.57L544.78 124.95L542.52 126.94L539.93 128.48L537.1 129.5L534.12 129.97L533.12 130L351.52 130L349.38 128.69L349.12 127.6Z" fill="#411a25"/>
+<path d="M349.12 134.8L350.43 132.66L351.52 132.4L533.12 132.4L536.12 132.68L539.01 133.52L541.69 134.89L544.07 136.74L546.06 139L547.6 141.59L548.62 144.42L549.09 147.4L549.12 148.4L549.12 152.4L548.84 155.4L548 158.29L546.63 160.97L544.78 163.35L542.52 165.34L539.93 166.88L537.1 167.9L534.12 168.37L533.12 168.4L351.52 168.4L349.38 167.09L349.12 166Z" fill="#8fc4ca"/>
+<path d="M349.12 173.2L350.43 171.06L351.52 170.8L533.12 170.8L536.12 171.08L539.01 171.92L541.69 173.29L544.07 175.14L546.06 177.4L547.6 179.99L548.62 182.82L549.09 185.8L549.12 186.8L549.12 190.8L548.84 193.8L548 196.69L546.63 199.37L544.78 201.75L542.52 203.74L539.93 205.28L537.1 206.3L534.12 206.77L533.12 206.8L351.52 206.8L349.38 205.49L349.12 204.4Z" fill="#8fc4ca"/>
+<path d="M349.12 211.6L350.43 209.46L351.52 209.2L533.12 209.2L536.12 209.48L539.01 210.32L541.69 211.69L544.07 213.54L546.06 215.8L547.6 218.39L548.62 221.22L549.09 224.2L549.12 225.2L549.12 229.2L548.84 232.2L548 235.09L546.63 237.77L544.78 240.15L542.52 242.14L539.93 243.68L537.1 244.7L534.12 245.17L533.12 245.2L351.52 245.2L349.38 243.89L349.12 242.8Z" fill="#411a25"/>
+<path d="M349.12 250L350.43 247.86L351.52 247.6L533.12 247.6L536.12 247.88L539.01 248.72L541.69 250.09L544.07 251.94L546.06 254.2L547.6 256.79L548.62 259.62L549.09 262.6L549.12 263.6L549.12 267.6L548.84 270.6L548 273.49L546.63 276.17L544.78 278.55L542.52 280.54L539.93 282.08L537.1 283.1L534.12 283.57L533.12 283.6L351.52 283.6L349.38 282.29L349.12 281.2Z" fill="#8fc4ca"/>
+<path d="M349.12 288.4L350.43 286.26L351.52 286L533.12 286L536.12 286.28L539.01 287.12L541.69 288.49L544.07 290.34L546.06 292.6L547.6 295.19L548.62 298.02L549.09 301L549.12 302L549.12 306L548.84 309L548 311.89L546.63 314.57L544.78 316.95L542.52 318.94L539.93 320.48L537.1 321.5L534.12 321.97L533.12 322L351.52 322L349.38 320.69L349.12 319.6Z" fill="#8fc4ca"/>
+<text x="41.2" y="121.88" font-family="serif" font-size="24"><tspan fill="#280a13">10</tspan></text>
+<text x="98.18" y="121.1" font-family="serif" font-size="20"><tspan fill="#280a13">Ada</tspan></text>
+<text x="42.38" y="160.28" font-family="serif" font-size="24"><tspan fill="#280a13">20</tspan></text>
+<text x="97.36" y="159.5" font-family="serif" font-size="20"><tspan fill="#280a13">Bo</tspan></text>
+<text x="41.73" y="198.68" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">30</tspan></text>
+<text x="97.04" y="197.9" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">Chen</tspan></text>
+<text x="43.17" y="237.08" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">40</tspan></text>
+<text x="97.36" y="236.3" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">Dara</tspan></text>
+<text x="41.82" y="275.48" font-family="serif" font-size="24"><tspan fill="#280a13">50</tspan></text>
+<text x="97.36" y="274.7" font-family="serif" font-size="20"><tspan fill="#280a13">Eli</tspan></text>
+<text x="360.32" y="121.88" font-family="serif" font-size="24" opacity="0.8"><tspan fill="#ba9a9b">10</tspan></text>
+<text x="416.16" y="121.1" font-family="serif" font-size="20" opacity="0.8"><tspan fill="#ba9a9b">OS1</tspan></text>
+<text x="488.12" y="118.16" font-family="sans-serif" font-size="12.8" opacity="0.7"><tspan fill="#ba9a9b">Mon</tspan></text>
+<text x="360.32" y="160.28" font-family="serif" font-size="24"><tspan fill="#280a13">10</tspan></text>
+<text x="416.16" y="159.5" font-family="serif" font-size="20"><tspan fill="#280a13">OS2</tspan></text>
+<text x="488.12" y="156.56" font-family="sans-serif" font-size="12.8" opacity="0.9"><tspan fill="#280a13">Fri</tspan></text>
+<text x="361.5" y="198.68" font-family="serif" font-size="24"><tspan fill="#280a13">20</tspan></text>
+<text x="416.48" y="197.9" font-family="serif" font-size="20"><tspan fill="#280a13">LM7</tspan></text>
+<text x="488.12" y="194.96" font-family="sans-serif" font-size="12.8" opacity="0.9"><tspan fill="#280a13">Mon</tspan></text>
+<text x="362.29" y="237.08" font-family="serif" font-size="24" opacity="0.8"><tspan fill="#ba9a9b">40</tspan></text>
+<text x="416.16" y="236.3" font-family="serif" font-size="20" opacity="0.8"><tspan fill="#ba9a9b">OS1</tspan></text>
+<text x="488.12" y="233.36" font-family="sans-serif" font-size="12.8" opacity="0.7"><tspan fill="#ba9a9b">Fri</tspan></text>
+<text x="360.94" y="275.48" font-family="serif" font-size="24"><tspan fill="#280a13">50</tspan></text>
+<text x="416.48" y="274.7" font-family="serif" font-size="20"><tspan fill="#280a13">KV3</tspan></text>
+<text x="488.93" y="271.76" font-family="sans-serif" font-size="12.8" opacity="0.9"><tspan fill="#280a13">Tue</tspan></text>
+<text x="360.94" y="313.88" font-family="serif" font-size="24"><tspan fill="#280a13">50</tspan></text>
+<text x="416.48" y="313.1" font-family="serif" font-size="20"><tspan fill="#280a13">KV4</tspan></text>
+<text x="488.12" y="310.16" font-family="sans-serif" font-size="12.8" opacity="0.9"><tspan fill="#280a13">Fri</tspan></text>
+<text x="29.68" y="86.45" font-family="serif" font-size="21.6"><tspan fill="#f4e7dd">pilot</tspan></text>
+<text x="348.88" y="86.45" font-family="serif" font-size="21.6"><tspan fill="#f4e7dd">flies</tspan></text>
+<text x="28.88" y="340.13" font-family="sans-serif" font-size="14.4"><tspan fill="#ba9a9b">Has a flight that is not OS1</tspan></text>
+<text x="30.29" y="377.04" font-family="serif" font-size="32"><tspan fill="#f4e7dd">Ada, Bo, Eli</tspan></text>
+<text x="640" y="45" font-family="serif" font-size="23" fill="#f4e7dd" text-anchor="start">The question is about a whole line.</text>
+<path d="M640 110L640.28 107L641.12 104.11L642.49 101.43L644.34 99.05L646.6 97.06L649.19 95.52L652.02 94.5L655 94.03L656 94L813.6 94L815.74 95.31L816 96.4L816 127.6L814.69 129.74L813.6 130L656 130L653 129.72L650.11 128.88L647.43 127.51L645.05 125.66L643.06 123.4L641.52 120.81L640.5 117.98L640.03 115L640 114Z" fill="#f1916b"/>
+<path d="M640 148.4L640.28 145.4L641.12 142.51L642.49 139.83L644.34 137.45L646.6 135.46L649.19 133.92L652.02 132.9L655 132.43L656 132.4L813.6 132.4L815.74 133.71L816 134.8L816 166L814.69 168.14L813.6 168.4L656 168.4L653 168.12L650.11 167.28L647.43 165.91L645.05 164.06L643.06 161.8L641.52 159.21L640.5 156.38L640.03 153.4L640 152.4Z" fill="#6f2a35"/>
+<path d="M640 186.8L640.28 183.8L641.12 180.91L642.49 178.23L644.34 175.85L646.6 173.86L649.19 172.32L652.02 171.3L655 170.83L656 170.8L813.6 170.8L815.74 172.11L816 173.2L816 204.4L814.69 206.54L813.6 206.8L656 206.8L653 206.52L650.11 205.68L647.43 204.31L645.05 202.46L643.06 200.2L641.52 197.61L640.5 194.78L640.03 191.8L640 190.8Z" fill="#6f2a35"/>
+<path d="M640 225.2L640.28 222.2L641.12 219.31L642.49 216.63L644.34 214.25L646.6 212.26L649.19 210.72L652.02 209.7L655 209.23L656 209.2L813.6 209.2L815.74 210.51L816 211.6L816 242.8L814.69 244.94L813.6 245.2L656 245.2L653 244.92L650.11 244.08L647.43 242.71L645.05 240.86L643.06 238.6L641.52 236.01L640.5 233.18L640.03 230.2L640 229.2Z" fill="#6f2a35"/>
+<path d="M640 263.6L640.28 260.6L641.12 257.71L642.49 255.03L644.34 252.65L646.6 250.66L649.19 249.12L652.02 248.1L655 247.63L656 247.6L813.6 247.6L815.74 248.91L816 250L816 281.2L814.69 283.34L813.6 283.6L656 283.6L653 283.32L650.11 282.48L647.43 281.11L645.05 279.26L643.06 277L641.52 274.41L640.5 271.58L640.03 268.6L640 267.6Z" fill="#6f2a35"/>
+<path d="M828 96.4L829.31 94.26L830.4 94L1012 94L1015 94.28L1017.89 95.12L1020.57 96.49L1022.95 98.34L1024.94 100.6L1026.48 103.19L1027.5 106.02L1027.97 109L1028 110L1028 114L1027.72 117L1026.88 119.89L1025.51 122.57L1023.66 124.95L1021.4 126.94L1018.81 128.48L1015.98 129.5L1013 129.97L1012 130L830.4 130L828.26 128.69L828 127.6Z" fill="#8fc4ca"/>
+<path d="M1030.4 96.4L1031.71 94.26L1032.8 94L1214.4 94L1217.4 94.28L1220.29 95.12L1222.97 96.49L1225.35 98.34L1227.34 100.6L1228.88 103.19L1229.9 106.02L1230.37 109L1230.4 110L1230.4 114L1230.12 117L1229.28 119.89L1227.91 122.57L1226.06 124.95L1223.8 126.94L1221.21 128.48L1218.38 129.5L1215.4 129.97L1214.4 130L1032.8 130L1030.66 128.69L1030.4 127.6Z" fill="#8fc4ca"/>
+<path d="M828 134.8L829.31 132.66L830.4 132.4L1012 132.4L1015 132.68L1017.89 133.52L1020.57 134.89L1022.95 136.74L1024.94 139L1026.48 141.59L1027.5 144.42L1027.97 147.4L1028 148.4L1028 152.4L1027.72 155.4L1026.88 158.29L1025.51 160.97L1023.66 163.35L1021.4 165.34L1018.81 166.88L1015.98 167.9L1013 168.37L1012 168.4L830.4 168.4L828.26 167.09L828 166Z" fill="#2f5158"/>
+<path d="M828 211.6L829.31 209.46L830.4 209.2L1012 209.2L1015 209.48L1017.89 210.32L1020.57 211.69L1022.95 213.54L1024.94 215.8L1026.48 218.39L1027.5 221.22L1027.97 224.2L1028 225.2L1028 229.2L1027.72 232.2L1026.88 235.09L1025.51 237.77L1023.66 240.15L1021.4 242.14L1018.81 243.68L1015.98 244.7L1013 245.17L1012 245.2L830.4 245.2L828.26 243.89L828 242.8Z" fill="#2f5158"/>
+<path d="M828 250L829.31 247.86L830.4 247.6L1012 247.6L1015 247.88L1017.89 248.72L1020.57 250.09L1022.95 251.94L1024.94 254.2L1026.48 256.79L1027.5 259.62L1027.97 262.6L1028 263.6L1028 267.6L1027.72 270.6L1026.88 273.49L1025.51 276.17L1023.66 278.55L1021.4 280.54L1018.81 282.08L1015.98 283.1L1013 283.57L1012 283.6L830.4 283.6L828.26 282.29L828 281.2Z" fill="#2f5158"/>
+<path d="M1030.4 250L1031.71 247.86L1032.8 247.6L1214.4 247.6L1217.4 247.88L1220.29 248.72L1222.97 250.09L1225.35 251.94L1227.34 254.2L1228.88 256.79L1229.9 259.62L1230.37 262.6L1230.4 263.6L1230.4 267.6L1230.12 270.6L1229.28 273.49L1227.91 276.17L1226.06 278.55L1223.8 280.54L1221.21 282.08L1218.38 283.1L1215.4 283.57L1214.4 283.6L1032.8 283.6L1030.66 282.29L1030.4 281.2Z" fill="#2f5158"/>
+<path d="M828 173.2L829.31 171.06L830.4 170.8L1012 170.8L1015 171.08L1017.89 171.92L1020.57 173.29L1022.95 175.14L1024.94 177.4L1026.48 179.99L1027.5 182.82L1027.97 185.8L1028 186.8L1028 190.8L1027.72 193.8L1026.88 196.69L1025.51 199.37L1023.66 201.75L1021.4 203.74L1018.81 205.28L1015.98 206.3L1013 206.77L1012 206.8L830.4 206.8L828.26 205.49L828 204.4Z" fill="#411a25"/>
+<text x="651.2" y="121.88" font-family="serif" font-size="24"><tspan fill="#280a13">10</tspan></text>
+<text x="708.18" y="121.1" font-family="serif" font-size="20"><tspan fill="#280a13">Ada</tspan></text>
+<text x="652.38" y="160.28" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">20</tspan></text>
+<text x="707.36" y="159.5" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">Bo</tspan></text>
+<text x="651.73" y="198.68" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">30</tspan></text>
+<text x="707.04" y="197.9" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">Chen</tspan></text>
+<text x="653.17" y="237.08" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">40</tspan></text>
+<text x="707.36" y="236.3" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">Dara</tspan></text>
+<text x="651.82" y="275.48" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">50</tspan></text>
+<text x="707.36" y="274.7" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">Eli</tspan></text>
+<text x="839.2" y="121.88" font-family="serif" font-size="24"><tspan fill="#280a13">10</tspan></text>
+<text x="895.04" y="121.1" font-family="serif" font-size="20"><tspan fill="#280a13">OS1</tspan></text>
+<text x="967" y="118.16" font-family="sans-serif" font-size="12.8" opacity="0.9"><tspan fill="#280a13">Mon</tspan></text>
+<text x="1041.6" y="121.88" font-family="serif" font-size="24"><tspan fill="#280a13">10</tspan></text>
+<text x="1097.44" y="121.1" font-family="serif" font-size="20"><tspan fill="#280a13">OS2</tspan></text>
+<text x="1169.4" y="118.16" font-family="sans-serif" font-size="12.8" opacity="0.9"><tspan fill="#280a13">Fri</tspan></text>
+<text x="840.38" y="160.28" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">20</tspan></text>
+<text x="895.36" y="159.5" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">LM7</tspan></text>
+<text x="967" y="156.56" font-family="sans-serif" font-size="12.8" opacity="0.82"><tspan fill="#f4e7dd">Mon</tspan></text>
+<text x="841.17" y="237.08" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">40</tspan></text>
+<text x="895.04" y="236.3" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">OS1</tspan></text>
+<text x="967" y="233.36" font-family="sans-serif" font-size="12.8" opacity="0.82"><tspan fill="#f4e7dd">Fri</tspan></text>
+<text x="839.82" y="275.48" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">50</tspan></text>
+<text x="895.36" y="274.7" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">KV3</tspan></text>
+<text x="967.81" y="271.76" font-family="sans-serif" font-size="12.8" opacity="0.82"><tspan fill="#f4e7dd">Tue</tspan></text>
+<text x="1042.22" y="275.48" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">50</tspan></text>
+<text x="1097.76" y="274.7" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">KV4</tspan></text>
+<text x="1169.4" y="271.76" font-family="sans-serif" font-size="12.8" opacity="0.82"><tspan fill="#f4e7dd">Fri</tspan></text>
+<text x="841.22" y="197.9" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">no flight</tspan></text>
+<text x="639.68" y="86.45" font-family="serif" font-size="21.6"><tspan fill="#f4e7dd">pilot</tspan></text>
+<text x="827.76" y="86.45" font-family="serif" font-size="21.6"><tspan fill="#f4e7dd">flies</tspan></text>
+<text x="638.88" y="340.13" font-family="sans-serif" font-size="14.4"><tspan fill="#ba9a9b">Has a flight that is not OS1</tspan></text>
+<text x="640.29" y="377.04" font-family="serif" font-size="32"><tspan fill="#f4e7dd">Ada, Bo, Eli</tspan></text>
+<text x="30" y="465" font-family="serif" font-size="23" fill="#f4e7dd" text-anchor="start">One row can prove: flew OS1.</text>
+<path d="M30 530L30.28 527L31.12 524.11L32.49 521.43L34.34 519.05L36.6 517.06L39.19 515.52L42.02 514.5L45 514.03L46 514L203.6 514L205.74 515.31L206 516.4L206 547.6L204.69 549.74L203.6 550L46 550L43 549.72L40.11 548.88L37.43 547.51L35.05 545.66L33.06 543.4L31.52 540.81L30.5 537.98L30.03 535L30 534Z" fill="#f1916b"/>
+<path d="M30 568.4L30.28 565.4L31.12 562.51L32.49 559.83L34.34 557.45L36.6 555.46L39.19 553.92L42.02 552.9L45 552.43L46 552.4L203.6 552.4L205.74 553.71L206 554.8L206 586L204.69 588.14L203.6 588.4L46 588.4L43 588.12L40.11 587.28L37.43 585.91L35.05 584.06L33.06 581.8L31.52 579.21L30.5 576.38L30.03 573.4L30 572.4Z" fill="#6f2a35"/>
+<path d="M30 606.8L30.28 603.8L31.12 600.91L32.49 598.23L34.34 595.85L36.6 593.86L39.19 592.32L42.02 591.3L45 590.83L46 590.8L203.6 590.8L205.74 592.11L206 593.2L206 624.4L204.69 626.54L203.6 626.8L46 626.8L43 626.52L40.11 625.68L37.43 624.31L35.05 622.46L33.06 620.2L31.52 617.61L30.5 614.78L30.03 611.8L30 610.8Z" fill="#6f2a35"/>
+<path d="M30 645.2L30.28 642.2L31.12 639.31L32.49 636.63L34.34 634.25L36.6 632.26L39.19 630.72L42.02 629.7L45 629.23L46 629.2L203.6 629.2L205.74 630.51L206 631.6L206 662.8L204.69 664.94L203.6 665.2L46 665.2L43 664.92L40.11 664.08L37.43 662.71L35.05 660.86L33.06 658.6L31.52 656.01L30.5 653.18L30.03 650.2L30 649.2Z" fill="#f1916b"/>
+<path d="M30 683.6L30.28 680.6L31.12 677.71L32.49 675.03L34.34 672.65L36.6 670.66L39.19 669.12L42.02 668.1L45 667.63L46 667.6L203.6 667.6L205.74 668.91L206 670L206 701.2L204.69 703.34L203.6 703.6L46 703.6L43 703.32L40.11 702.48L37.43 701.11L35.05 699.26L33.06 697L31.52 694.41L30.5 691.58L30.03 688.6L30 687.6Z" fill="#6f2a35"/>
+<path d="M218 516.4L219.31 514.26L220.4 514L402 514L405 514.28L407.89 515.12L410.57 516.49L412.95 518.34L414.94 520.6L416.48 523.19L417.5 526.02L417.97 529L418 530L418 534L417.72 537L416.88 539.89L415.51 542.57L413.66 544.95L411.4 546.94L408.81 548.48L405.98 549.5L403 549.97L402 550L220.4 550L218.26 548.69L218 547.6Z" fill="#8fc4ca"/>
+<path d="M420.4 516.4L421.71 514.26L422.8 514L604.4 514L607.4 514.28L610.29 515.12L612.97 516.49L615.35 518.34L617.34 520.6L618.88 523.19L619.9 526.02L620.37 529L620.4 530L620.4 534L620.12 537L619.28 539.89L617.91 542.57L616.06 544.95L613.8 546.94L611.21 548.48L608.38 549.5L605.4 549.97L604.4 550L422.8 550L420.66 548.69L420.4 547.6Z" fill="#2f5158"/>
+<path d="M218 554.8L219.31 552.66L220.4 552.4L402 552.4L405 552.68L407.89 553.52L410.57 554.89L412.95 556.74L414.94 559L416.48 561.59L417.5 564.42L417.97 567.4L418 568.4L418 572.4L417.72 575.4L416.88 578.29L415.51 580.97L413.66 583.35L411.4 585.34L408.81 586.88L405.98 587.9L403 588.37L402 588.4L220.4 588.4L218.26 587.09L218 586Z" fill="#2f5158"/>
+<path d="M218 631.6L219.31 629.46L220.4 629.2L402 629.2L405 629.48L407.89 630.32L410.57 631.69L412.95 633.54L414.94 635.8L416.48 638.39L417.5 641.22L417.97 644.2L418 645.2L418 649.2L417.72 652.2L416.88 655.09L415.51 657.77L413.66 660.15L411.4 662.14L408.81 663.68L405.98 664.7L403 665.17L402 665.2L220.4 665.2L218.26 663.89L218 662.8Z" fill="#8fc4ca"/>
+<path d="M218 670L219.31 667.86L220.4 667.6L402 667.6L405 667.88L407.89 668.72L410.57 670.09L412.95 671.94L414.94 674.2L416.48 676.79L417.5 679.62L417.97 682.6L418 683.6L418 687.6L417.72 690.6L416.88 693.49L415.51 696.17L413.66 698.55L411.4 700.54L408.81 702.08L405.98 703.1L403 703.57L402 703.6L220.4 703.6L218.26 702.29L218 701.2Z" fill="#2f5158"/>
+<path d="M420.4 670L421.71 667.86L422.8 667.6L604.4 667.6L607.4 667.88L610.29 668.72L612.97 670.09L615.35 671.94L617.34 674.2L618.88 676.79L619.9 679.62L620.37 682.6L620.4 683.6L620.4 687.6L620.12 690.6L619.28 693.49L617.91 696.17L616.06 698.55L613.8 700.54L611.21 702.08L608.38 703.1L605.4 703.57L604.4 703.6L422.8 703.6L420.66 702.29L420.4 701.2Z" fill="#2f5158"/>
+<path d="M218 593.2L219.31 591.06L220.4 590.8L402 590.8L405 591.08L407.89 591.92L410.57 593.29L412.95 595.14L414.94 597.4L416.48 599.99L417.5 602.82L417.97 605.8L418 606.8L418 610.8L417.72 613.8L416.88 616.69L415.51 619.37L413.66 621.75L411.4 623.74L408.81 625.28L405.98 626.3L403 626.77L402 626.8L220.4 626.8L218.26 625.49L218 624.4Z" fill="#411a25"/>
+<text x="41.2" y="541.88" font-family="serif" font-size="24"><tspan fill="#280a13">10</tspan></text>
+<text x="98.18" y="541.1" font-family="serif" font-size="20"><tspan fill="#280a13">Ada</tspan></text>
+<text x="42.38" y="580.28" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">20</tspan></text>
+<text x="97.36" y="579.5" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">Bo</tspan></text>
+<text x="41.73" y="618.68" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">30</tspan></text>
+<text x="97.04" y="617.9" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">Chen</tspan></text>
+<text x="43.17" y="657.08" font-family="serif" font-size="24"><tspan fill="#280a13">40</tspan></text>
+<text x="97.36" y="656.3" font-family="serif" font-size="20"><tspan fill="#280a13">Dara</tspan></text>
+<text x="41.82" y="695.48" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">50</tspan></text>
+<text x="97.36" y="694.7" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">Eli</tspan></text>
+<text x="229.2" y="541.88" font-family="serif" font-size="24"><tspan fill="#280a13">10</tspan></text>
+<text x="285.04" y="541.1" font-family="serif" font-size="20"><tspan fill="#280a13">OS1</tspan></text>
+<text x="357" y="538.16" font-family="sans-serif" font-size="12.8" opacity="0.9"><tspan fill="#280a13">Mon</tspan></text>
+<text x="431.6" y="541.88" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">10</tspan></text>
+<text x="487.44" y="541.1" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">OS2</tspan></text>
+<text x="559.4" y="538.16" font-family="sans-serif" font-size="12.8" opacity="0.82"><tspan fill="#f4e7dd">Fri</tspan></text>
+<text x="230.38" y="580.28" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">20</tspan></text>
+<text x="285.36" y="579.5" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">LM7</tspan></text>
+<text x="357" y="576.56" font-family="sans-serif" font-size="12.8" opacity="0.82"><tspan fill="#f4e7dd">Mon</tspan></text>
+<text x="231.17" y="657.08" font-family="serif" font-size="24"><tspan fill="#280a13">40</tspan></text>
+<text x="285.04" y="656.3" font-family="serif" font-size="20"><tspan fill="#280a13">OS1</tspan></text>
+<text x="357" y="653.36" font-family="sans-serif" font-size="12.8" opacity="0.9"><tspan fill="#280a13">Fri</tspan></text>
+<text x="229.82" y="695.48" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">50</tspan></text>
+<text x="285.36" y="694.7" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">KV3</tspan></text>
+<text x="357.81" y="691.76" font-family="sans-serif" font-size="12.8" opacity="0.82"><tspan fill="#f4e7dd">Tue</tspan></text>
+<text x="432.22" y="695.48" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">50</tspan></text>
+<text x="487.76" y="694.7" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">KV4</tspan></text>
+<text x="559.4" y="691.76" font-family="sans-serif" font-size="12.8" opacity="0.82"><tspan fill="#f4e7dd">Fri</tspan></text>
+<text x="231.22" y="617.9" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">no flight</tspan></text>
+<text x="29.68" y="506.45" font-family="serif" font-size="21.6"><tspan fill="#f4e7dd">pilot</tspan></text>
+<text x="217.76" y="506.45" font-family="serif" font-size="21.6"><tspan fill="#f4e7dd">flies</tspan></text>
+<text x="28.88" y="760.13" font-family="sans-serif" font-size="14.4"><tspan fill="#ba9a9b">Has a flight that is not OS1</tspan></text>
+<text x="30.29" y="797.04" font-family="serif" font-size="32"><tspan fill="#f4e7dd">Ada, Bo, Eli</tspan></text>
+<text x="640" y="465" font-family="serif" font-size="23" fill="#f4e7dd" text-anchor="start">Keep the others.</text>
+<path d="M640 530L640.28 527L641.12 524.11L642.49 521.43L644.34 519.05L646.6 517.06L649.19 515.52L652.02 514.5L655 514.03L656 514L813.6 514L815.74 515.31L816 516.4L816 547.6L814.69 549.74L813.6 550L656 550L653 549.72L650.11 548.88L647.43 547.51L645.05 545.66L643.06 543.4L641.52 540.81L640.5 537.98L640.03 535L640 534Z" fill="#411a25"/>
+<path d="M640 568.4L640.28 565.4L641.12 562.51L642.49 559.83L644.34 557.45L646.6 555.46L649.19 553.92L652.02 552.9L655 552.43L656 552.4L813.6 552.4L815.74 553.71L816 554.8L816 586L814.69 588.14L813.6 588.4L656 588.4L653 588.12L650.11 587.28L647.43 585.91L645.05 584.06L643.06 581.8L641.52 579.21L640.5 576.38L640.03 573.4L640 572.4Z" fill="#f1916b"/>
+<path d="M640 606.8L640.28 603.8L641.12 600.91L642.49 598.23L644.34 595.85L646.6 593.86L649.19 592.32L652.02 591.3L655 590.83L656 590.8L813.6 590.8L815.74 592.11L816 593.2L816 624.4L814.69 626.54L813.6 626.8L656 626.8L653 626.52L650.11 625.68L647.43 624.31L645.05 622.46L643.06 620.2L641.52 617.61L640.5 614.78L640.03 611.8L640 610.8Z" fill="#f1916b"/>
+<path d="M640 645.2L640.28 642.2L641.12 639.31L642.49 636.63L644.34 634.25L646.6 632.26L649.19 630.72L652.02 629.7L655 629.23L656 629.2L813.6 629.2L815.74 630.51L816 631.6L816 662.8L814.69 664.94L813.6 665.2L656 665.2L653 664.92L650.11 664.08L647.43 662.71L645.05 660.86L643.06 658.6L641.52 656.01L640.5 653.18L640.03 650.2L640 649.2Z" fill="#411a25"/>
+<path d="M640 683.6L640.28 680.6L641.12 677.71L642.49 675.03L644.34 672.65L646.6 670.66L649.19 669.12L652.02 668.1L655 667.63L656 667.6L813.6 667.6L815.74 668.91L816 670L816 701.2L814.69 703.34L813.6 703.6L656 703.6L653 703.32L650.11 702.48L647.43 701.11L645.05 699.26L643.06 697L641.52 694.41L640.5 691.58L640.03 688.6L640 687.6Z" fill="#f1916b"/>
+<path d="M828 516.4L829.31 514.26L830.4 514L1012 514L1015 514.28L1017.89 515.12L1020.57 516.49L1022.95 518.34L1024.94 520.6L1026.48 523.19L1027.5 526.02L1027.97 529L1028 530L1028 534L1027.72 537L1026.88 539.89L1025.51 542.57L1023.66 544.95L1021.4 546.94L1018.81 548.48L1015.98 549.5L1013 549.97L1012 550L830.4 550L828.26 548.69L828 547.6Z" fill="#2f5158"/>
+<path d="M1030.4 516.4L1031.71 514.26L1032.8 514L1214.4 514L1217.4 514.28L1220.29 515.12L1222.97 516.49L1225.35 518.34L1227.34 520.6L1228.88 523.19L1229.9 526.02L1230.37 529L1230.4 530L1230.4 534L1230.12 537L1229.28 539.89L1227.91 542.57L1226.06 544.95L1223.8 546.94L1221.21 548.48L1218.38 549.5L1215.4 549.97L1214.4 550L1032.8 550L1030.66 548.69L1030.4 547.6Z" fill="#2f5158"/>
+<path d="M828 554.8L829.31 552.66L830.4 552.4L1012 552.4L1015 552.68L1017.89 553.52L1020.57 554.89L1022.95 556.74L1024.94 559L1026.48 561.59L1027.5 564.42L1027.97 567.4L1028 568.4L1028 572.4L1027.72 575.4L1026.88 578.29L1025.51 580.97L1023.66 583.35L1021.4 585.34L1018.81 586.88L1015.98 587.9L1013 588.37L1012 588.4L830.4 588.4L828.26 587.09L828 586Z" fill="#2f5158"/>
+<path d="M828 631.6L829.31 629.46L830.4 629.2L1012 629.2L1015 629.48L1017.89 630.32L1020.57 631.69L1022.95 633.54L1024.94 635.8L1026.48 638.39L1027.5 641.22L1027.97 644.2L1028 645.2L1028 649.2L1027.72 652.2L1026.88 655.09L1025.51 657.77L1023.66 660.15L1021.4 662.14L1018.81 663.68L1015.98 664.7L1013 665.17L1012 665.2L830.4 665.2L828.26 663.89L828 662.8Z" fill="#2f5158"/>
+<path d="M828 670L829.31 667.86L830.4 667.6L1012 667.6L1015 667.88L1017.89 668.72L1020.57 670.09L1022.95 671.94L1024.94 674.2L1026.48 676.79L1027.5 679.62L1027.97 682.6L1028 683.6L1028 687.6L1027.72 690.6L1026.88 693.49L1025.51 696.17L1023.66 698.55L1021.4 700.54L1018.81 702.08L1015.98 703.1L1013 703.57L1012 703.6L830.4 703.6L828.26 702.29L828 701.2Z" fill="#2f5158"/>
+<path d="M1030.4 670L1031.71 667.86L1032.8 667.6L1214.4 667.6L1217.4 667.88L1220.29 668.72L1222.97 670.09L1225.35 671.94L1227.34 674.2L1228.88 676.79L1229.9 679.62L1230.37 682.6L1230.4 683.6L1230.4 687.6L1230.12 690.6L1229.28 693.49L1227.91 696.17L1226.06 698.55L1223.8 700.54L1221.21 702.08L1218.38 703.1L1215.4 703.57L1214.4 703.6L1032.8 703.6L1030.66 702.29L1030.4 701.2Z" fill="#2f5158"/>
+<path d="M828 593.2L829.31 591.06L830.4 590.8L1012 590.8L1015 591.08L1017.89 591.92L1020.57 593.29L1022.95 595.14L1024.94 597.4L1026.48 599.99L1027.5 602.82L1027.97 605.8L1028 606.8L1028 610.8L1027.72 613.8L1026.88 616.69L1025.51 619.37L1023.66 621.75L1021.4 623.74L1018.81 625.28L1015.98 626.3L1013 626.77L1012 626.8L830.4 626.8L828.26 625.49L828 624.4Z" fill="#411a25"/>
+<text x="651.2" y="541.88" font-family="serif" font-size="24" opacity="0.8"><tspan fill="#ba9a9b">10</tspan></text>
+<text x="708.18" y="541.1" font-family="serif" font-size="20" opacity="0.8"><tspan fill="#ba9a9b">Ada</tspan></text>
+<text x="652.38" y="580.28" font-family="serif" font-size="24"><tspan fill="#280a13">20</tspan></text>
+<text x="707.36" y="579.5" font-family="serif" font-size="20"><tspan fill="#280a13">Bo</tspan></text>
+<text x="651.73" y="618.68" font-family="serif" font-size="24"><tspan fill="#280a13">30</tspan></text>
+<text x="707.04" y="617.9" font-family="serif" font-size="20"><tspan fill="#280a13">Chen</tspan></text>
+<text x="653.17" y="657.08" font-family="serif" font-size="24" opacity="0.8"><tspan fill="#ba9a9b">40</tspan></text>
+<text x="707.36" y="656.3" font-family="serif" font-size="20" opacity="0.8"><tspan fill="#ba9a9b">Dara</tspan></text>
+<text x="651.82" y="695.48" font-family="serif" font-size="24"><tspan fill="#280a13">50</tspan></text>
+<text x="707.36" y="694.7" font-family="serif" font-size="20"><tspan fill="#280a13">Eli</tspan></text>
+<text x="839.2" y="541.88" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">10</tspan></text>
+<text x="895.04" y="541.1" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">OS1</tspan></text>
+<text x="967" y="538.16" font-family="sans-serif" font-size="12.8" opacity="0.82"><tspan fill="#f4e7dd">Mon</tspan></text>
+<text x="1041.6" y="541.88" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">10</tspan></text>
+<text x="1097.44" y="541.1" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">OS2</tspan></text>
+<text x="1169.4" y="538.16" font-family="sans-serif" font-size="12.8" opacity="0.82"><tspan fill="#f4e7dd">Fri</tspan></text>
+<text x="840.38" y="580.28" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">20</tspan></text>
+<text x="895.36" y="579.5" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">LM7</tspan></text>
+<text x="967" y="576.56" font-family="sans-serif" font-size="12.8" opacity="0.82"><tspan fill="#f4e7dd">Mon</tspan></text>
+<text x="841.17" y="657.08" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">40</tspan></text>
+<text x="895.04" y="656.3" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">OS1</tspan></text>
+<text x="967" y="653.36" font-family="sans-serif" font-size="12.8" opacity="0.82"><tspan fill="#f4e7dd">Fri</tspan></text>
+<text x="839.82" y="695.48" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">50</tspan></text>
+<text x="895.36" y="694.7" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">KV3</tspan></text>
+<text x="967.81" y="691.76" font-family="sans-serif" font-size="12.8" opacity="0.82"><tspan fill="#f4e7dd">Tue</tspan></text>
+<text x="1042.22" y="695.48" font-family="serif" font-size="24" opacity="0.94"><tspan fill="#f4e7dd">50</tspan></text>
+<text x="1097.76" y="694.7" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">KV4</tspan></text>
+<text x="1169.4" y="691.76" font-family="sans-serif" font-size="12.8" opacity="0.82"><tspan fill="#f4e7dd">Fri</tspan></text>
+<text x="841.22" y="617.9" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">no flight</tspan></text>
+<text x="639.68" y="506.45" font-family="serif" font-size="21.6"><tspan fill="#f4e7dd">pilot</tspan></text>
+<text x="827.76" y="506.45" font-family="serif" font-size="21.6"><tspan fill="#f4e7dd">flies</tspan></text>
+<text x="638.88" y="760.13" font-family="sans-serif" font-size="14.4"><tspan fill="#ba9a9b">Has a flight that is not OS1</tspan></text>
+<text x="640.29" y="797.04" font-family="serif" font-size="32"><tspan fill="#f4e7dd">Ada, Bo, Eli</tspan></text>
+<text x="982" y="760.13" font-family="sans-serif" font-size="14.4"><tspan fill="#ba9a9b">Never flew OS1</tspan></text>
+<text x="982.1" y="797.04" font-family="serif" font-size="32"><tspan fill="#fdefcf">Bo, Chen, Eli</tspan></text>
+</svg>
