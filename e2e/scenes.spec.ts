@@ -617,7 +617,12 @@ for (const scene of SCENES) {
       await seek(page, last.start - 0.6);
       await page.evaluate(() => window.scrollTo(0, 10));
       const before = await scrolled();
-      await play.click();
+      // A click of Playwright can scroll the page to the button first. A finger does not do that.
+      const button = await play.boundingBox();
+      if (button === null) {
+        throw new Error('The page has no button "Play".');
+      }
+      await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
       await expect
         .poll(async () => Number(await scrubber(page).inputValue()))
         .toBeGreaterThan(last.start + 0.2);

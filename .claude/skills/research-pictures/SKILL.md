@@ -34,7 +34,9 @@ the reason.
 
 ## 2. Read what is known already
 
-- `research/choices.md`: the earlier choices and their reasons.
+- `research/*/choices.md`: the earlier choices and their reasons, one file for each
+  section of a book. Read all of them (`cat research/*/choices.md`), because a reason is
+  often true for other sections too.
 - `references/learning-rules.md` in this skill: general results about pictures,
   motion and questions. Do not research them again.
 - The other files in `research/`: the same structure can be there already.
@@ -198,7 +200,8 @@ other candidates failed, so that the owner can open it again. Do not start the s
 before the choice.
 
 After the choice, write it into the column "Choice" of the research file. Then add one
-line to `research/choices.md`: the date, the section and the idea, the candidates, the
-choice, and the reason. The repository is public, so write no names and no private
-details. If a choice shows that a rule in this file is wrong, propose a change of the
-rule.
+line to `choices.md` in the same folder: the date, the idea, the candidates, the choice,
+and the reason. The reason is more important than the choice. If the folder has no such
+file, copy the head of one from another section. The repository is public, so write no
+names and no private details. If a choice shows that a rule in this file is wrong,
+propose a change of the rule.

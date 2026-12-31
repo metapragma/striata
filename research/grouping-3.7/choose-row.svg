@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img">
+<title>The row of the result takes its code and its day from one chosen row of the group. Another choice gives another result.</title>
+<rect width="760" height="300" fill="#2f0d17"/>
+<text x="40" y="46" font-family="serif" font-size="23" fill="#f4e7dd" text-anchor="start">Choose a row for the group.</text>
+<text x="400" y="46" font-family="serif" font-size="23" fill="#f4e7dd" text-anchor="start">Another choice, another result.</text>
+<text x="40" y="84" font-family="serif" font-size="16" fill="#ba9a9b" text-anchor="start">the group</text>
+<text x="400" y="84" font-family="serif" font-size="16" fill="#ba9a9b" text-anchor="start">the group</text>
+<text x="40" y="216" font-family="serif" font-size="16" fill="#ba9a9b" text-anchor="start">the row of the result</text>
+<text x="400" y="216" font-family="serif" font-size="16" fill="#ba9a9b" text-anchor="start">the row of the result</text>
+<path d="M40 104L40.92 101.45L43.25 100.07L44 100L96 100L98.55 100.92L99.93 103.25L100 104L100 134L99.08 136.55L96.75 137.93L96 138L44 138L41.45 137.08L40.07 134.75L40 134Z" fill="#f1916b"/>
+<path d="M103 104L103.92 101.45L106.25 100.07L107 100L179 100L181.55 100.92L182.93 103.25L183 104L183 134L182.08 136.55L179.75 137.93L179 138L107 138L104.45 137.08L103.07 134.75L103 134Z" fill="#8fc4ca"/>
+<path d="M186 104L186.92 101.45L189.25 100.07L190 100L262 100L264.55 100.92L265.93 103.25L266 104L266 134L265.08 136.55L262.75 137.93L262 138L190 138L187.45 137.08L186.07 134.75L186 134Z" fill="#8fc4ca"/>
+<path d="M40 146L40.92 143.45L43.25 142.07L44 142L96 142L98.55 142.92L99.93 145.25L100 146L100 176L99.08 178.55L96.75 179.93L96 180L44 180L41.45 179.08L40.07 176.75L40 176Z" fill="#6f2a35"/>
+<path d="M103 146L103.92 143.45L106.25 142.07L107 142L179 142L181.55 142.92L182.93 145.25L183 146L183 176L182.08 178.55L179.75 179.93L179 180L107 180L104.45 179.08L103.07 176.75L103 176Z" fill="#2f5158"/>
+<path d="M186 146L186.92 143.45L189.25 142.07L190 142L262 142L264.55 142.92L265.93 145.25L266 146L266 176L265.08 178.55L262.75 179.93L262 180L190 180L187.45 179.08L186.07 176.75L186 176Z" fill="#2f5158"/>
+<path d="M40 234L40.92 231.45L43.25 230.07L44 230L96 230L98.55 230.92L99.93 233.25L100 234L100 264L99.08 266.55L96.75 267.93L96 268L44 268L41.45 267.08L40.07 264.75L40 264Z" fill="#6f2a35"/>
+<path d="M103 234L103.92 231.45L106.25 230.07L107 230L179 230L181.55 230.92L182.93 233.25L183 234L183 264L182.08 266.55L179.75 267.93L179 268L107 268L104.45 267.08L103.07 264.75L103 264Z" fill="#8fc4ca"/>
+<path d="M186 234L186.92 231.45L189.25 230.07L190 230L262 230L264.55 230.92L265.93 233.25L266 234L266 264L265.08 266.55L262.75 267.93L262 268L190 268L187.45 267.08L186.07 264.75L186 264Z" fill="#8fc4ca"/>
+<text x="50" y="127.5" font-family="serif" font-size="20"><tspan fill="#280a13">10</tspan></text>
+<text x="114.04" y="127.5" font-family="serif" font-size="20"><tspan fill="#280a13">OS1</tspan></text>
+<text x="197.68" y="127.5" font-family="serif" font-size="20"><tspan fill="#280a13">Mon</tspan></text>
+<text x="50" y="169.5" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">10</tspan></text>
+<text x="114.04" y="169.5" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">OS2</tspan></text>
+<text x="197.36" y="169.5" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">Fri</tspan></text>
+<text x="50" y="257.5" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">10</tspan></text>
+<text x="114.04" y="257.5" font-family="serif" font-size="20"><tspan fill="#280a13">OS1</tspan></text>
+<text x="197.68" y="257.5" font-family="serif" font-size="20"><tspan fill="#280a13">Mon</tspan></text>
+<path d="M400 104L400.92 101.45L403.25 100.07L404 100L456 100L458.55 100.92L459.93 103.25L460 104L460 134L459.08 136.55L456.75 137.93L456 138L404 138L401.45 137.08L400.07 134.75L400 134Z" fill="#6f2a35"/>
+<path d="M463 104L463.92 101.45L466.25 100.07L467 100L539 100L541.55 100.92L542.93 103.25L543 104L543 134L542.08 136.55L539.75 137.93L539 138L467 138L464.45 137.08L463.07 134.75L463 134Z" fill="#2f5158"/>
+<path d="M546 104L546.92 101.45L549.25 100.07L550 100L622 100L624.55 100.92L625.93 103.25L626 104L626 134L625.08 136.55L622.75 137.93L622 138L550 138L547.45 137.08L546.07 134.75L546 134Z" fill="#2f5158"/>
+<path d="M400 146L400.92 143.45L403.25 142.07L404 142L456 142L458.55 142.92L459.93 145.25L460 146L460 176L459.08 178.55L456.75 179.93L456 180L404 180L401.45 179.08L400.07 176.75L400 176Z" fill="#f1916b"/>
+<path d="M463 146L463.92 143.45L466.25 142.07L467 142L539 142L541.55 142.92L542.93 145.25L543 146L543 176L542.08 178.55L539.75 179.93L539 180L467 180L464.45 179.08L463.07 176.75L463 176Z" fill="#8fc4ca"/>
+<path d="M546 146L546.92 143.45L549.25 142.07L550 142L622 142L624.55 142.92L625.93 145.25L626 146L626 176L625.08 178.55L622.75 179.93L622 180L550 180L547.45 179.08L546.07 176.75L546 176Z" fill="#8fc4ca"/>
+<path d="M400 234L400.92 231.45L403.25 230.07L404 230L456 230L458.55 230.92L459.93 233.25L460 234L460 264L459.08 266.55L456.75 267.93L456 268L404 268L401.45 267.08L400.07 264.75L400 264Z" fill="#6f2a35"/>
+<path d="M463 234L463.92 231.45L466.25 230.07L467 230L539 230L541.55 230.92L542.93 233.25L543 234L543 264L542.08 266.55L539.75 267.93L539 268L467 268L464.45 267.08L463.07 264.75L463 264Z" fill="#8fc4ca"/>
+<path d="M546 234L546.92 231.45L549.25 230.07L550 230L622 230L624.55 230.92L625.93 233.25L626 234L626 264L625.08 266.55L622.75 267.93L622 268L550 268L547.45 267.08L546.07 264.75L546 264Z" fill="#8fc4ca"/>
+<text x="410" y="127.5" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">10</tspan></text>
+<text x="474.04" y="127.5" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">OS1</tspan></text>
+<text x="557.68" y="127.5" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">Mon</tspan></text>
+<text x="410" y="169.5" font-family="serif" font-size="20"><tspan fill="#280a13">10</tspan></text>
+<text x="474.04" y="169.5" font-family="serif" font-size="20"><tspan fill="#280a13">OS2</tspan></text>
+<text x="557.36" y="169.5" font-family="serif" font-size="20"><tspan fill="#280a13">Fri</tspan></text>
+<text x="410" y="257.5" font-family="serif" font-size="20" opacity="0.94"><tspan fill="#f4e7dd">10</tspan></text>
+<text x="474.04" y="257.5" font-family="serif" font-size="20"><tspan fill="#280a13">OS2</tspan></text>
+<text x="557.36" y="257.5" font-family="serif" font-size="20"><tspan fill="#280a13">Fri</tspan></text>
+</svg>

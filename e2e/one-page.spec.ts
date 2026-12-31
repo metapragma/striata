@@ -1,8 +1,7 @@
 import { execFile } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { expect, test } from "@playwright/test";
 import { collectErrors } from "./helpers";
@@ -18,14 +17,23 @@ test("the app as one file works in a frame that has only scripts", async ({ page
   try {
     const vite = ["exec", "vite", "build", "--config", "vite.page.config.ts", "--outDir", folder];
     await promisify(execFile)("pnpm", vite);
-    const outer = path.join(folder, "outer.html");
-    await writeFile(
-      outer,
-      '<!doctype html><title>Outer</title><iframe sandbox="allow-scripts" src="index.html" width="1200" height="850"></iframe>',
-    );
+    const files = new Map([
+      [
+        "http://one.test/",
+        '<!doctype html><title>Outer</title><iframe sandbox="allow-scripts" src="page.html" width="1200" height="850"></iframe>',
+      ],
+      ["http://one.test/page.html", await readFile(path.join(folder, "index.html"), "utf8")],
+    ]);
     const requests: string[] = [];
-    page.on("request", (request) => requests.push(request.url()));
-    await page.goto(pathToFileURL(outer).href);
+    await page.route(/^http/, async (route) => {
+      const url = route.request().url();
+      requests.push(url);
+      const body = files.get(url);
+      await (body === undefined
+        ? route.abort()
+        : route.fulfill({ contentType: "text/html", body }));
+    });
+    await page.goto("http://one.test/");
     const app = page.frameLocator("iframe");
 
     const first = app.locator("a[data-scene-id]").first();
@@ -46,8 +54,7 @@ test("the app as one file works in a frame that has only scripts", async ({ page
     await expect(app.getByRole("heading", { level: 1 })).not.toHaveText(title);
     await expect(stage).toHaveAttribute("data-drawn", /./);
 
-    expect(requests.filter((url) => !/^(file|data|blob):/.test(url))).toEqual([]);
-    expect(requests.filter((url) => url.startsWith("file:"))).toHaveLength(2);
+    expect(requests).toEqual([...files.keys()]);
     expect(errors).toEqual([]);
   } finally {
     await rm(folder, { recursive: true, force: true });

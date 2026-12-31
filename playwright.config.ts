@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 const CI = Boolean(process.env.CI);
 const PORT = Number(process.env.E2E_PORT ?? 4173);
 const BASE_URL = `http://127.0.0.1:${PORT}`;
+/** Safari, and every browser on an iPhone or an iPad, has the engine WebKit. */
+const SAFARI = process.env.E2E_ENGINE === "webkit";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -21,19 +23,28 @@ export default defineConfig({
     video: "off",
   },
   projects: [
-    {
-      name: "chromium",
-      use: {
-        ...devices["Desktop Chrome"],
-        viewport: { width: 1280, height: 900 },
-        deviceScaleFactor: 1,
-        // Set PW_CHROMIUM_PATH to use a Chromium that is installed already.
-        // No graphics flags: Playwright starts Chromium with software WebGL.
-        launchOptions: process.env.PW_CHROMIUM_PATH
-          ? { executablePath: process.env.PW_CHROMIUM_PATH }
-          : {},
-      },
-    },
+    SAFARI
+      ? {
+          name: "webkit",
+          use: {
+            ...devices["Desktop Safari"],
+            viewport: { width: 1280, height: 900 },
+            deviceScaleFactor: 1,
+          },
+        }
+      : {
+          name: "chromium",
+          use: {
+            ...devices["Desktop Chrome"],
+            viewport: { width: 1280, height: 900 },
+            deviceScaleFactor: 1,
+            // Set PW_CHROMIUM_PATH to use a Chromium that is installed already.
+            // No graphics flags: Playwright starts Chromium with software WebGL.
+            launchOptions: process.env.PW_CHROMIUM_PATH
+              ? { executablePath: process.env.PW_CHROMIUM_PATH }
+              : {},
+          },
+        },
   ],
   webServer: {
     // The tests run against the production build.

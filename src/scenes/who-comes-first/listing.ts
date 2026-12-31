@@ -7,7 +7,7 @@ export const listing: SceneListing = {
   source: {
     book: "database-system-concepts",
     chapter: "17, section 17.6",
-    pages: [813, 818],
+    pages: [812, 819],
   },
   first: ["serializable-mix"],
   place: 32,
