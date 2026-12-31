@@ -22,7 +22,10 @@ export type End = (typeof ENDS)[number];
 
 export const allHave = (line: Line): Lines => ({ flight: line, hotel: line, car: line });
 
-/** The end that a past leads to. A desk that comes back with nothing written says abort. */
+/**
+ * The end that the desk can still reach alone. With nothing written it can abort alone, but
+ * it cannot commit alone: first it must ask all machines again.
+ */
 export const endOf = (past: Past): End => (past === "commit" ? "commit" : "abort");
 
 /** True: the desk can have written this, and the machines still have these lines. */
