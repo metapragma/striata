@@ -1,5 +1,5 @@
 ---
-section: Operating Systems, Three Easy Pieces, version 1.10, sections 42.1, 42.2 and 42.4, and sections 39.7 and 40.7, pages 515, 546 to 548, 565 to 571 and 581 of the PDF
+section: Operating Systems, Three Easy Pieces, version 1.10, sections 42.1 to 42.4, and sections 39.7 and 40.7, pages 515, 546 to 548, 565 to 571 and 581 of the PDF
 scenes: [crash-corners]
 date: 2026-12-31
 ---
