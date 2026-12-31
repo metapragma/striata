@@ -1,6 +1,7 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect, it } from "vitest";
 import type { Drawing } from "../../math/drawing";
+import { startOfWay } from "../../math/outline";
 import {
   boxOf,
   doubleKeys,
@@ -14,7 +15,7 @@ import {
   textsOnTexts,
 } from "../../test/picture";
 import { model, type NameParams } from "./math";
-import { CUT_BY, roundWay, startOf } from "./math/draw";
+import { CUT_BY, roundWay } from "./math/draw";
 import { SHOTS, shotOf } from "./math/film";
 import { CHANGED, FILES, HOLDERS, type Holder, TEXTS } from "./math/story";
 import { scene } from "./scene";
@@ -161,7 +162,7 @@ describe("the picture at rest", () => {
         expect(left < end[0] && end[0] < (left + right) / 2).toBe(true);
         // On its way, it goes over no row, no file and no text.
         const steps = Array.from({ length: 99 }, (_, i) => (i + 1) / 100);
-        const inner = steps.map((part) => startOf(path.points, part).at(-1) ?? end);
+        const inner = steps.map((part) => startOfWay(path.points, part).at(-1) ?? end);
         const boxes = [
           ...picture.surfaces.map((card) => boxOf(picture, card.key)),
           ...picture.labels.map(lettersOf).map(([[left, top], [right, bottom]]) => {
@@ -241,7 +242,7 @@ describe("the way of the shortcut", () => {
           );
       expect(way[0]).toEqual([0, 0]);
       expect(way.at(-1)).toEqual([-across, down + further]);
-      expect(long(startOf(way, part))).toBeCloseTo(part * long(way), 6);
+      expect(long(startOfWay(way, part))).toBeCloseTo(part * long(way), 6);
       // Two round corners of the radius 3 at most: a little shorter than the way with sharp ones.
       expect(long(way)).toBeLessThan(down + across + further);
       expect(long(way)).toBeGreaterThan(down + across + further - 4);

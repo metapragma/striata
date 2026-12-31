@@ -82,6 +82,25 @@ export function lineAlong(
   });
 }
 
+/** The first part of a way with corners. `part` 0: only its start. 1: the whole way. */
+export function startOfWay(way: readonly Place[], part: number): readonly Place[] {
+  const lengths = way.slice(1).map(([x, y], i) => {
+    const [fromX, fromY] = way[i] ?? [x, y];
+    return Math.hypot(x - fromX, y - fromY);
+  });
+  let left = part * lengths.reduce((sum, length) => sum + length, 0);
+  const places = way.slice(0, 1);
+  lengths.forEach((length, i) => {
+    const [from, to] = [way[i], way[i + 1]];
+    if (left <= 0 || length === 0 || from === undefined || to === undefined) {
+      return;
+    }
+    places.push(between(from, to, Math.min(1, left / length)));
+    left -= length;
+  });
+  return places;
+}
+
 /**
  * A strip that follows a way: at each x from `start` to `end`, its middle is at
  * the height `way(x)`. The start at the left has two round corners. The end is

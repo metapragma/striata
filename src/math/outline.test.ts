@@ -5,7 +5,16 @@ import { between, real } from "../test/arbitraries";
 import { areaOf } from "../test/area";
 import type { Place } from "./drawing";
 import { unit } from "./motion";
-import { arrowAlong, besideBox, cutOut, lineAlong, type Radii, roundedBox, strip } from "./outline";
+import {
+  arrowAlong,
+  besideBox,
+  cutOut,
+  lineAlong,
+  type Radii,
+  roundedBox,
+  startOfWay,
+  strip,
+} from "./outline";
 
 const place: fc.Arbitrary<Place> = fc.tuple(real(80), real(45));
 const size = fc.tuple(between(1, 80), between(1, 40));
@@ -29,6 +38,36 @@ function distance([x, y]: Place, outline: readonly Place[]): number {
 
 /** A little more than the largest distance of a round corner from a true circle. */
 const NEAR = 0.0021;
+
+describe("the first part of a way", () => {
+  const long = (way: readonly Place[]): number =>
+    way
+      .slice(1)
+      .reduce(
+        (sum, [x, y], i) => sum + Math.hypot(x - (way[i]?.[0] ?? x), y - (way[i]?.[1] ?? y)),
+        0,
+      );
+
+  test.prop([fc.array(place, { minLength: 1, maxLength: 6 }), between(0, 1)])(
+    "has its part of the length, and the same corners",
+    (way, part) => {
+      const shown = startOfWay(way, part);
+      expectClose(long(shown) + 1000, part * long(way) + 1000);
+      expect(shown[0]).toEqual(way[0]);
+      // All places before the last one are corners of the way, in order.
+      const same = ([x, y]: Place, [a, b]: Place) => x === a && y === b;
+      const corners = way.filter((at, i) => i === 0 || !same(at, way[i - 1] ?? at));
+      for (const [i, [x, y]] of shown.slice(0, -1).entries()) {
+        expectClose(x + 1000, (corners[i]?.[0] ?? Number.NaN) + 1000);
+        expectClose(y + 1000, (corners[i]?.[1] ?? Number.NaN) + 1000);
+      }
+      const whole = startOfWay(way, 1).at(-1) ?? [Number.NaN, Number.NaN];
+      const [x, y] = way.at(-1) ?? [0, 0];
+      expectClose(whole[0] + 1000, x + 1000);
+      expectClose(whole[1] + 1000, y + 1000);
+    },
+  );
+});
 
 describe("a box with round corners", () => {
   test.prop([place, size, radii])("fills its place from side to side", (at, [w, h], corners) => {
