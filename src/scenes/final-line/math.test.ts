@@ -217,6 +217,7 @@ function rowIn(picture: Drawing<string>, machine: Machine) {
   };
 }
 const rowsIn = (picture: Drawing<string>) => MACHINES.map((machine) => rowIn(picture, machine));
+const numbersIn = (picture: Drawing<string>) => rowsIn(picture).map(({ ids }) => numbersOf(ids));
 const notesIn = (picture: Drawing<string>) => rowsIn(picture).map(({ note }) => note);
 
 describe("the picture", () => {
@@ -443,33 +444,77 @@ describe("the words", () => {
     const rows = rowsIn(pictureAt(caption));
     return MACHINES.filter((_, i) => rows[i]?.isOn);
   };
+  /** The lines that are bright, and not final. */
+  const litAt = (caption: string) =>
+    pictureAt(caption)
+      .surfaces.filter(({ key, light }) => key.startsWith("line ") && light === 1)
+      .map(({ key }) => key);
+  const finalsAt = (caption: string) => rowsIn(pictureAt(caption)).map(({ finals }) => finals);
   const none = undefined;
   const ofE = "Ada 1, Eli 1, Lea 1, Max 1";
 
   it("tell the story of the first list", () => {
     const [ada, bo] = ["Ada 1", "Ada 1, Bo 2"];
-    expect(listsAt("Five machines keep the same list.")).toEqual([ada, ada, ada, ada, ada]);
-    expect(notesAt("E leads. It takes each new line.")).toEqual([
+    expect(listsAt("Five machines should keep one list.")).toEqual([ada, ada, ada, ada, ada]);
+    expect(notesAt("E leads. It writes each new line.")).toEqual([
       none,
       none,
       none,
       none,
       "leader 1",
     ]);
-    expect(listsAt("It writes three, and is lost.")).toEqual([ada, ada, ada, ada, ofE]);
-    expect(notesAt("It writes three, and is lost.").at(-1)).toBe("lost");
+    expect(listsAt("It writes three new lines.")).toEqual([ada, ada, ada, ada, ofE]);
+    expect(listsAt("Then E is lost, before it sends.")).toEqual([ada, ada, ada, ada, ofE]);
+    expect(notesAt("Then E is lost, before it sends.")).toEqual([none, none, none, none, "lost"]);
     expect(notesAt("The others choose A as leader 2.")[0]).toBe("leader 2");
-    expect(notesAt("Each leader gets the next number.")[0]).toBe("leader 2");
-    expect(listsAt("A writes Bo and sends it to two.")).toEqual([bo, bo, bo, ada, ofE]);
+    const others = numbersIn(pictureAt("The others choose A as leader 2."));
+    expect(votersFor(others, [0, 1, 2, 3], 0)).toHaveLength(4);
+    expect(listsAt("A writes Bo. Two others get it.")).toEqual([bo, bo, bo, ada, ofE]);
     expect(notesAt("Now A is lost, and E is back.")).toEqual(["lost", none, none, none, none]);
-    expect(notesAt("One vote each. Three must say yes.")).toEqual(["lost", none, none, none, none]);
+  });
+
+  it("give each leader of a story a higher number, and each line the number of its leader", () => {
+    const stories = [
+      FILM.names.slice(0, shotOf("an old line")),
+      FILM.names.slice(shotOf("an old line"), shotOf("once more")),
+      FILM.names.slice(shotOf("once more"), shotOf("free")),
+    ];
+    for (const story of stories) {
+      const leaders = story.flatMap((name) => {
+        const rows = rowsIn(at(name));
+        const found = rows.flatMap(({ note }, i) => {
+          const number = /^leader (\d)$/.exec(note ?? "")?.[1];
+          return number === undefined ? [] : [{ number: Number(number), machine: MACHINES[i] }];
+        });
+        // No line has a number that no leader has had yet.
+        const lines = rows.flatMap(({ ids }) => ids.map((id) => LINES[id].by));
+        const highest = Math.max(...found.map(({ number }) => number));
+        if (found.length > 0) {
+          expect(Math.max(...lines), name).toBeLessThanOrEqual(highest);
+        }
+        return found.toSorted((a, b) => a.number - b.number).slice(-1);
+      });
+      leaders.slice(1).forEach(({ number, machine }, i) => {
+        const before = leaders[i];
+        const isSame = machine === before?.machine && number === before?.number;
+        expect(isSame || number > (before?.number ?? 0)).toBe(true);
+      });
+    }
+    // Later leaders send the line again, and it keeps its number.
+    for (const p of [...SHOTS, ...CHOICES]) {
+      for (const { words } of rowsIn(model(p).drawing)) {
+        expect(words.includes("Bo")).toBe(words.includes("Bo 2"));
+      }
+    }
+    expect(rests.has("Each leader gets a higher number.")).toBe(true);
+    expect(rests.has("A line keeps its leader's number.")).toBe(true);
   });
 
   it("tell who asks, who says yes and why not", () => {
     const [newer, longer] = ["no: 2 is newer than 1", "no: longer list"];
     expect(notesAt("E has the longest list. It asks.")).toEqual(["lost", none, none, none, "asks"]);
-    const [others, own] = [listsAt("E has the longest list. It asks."), ofE];
-    expect(others.filter((words) => words.length >= own.length)).toEqual([own]);
+    const others = listsAt("E has the longest list. It asks.");
+    expect(others.filter((words) => words.length >= ofE.length)).toEqual([ofE]);
     expect(listsAt("But its last number is only 1.")[4]).toMatch(/ 1$/);
     expect(onAt("But its last number is only 1.")).toEqual(["E"]);
     expect(notesAt("Nobody votes for an older list.")).toEqual([
@@ -481,6 +526,9 @@ describe("the words", () => {
     ]);
     expect(notesAt("E gets two votes. Not enough.")[4]).toBe("2 of 5");
     expect(notesAt("D gets only its own vote.")).toEqual(["lost", newer, newer, "1 of 5", longer]);
+    const equal = "E and D end with 1: length counts.";
+    expect(notesAt(equal)[4]).toBe(longer);
+    expect([3, 4].map((i) => numbersIn(pictureAt(equal))[i]?.at(-1))).toEqual([1, 1]);
     expect(notesAt("C gets four votes. B would, too.")).toEqual([
       "lost",
       "yes",
@@ -496,21 +544,14 @@ describe("the words", () => {
       (_, i) => model({ ...REST, shot: shotOf("free"), asks: i + 1 }).own?.canLead,
     );
     expect(canWin).toEqual(["B", "C"]);
-    const lit = (caption: string) => {
-      const picture = pictureAt(caption);
-      return picture.surfaces.filter(({ key, light }) => key.startsWith("line ") && light === 1);
-    };
-    expect(lit("B and C can win. Both have Bo.").map(({ key }) => key)).toEqual([
-      "line B bo",
-      "line C bo",
-    ]);
+    const [two, three] = [
+      ["line B bo", "line C bo"],
+      ["line A bo", "line B bo", "line C bo"],
+    ];
+    expect(litAt("B and C can win. Both have Bo.")).toEqual(two);
     // The lost machine counts too.
-    const three = lit("Three have it. Three must say yes.").map(({ key }) => key);
-    expect(three).toEqual(["line A bo", "line B bo", "line C bo"]);
-    const has = listsAt("Three have it. Three must say yes.").filter((words) =>
-      words.includes("Bo"),
-    );
-    expect(has).toHaveLength(3);
+    expect(litAt("Three have it. Three must say yes.")).toEqual(three);
+    expect(litAt("3 and 3 of 5: one is in both.")).toEqual(three);
     // In each three of the five there is one that has Bo, and it refuses each list without Bo.
     const lists = listsWith(3, "this leader");
     const threes = Array.from({ length: 32 }, (_, set) =>
@@ -522,27 +563,42 @@ describe("the words", () => {
     }
     for (const machine of MACHINES.filter((one) => lists[one].includes("bo"))) {
       for (const other of MACHINES.filter((one) => !lists[one].includes("bo"))) {
-        expect(voteOf(lists[machine], lists[other]).is).toBe("newer");
+        expect(voteOf(lists[machine], lists[other])).toEqual({ is: "newer", own: 2, other: 1 });
       }
     }
-    expect(onAt("It says no to a list without Bo.")).toEqual(["E"]);
-    expect(
-      notesAt("So one who has Bo must say yes.").filter((note) => note?.startsWith("no")),
-    ).toHaveLength(2);
-    const finals = rowsIn(pictureAt("So each next leader has Bo: final.")).map((row) => row.finals);
-    expect(finals).toEqual([["ada", "bo"], ["ada", "bo"], ["ada", "bo"], ["ada"], ["ada"]]);
+    const saysNo = "It says no: 2 is newer than 1.";
+    expect(onAt(saysNo)).toEqual(["E"]);
+    expect(notesAt(saysNo).slice(1, 3)).toEqual(["no: 2 is newer than 1", "no: 2 is newer than 1"]);
+    const last = "It is final once three have it.";
+    expect(finalsAt(last)).toEqual([["ada", "bo"], ["ada", "bo"], ["ada", "bo"], ["ada"], ["ada"]]);
+    // The color of the answer is not there before the answer.
+    for (const name of FILM.names.slice(0, shotOf("Bo is final"))) {
+      expect(
+        rowsIn(at(name)).flatMap(({ finals }) => finals),
+        name,
+      ).toEqual([]);
+    }
   });
 
   it("tell what the new leader does", () => {
-    const [bo, newer] = ["Ada 1, Bo 2", "no: 3 is newer than 2"];
-    expect(notesAt("C leads now. It is leader 3.")).toEqual(["lost", none, "leader 3", none, none]);
-    expect(listsAt("C leads now. It is leader 3.")[4]).toBe(ofE);
-    expect(listsAt("It sends its list to all.")).toEqual([bo, bo, bo, bo, bo]);
+    const [bo, newer] = ["Ada 1, Bo 2", "no: leader 3 is newer"];
+    const wins = "Say C wins. It is leader 3.";
+    const leads = ["lost", none, "leader 3", none, none];
+    expect(notesAt(wins)).toEqual(leads);
+    expect(listsAt(wins)[4]).toBe(ofE);
+    expect(notesAt("Its list replaces the others.")).toEqual(leads);
+    expect(listsAt("Its list replaces the others.")).toEqual([bo, bo, bo, bo, bo]);
     expect(listsAt("Eli, Lea and Max were not final.").join()).not.toMatch(/Eli|Lea|Max/);
-    const before = rowsIn(pictureAt("C leads now. It is leader 3.")).at(-1);
+    const before = rowsIn(pictureAt(wins)).at(-1);
     expect(before?.ids.filter((id) => !before.finals.includes(id))).toEqual(["eli", "lea", "max"]);
-    expect(onAt("A is back. It thinks that it leads.")).toEqual(["A", "C"]);
-    expect(notesAt("But 2 is too small now. All refuse.")).toEqual([
+    expect(notesAt("A was cut off. It thinks it leads.")).toEqual([
+      "leader 2",
+      none,
+      "leader 3",
+      none,
+      none,
+    ]);
+    expect(notesAt("All know leader 3, so they refuse.")).toEqual([
       "leader 2",
       newer,
       "leader 3",
@@ -554,18 +610,17 @@ describe("the words", () => {
   it("tell the case of an old line", () => {
     const [ada, bo, sam] = ["Ada 1", "Ada 1, Bo 2", "Ada 1, Sam 3"];
     const kim = "Ada 1, Bo 2, Kim 4";
-    const start = "One exception: a line from before.";
+    const start = "An exception, in another story.";
+    const onlyAda = [["ada"], ["ada"], ["ada"], ["ada"], ["ada"]];
     expect(listsAt(start)).toEqual([bo, bo, ada, ada, sam]);
-    expect(listsAt("E was leader 3. It wrote only Sam.").at(-1)).toBe(sam);
+    expect(notesAt(start)).toEqual([none, none, none, none, "lost"]);
+    expect(litAt("E was leader 3. Only E has Sam.")).toEqual(["line E sam"]);
     expect(LINES.sam.by).toBe(3);
-    expect(notesAt("A leads again, now as leader 4.")).toEqual([
-      "leader 4",
-      none,
-      none,
-      none,
-      "lost",
-    ]);
-    expect(listsAt("It sends Bo, a line with number 2.")).toEqual([bo, bo, bo, ada, sam]);
+    const four = "A, once leader 2, is leader 4 now.";
+    expect(notesAt(four)).toEqual(["leader 4", none, none, none, "lost"]);
+    expect(votersFor(numbersIn(pictureAt(four)), [0, 1, 2, 3], 0)).toHaveLength(4);
+    const three = "It sends Bo. Now three have it.";
+    expect(listsAt(three)).toEqual([bo, bo, bo, ada, sam]);
     expect(notesAt("A is lost, and E is back again.")).toEqual(["lost", none, none, none, none]);
     expect(notesAt("3 is newer than 2, so E can win.")).toEqual([
       "lost",
@@ -574,25 +629,26 @@ describe("the words", () => {
       "yes",
       "4 of 5",
     ]);
-    expect(listsAt("Then E replaces Bo on B and C.")).toEqual([bo, sam, sam, sam, sam]);
-    expect(listsAt("Once more. A adds its own line.")).toEqual([kim, kim, kim, ada, sam]);
+    expect(listsAt("Then E replaces Bo with Sam.")).toEqual([bo, sam, sam, sam, sam]);
+    expect(notesAt("Then E replaces Bo with Sam.")).toEqual(["lost", none, none, none, "leader 5"]);
+    expect(rowsIn(at("once more"))).toEqual(rowsIn(at("it is on three")));
+    expect(listsAt("Go back. Leader 4 adds a new line.")).toEqual([kim, bo, bo, ada, sam]);
+    expect(listsAt("Three have Kim, with number 4.")).toEqual([kim, kim, kim, ada, sam]);
+    expect(notesAt("Three have Kim, with number 4.")[0]).toBe("leader 4");
     expect(notesAt("4 is newer than 3. E cannot win.").at(-1)).toBe("2 of 5");
-    const last = "So Kim is final, and Bo with it.";
-    expect(rowsIn(pictureAt(last))[1]?.finals).toEqual(["ada", "bo", "kim"]);
-    // Before Kim, no picture of this step has Bo as final.
+    // Three have Bo, and leader 4 does not count it. Three have Kim, and this counts for both.
+    expect(finalsAt(three)).toEqual(onlyAda);
+    expect(finalsAt("4 is newer than 3. E cannot win.")).toEqual(onlyAda);
     for (const caption of [
-      start,
-      "It sends Bo, a line with number 2.",
-      "4 is newer than 3. E cannot win.",
+      "Kim is final, and all before it.",
+      "Leader 4 counts only lines with 4.",
     ]) {
-      expect(rowsIn(pictureAt(caption)).flatMap((row) => row.finals)).toEqual([
-        "ada",
-        "ada",
-        "ada",
-        "ada",
-        "ada",
-      ]);
+      const all = ["ada", "bo", "kim"];
+      expect(finalsAt(caption)).toEqual([all, all, all, ["ada"], ["ada"]]);
     }
+    expect(listsAt("Now back to the first story.")).toEqual(
+      listsAt("Now A is lost, and E is back."),
+    );
   });
 
   it("reply to each answer of the person", () => {
@@ -600,7 +656,7 @@ describe("the words", () => {
       captionsOf(scene, "vote", next === 0 ? {} : { next }).at(2),
     );
     expect(replies).toEqual([
-      "Let us try them.",
+      "Let us try each one.",
       "Yes, B can. See why.",
       "Yes, C can. See why.",
       "You chose D. Let us try.",
@@ -618,8 +674,8 @@ describe("the words", () => {
       notesIn(model({ ...REST, shot: shotOf("free"), writer }).drawing)[0],
     ]);
     expect(leaders).toEqual([
-      ["Leader A", "leader 2, lost"],
-      ["An older leader", "leader 4, lost"],
+      ["Leader 2: it wrote Bo", "leader 2, lost"],
+      ["Leader 4: Bo is older", "leader 4, lost"],
     ]);
   });
 });
@@ -658,13 +714,15 @@ describe("the person who looks for a winner", () => {
         votes < 3
           ? `${gets}. This is not enough.`
           : hasBo
-            ? `${gets}, and it has Bo.`
-            : `${gets}. Then Bo gets lost.`,
+            ? `${gets}. It wins with Bo.`
+            : `${gets}. It can replace Bo.`,
       );
-      // A winner without Bo is there only if Bo is not final.
+      // A winner without Bo is there only if Bo is not final. Its next line stands at the place of Bo.
       if (votes >= 3 && !hasBo) {
         withoutBo++;
         expect(rows.flatMap(({ finals }) => finals)).not.toContain("bo");
+        const number = Math.max(...lists.flat());
+        expect(canGetLost(lists, [1, 2], number, 2)).toBe(true);
       }
     }
     expect(withoutBo).toBeGreaterThan(5);

@@ -26,54 +26,60 @@ const show = (move: number, shot: string, stay: number, caption: Caption): Final
 const quiet = (beats: readonly FinalBeat[]): FinalBeat[] =>
   beats.map((beat) => ({ ...beat, controls: [] }));
 
-const five = "Five machines keep the same list.";
-const leads = "E leads. It takes each new line.";
-const writes = "It writes three, and is lost.";
+const five = "Five machines should keep one list.";
+const leads = "E leads. It writes each new line.";
+const writes = "It writes three new lines.";
+const lostE = "Then E is lost, before it sends.";
 const chooseA = "The others choose A as leader 2.";
-const nextNumber = "Each leader gets the next number.";
-const sends = "A writes Bo and sends it to two.";
-const stays = "Each line keeps this number.";
+const higher = "Each leader gets a higher number.";
+const sends = "A writes Bo. Two others get it.";
+const keeps = "A line keeps its leader's number.";
 
 const lostA = "Now A is lost, and E is back.";
 const which = "Which machine can lead next?";
 const reply = ({ next }: FinalModel): string => {
   if (next === null) {
-    return "Let us try them.";
+    return "Let us try each one.";
   }
   const { machine, canLead } = next;
   return canLead ? `Yes, ${machine} can. See why.` : `You chose ${machine}. Let us try.`;
 };
-const needs = "One vote each. Three must say yes.";
+const oneVote = "In each try, each has one vote.";
+const needs = "To win, three of five say yes.";
 const asksE = "E has the longest list. It asks.";
 const lastIs1 = "But its last number is only 1.";
 const older = "Nobody votes for an older list.";
 const notEnough = "E gets two votes. Not enough.";
 const onlyD = "D gets only its own vote.";
+const equal = "E and D end with 1: length counts.";
 const four = "C gets four votes. B would, too.";
 
 const both = "B and C can win. Both have Bo.";
 const threeHave = "Three have it. Three must say yes.";
-const oneSays = "So one who has Bo must say yes.";
-const never = "It says no to a list without Bo.";
-const final = "So each next leader has Bo: final.";
+const oneInBoth = "3 and 3 of 5: one is in both.";
+const saysNo = "It says no: 2 is newer than 1.";
+const eachNext = "So each next leader has Bo.";
+const final = "It is final once three have it.";
 
-const newLeader = "C leads now. It is leader 3.";
-const replaces = "It sends its list to all.";
+const newLeader = "Say C wins. It is leader 3.";
+const replaces = "Its list replaces the others.";
 const wereNot = "Eli, Lea and Max were not final.";
-const back = "A is back. It thinks that it leads.";
-const refused = "But 2 is too small now. All refuse.";
+const cutOff = "A was cut off. It thinks it leads.";
+const refused = "All know leader 3, so they refuse.";
 
-const exception = "One exception: a line from before.";
-const number3 = "E was leader 3. It wrote only Sam.";
-const number4 = "A leads again, now as leader 4.";
-const sendsOld = "It sends Bo, a line with number 2.";
+const exception = "An exception, in another story.";
+const onlySam = "E was leader 3. Only E has Sam.";
+const number4 = "A, once leader 2, is leader 4 now.";
+const sendsOld = "It sends Bo. Now three have it.";
 const again = "A is lost, and E is back again.";
 const canWin = "3 is newer than 2, so E can win.";
-const goes = "Then E replaces Bo on B and C.";
-const own = "Once more. A adds its own line.";
+const goes = "Then E replaces Bo with Sam.";
+const goBack = "Go back. Leader 4 adds a new line.";
+const threeKim = "Three have Kim, with number 4.";
 const cannot = "4 is newer than 3. E cannot win.";
-const kim = "So Kim is final, and Bo with it.";
-const counts = "A leader counts only its own lines.";
+const kim = "Kim is final, and all before it.";
+const counts = "Leader 4 counts only lines with 4.";
+const first = "Now back to the first story.";
 
 const explore = ({ own: result }: FinalModel): string => {
   if (result === null) {
@@ -84,12 +90,12 @@ const explore = ({ own: result }: FinalModel): string => {
   if (!canLead) {
     return `${gets}. This is not enough.`;
   }
-  return hasBo ? `${gets}, and it has Bo.` : `${gets}. Then Bo gets lost.`;
+  return hasBo ? `${gets}. It wins with Bo.` : `${gets}. It can replace Bo.`;
 };
 
 const WORDS_OF_WRITER = {
-  "this leader": "Leader A",
-  "an older leader": "An older leader",
+  "this leader": "Leader 2: it wrote Bo",
+  "an older leader": "Leader 4: Bo is older",
 } as const satisfies Record<Writer, string>;
 
 /**
@@ -129,7 +135,7 @@ export const scene = defineScene<FinalParams, FinalModel>({
       snap: true,
       control: {
         kind: "choice",
-        label: "Who wrote Bo?",
+        label: "The last leader",
         options: WRITERS.map((writer) => WORDS_OF_WRITER[writer]),
       },
     },
@@ -145,15 +151,15 @@ export const scene = defineScene<FinalParams, FinalModel>({
       title: "One list on five machines",
       controls: [],
       beats: [
-        rest(2.6, five),
-        ...show(0.6, "E leads", 2, leads),
-        go(1.2, "E writes", writes),
-        ...show(0.7, "E is lost", 1.5, writes),
+        rest(2.4, five),
+        ...show(0.6, "E leads", 1.9, leads),
+        ...show(1.2, "E writes", 0.7, writes),
+        ...show(0.7, "E is lost", 1.7, lostE),
         ...show(0.6, "A leads", 1.9, chooseA),
-        rest(2.4, nextNumber),
+        rest(2.2, higher),
         go(0.7, "A writes", sends),
-        ...show(1.1, "A sends", 1.2, sends),
-        rest(2.3, stays),
+        ...show(1.1, "A sends", 1.1, sends),
+        rest(2.2, keeps),
       ],
     },
     {
@@ -161,16 +167,18 @@ export const scene = defineScene<FinalParams, FinalModel>({
       title: "The leader is lost",
       controls: ["next"],
       beats: [
-        ...quiet([...show(0.8, "A is lost", 1.8, lostA), go(0.4, "the question", which)]),
-        { ...rest(12, which), ask: "next" },
-        ...show(0.4, "answered", 1.8, reply),
-        rest(2.6, needs),
-        ...show(0.6, "E asks", 1.9, asksE),
-        rest(2.2, lastIs1),
-        ...show(0.8, "E gets votes", 2, older),
-        rest(2.3, notEnough),
-        ...show(0.8, "D gets votes", 1.8, onlyD),
-        ...show(0.8, "C gets votes", 2, four),
+        ...quiet([...show(0.8, "A is lost", 1.6, lostA), go(0.4, "the question", which)]),
+        { ...rest(9, which), ask: "next" },
+        ...show(0.4, "answered", 1.7, reply),
+        rest(2.1, oneVote),
+        rest(2, needs),
+        ...show(0.6, "E asks", 1.7, asksE),
+        rest(2, lastIs1),
+        ...show(0.8, "E gets votes", 1.7, older),
+        rest(2, notEnough),
+        ...show(0.8, "D gets votes", 1.6, onlyD),
+        rest(2.2, equal),
+        ...show(0.8, "C gets votes", 1.9, four),
       ],
     },
     {
@@ -178,11 +186,12 @@ export const scene = defineScene<FinalParams, FinalModel>({
       title: "Why the line is safe",
       controls: [],
       beats: [
-        ...show(0.8, "both have Bo", 1.8, both),
-        ...show(0.6, "three have Bo", 2, threeHave),
-        ...show(0.8, "one says no", 1.8, oneSays),
-        rest(2.2, never),
-        ...show(0.8, "Bo is final", 2.2, final),
+        ...show(0.8, "both have Bo", 1.6, both),
+        ...show(0.6, "three have Bo", 1.9, threeHave),
+        rest(2.1, oneInBoth),
+        ...show(0.8, "one says no", 1.7, saysNo),
+        rest(1.9, eachNext),
+        ...show(0.8, "Bo is final", 2, final),
       ],
     },
     {
@@ -190,11 +199,11 @@ export const scene = defineScene<FinalParams, FinalModel>({
       title: "The new leader",
       controls: [],
       beats: [
-        ...show(0.6, "C leads", 1.8, newLeader),
-        ...show(1.2, "C sends", 1.2, replaces),
-        rest(2.4, wereNot),
-        ...show(0.7, "A is back", 1.9, back),
-        ...show(0.7, "A is refused", 2.1, refused),
+        ...show(0.6, "C leads", 1.7, newLeader),
+        ...show(1.2, "C sends", 1.1, replaces),
+        rest(2.1, wereNot),
+        ...show(0.7, "A is back", 1.9, cutOff),
+        ...show(0.7, "A is refused", 1.9, refused),
       ],
     },
     {
@@ -202,20 +211,20 @@ export const scene = defineScene<FinalParams, FinalModel>({
       title: "A line of an older leader",
       controls: [],
       beats: [
-        ...show(0.9, "an old line", 1.7, exception),
-        rest(2.4, number3),
-        rest(2.3, number4),
-        ...show(1, "it is on three", 1.6, sendsOld),
+        ...show(0.9, "an old line", 1.6, exception),
+        ...show(0.6, "E wrote Sam", 1.7, onlySam),
+        ...show(0.6, "A is leader 4", 1.9, number4),
+        ...show(1, "it is on three", 1.5, sendsOld),
         ...show(0.7, "A is lost again", 1.5, again),
-        ...show(0.8, "E can win", 1.8, canWin),
-        ...show(1.2, "Bo is replaced", 1.3, goes),
-        go(0.8, "once more", own),
-        go(0.6, "its own line", own),
-        ...show(1, "on three", 1, own),
-        ...show(0.9, "E cannot win", 1.7, cannot),
-        ...show(0.8, "both are final", 1.8, kim),
-        rest(2.6, counts),
-        go(1, "free", explore),
+        ...show(0.8, "E can win", 1.7, canWin),
+        ...show(1.2, "Bo is replaced", 1, goes),
+        go(0.8, "once more", goBack),
+        ...show(0.6, "its own line", 1, goBack),
+        ...show(1, "on three", 1.1, threeKim),
+        ...show(0.9, "E cannot win", 1.6, cannot),
+        ...show(0.8, "both are final", 1.7, kim),
+        rest(2.2, counts),
+        ...show(1, "free", 0.9, first),
       ],
     },
     {

@@ -2,6 +2,7 @@
  * The places of the picture, in its two forms. Each machine has a row: its name, its
  * list, and a note. Wide: the note is at the right of the list. Tall: it is below the list.
  */
+import { type Spot, spot } from "../../../math/cards";
 import type { LabelStyle, Place } from "../../../math/drawing";
 import { MACHINES } from "./raft";
 
@@ -22,9 +23,9 @@ export interface Form {
     readonly left: number;
     readonly pitch: number;
     readonly width: number;
-    readonly pilot: TextAt;
-    /** The number is at the right end of the line. */
-    readonly number: TextAt;
+    /** The pilot is at the left end of the line, and the number at its right end. */
+    readonly pilot: Spot;
+    readonly number: Spot;
   };
   /** From the left side of the picture and from the top of the row to the baseline. */
   readonly note: TextAt & { readonly style: LabelStyle };
@@ -40,8 +41,8 @@ export const WIDE: Form = {
     left: -69.6,
     pitch: 24.6,
     width: 23.2,
-    pilot: { at: [2.2, 8.6], size: 6.4 },
-    number: { at: [2.2, 8.6], size: 6.4 },
+    pilot: spot(2.2, 8.6, "name", 6.4),
+    number: spot(2.2, 8.6, "count", 6.4, "end"),
   },
   note: { at: [31.6, 8.5], size: 5.6, style: "value" },
 };
@@ -56,12 +57,12 @@ export const TALL: Form = {
     left: -30.2,
     pitch: 17.4,
     width: 16.6,
-    pilot: { at: [1.4, 7.8], size: 5 },
-    number: { at: [1.4, 7.8], size: 5 },
+    pilot: spot(1.4, 7.8, "name", 5),
+    number: spot(1.4, 7.8, "count", 5, "end"),
   },
   note: { at: [-30, 16.5], size: 4.6, style: "value" },
 };
 
-/** The top of the row of this machine. A number between two machines is on the way. */
+/** The top of a row. The first row is 0. */
 export const topOf = ({ top, down }: Form, row: number): number => top + row * down;
 export const rowOf = (machine: (typeof MACHINES)[number]): number => MACHINES.indexOf(machine);

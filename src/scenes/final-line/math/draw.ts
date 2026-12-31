@@ -1,11 +1,10 @@
 /** The picture of a shot, in one of the two forms. */
 
-import { boxAt, cornersOf } from "../../../math/cards";
+import { boxAt, cornersOf, textIn } from "../../../math/cards";
 import {
   type Area,
   type Drawing,
   inkOn,
-  type Label,
   type Paint,
   type Place,
   type Surface,
@@ -25,7 +24,7 @@ export type RowArea = Omit<Area, "corners"> & { readonly machine: Machine };
 
 const PLACES = 1 + LINE_IDS.reduce((last, id) => Math.max(last, PLACE_OF[id]), 0);
 
-/** A "no" is about the lists. All other notes are about the machine that leads or asks. */
+/** A "no" is against the machine that asks or sends. A lost machine is quiet. All others are for the leader. */
 const toneOf = (note: Note): Tone =>
   note.startsWith("no") ? "text" : note.includes("lost") ? "muted" : "leader";
 
@@ -64,7 +63,7 @@ export function draw(form: Form, shot: Shot, areas: readonly RowArea[] = []): Dr
       const { pilot, by } = LINES[id];
       const comes = shot.comes[machine][id] === 1;
       const isSent = comes && shot.sender >= 0 && shot.sender !== row;
-      // New lines of one machine come one after the other. A line that goes makes room first.
+      // New lines of one machine come one after the other. The words of a line that goes are away before other words come.
       const wait = 0.18 * (place - 1);
       const k = isSent ? has : comes ? within(has, wait, 0.64 + wait) : within(has, 0.5, 1);
       const from = isSent ? topOf(form, shot.sender) : top;
@@ -81,23 +80,9 @@ export function draw(form: Form, shot: Shot, areas: readonly RowArea[] = []): Dr
       ];
       const ink = final > 0.5 ? "dark" : inkOn(light);
       const words = smooth(within(k, 0.4, 1));
-      const [left, up] = line.pilot.at;
-      const [right, low] = line.number.at;
-      const labels: readonly Label<Tone>[] = [
-        typeset<Tone>(`pilot ${machine} ${id}`, shifted(corner, left, up), pilot, ink, "name", {
-          anchor: "start",
-          size: line.pilot.size,
-          strength: words,
-        }),
-        typeset<Tone>(
-          `number ${machine} ${id}`,
-          shifted(corner, line.width - right, low),
-          `${by}`,
-          ink,
-          "count",
-          { anchor: "end", size: line.number.size, strength: words },
-        ),
-      ];
+      const text = (part: "pilot" | "number", value: string) =>
+        textIn<Tone>(`${part} ${machine} ${id}`, corner, line.width, line[part], value, ink, words);
+      const labels = [text("pilot", pilot), text("number", `${by}`)];
       return { surfaces, labels, isSent };
     });
     const notes = NOTES.map((words) =>

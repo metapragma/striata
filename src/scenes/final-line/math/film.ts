@@ -40,6 +40,7 @@ export const NOTES = [
   ...MACHINES.map((_, i) => `${i + 1} of ${MACHINES.length}`),
   "yes",
   "no: longer list",
+  ...NUMBERS.map((number) => `no: leader ${number} is newer`),
   ...NUMBERS.flatMap((own) =>
     NUMBERS.filter((other) => other < own).map((other) => `no: ${own} is newer than ${other}`),
   ),
@@ -87,8 +88,8 @@ interface Moment {
   /** False: it has asked, and nobody has answered. */
   readonly votes?: boolean;
   readonly notes?: Readonly<Partial<Record<Machine, Note>>>;
-  /** So many lines from the start of the list are final. The list that has them. */
-  readonly final?: { readonly places: number; readonly of: Machine };
+  /** So many lines from the start of the list of A are final. */
+  readonly final?: number;
   readonly talksAbout?: readonly LineId[];
   /** The lines of a lost machine are quiet, but they count too. */
   readonly alsoLost?: boolean;
@@ -102,7 +103,7 @@ function shotFor({
   asks,
   votes = true,
   notes = {},
-  final = { places: 0, of: "A" },
+  final = 0,
   talksAbout = LINE_IDS,
   alsoLost = false,
 }: Moment): Shot {
@@ -123,7 +124,7 @@ function shotFor({
     }
     return vote === undefined ? undefined : wordsOf(vote);
   };
-  const finals = lists[final.of].slice(0, final.places);
+  const finals = lists.A.slice(0, final);
   return {
     has: forAll(MACHINES, (machine) => lit(LINE_IDS, lists[machine])),
     sender: sender === undefined ? -1 : MACHINES.indexOf(sender),
@@ -156,14 +157,14 @@ const three = listsWith(3, "this leader");
 const repaired = all(["ada", "bo"]);
 
 const LOST_A = { lists: three, lost: ["A"] } as const satisfies Moment;
-const FINAL = { places: finalPlaces(three, "A", 2), of: "A" } as const;
+const FINAL = finalPlaces(three, "A", 2);
 
 /** The case of an old line. A is leader 4 there, and it finds Bo in its list with the number 2. */
 const two = listsWith(2, "an older leader");
 const sent = listsWith(3, "an older leader");
 const replaced: Lists = { ...all(["ada", "sam"]), A: sent.A };
 const own: Lists = { ...sent, A: [...sent.A, "kim"], B: [...sent.B, "kim"], C: [...sent.C, "kim"] };
-const ADA = { places: 1, of: "A" } as const;
+const ADA = 1;
 const OLD = { lost: ["E"], leaders: { A: 4 }, final: ADA } as const;
 
 /** The last step: Bo is on so many machines, A is lost, and the person lets a machine ask. */
@@ -175,7 +176,7 @@ export function ownShot(copies: number, writer: Writer, asks: Machine | undefine
     lost: ["A"],
     notes: { A: `leader ${number}, lost` as Note },
     // Ada is on all five from the start.
-    final: { places: Math.max(1, finalPlaces(lists, "A", number)), of: "A" },
+    final: Math.max(ADA, finalPlaces(lists, "A", number)),
     ...(asks === undefined ? {} : { asks }),
   });
 }
@@ -210,12 +211,14 @@ const MOMENTS: readonly (readonly [name: string, moment: Moment])[] = [
     {
       lists: repaired,
       leaders: { C: 3, A: 2 },
-      notes: forAll(["B", "D", "E"], () => "no: 3 is newer than 2" as const),
+      notes: forAll(["B", "D", "E"], () => "no: leader 3 is newer" as const),
       final: FINAL,
     },
   ],
 
-  ["an old line", { ...OLD, lists: two }],
+  ["an old line", { ...OLD, lists: two, leaders: {} }],
+  ["E wrote Sam", { ...OLD, lists: two, leaders: {}, talksAbout: ["sam"], alsoLost: true }],
+  ["A is leader 4", { ...OLD, lists: two }],
   ["it is on three", { ...OLD, lists: sent, sender: "A" }],
   ["A is lost again", { lists: sent, lost: ["A"], final: ADA }],
   ["E can win", { lists: sent, lost: ["A"], asks: "E", final: ADA }],
@@ -224,13 +227,10 @@ const MOMENTS: readonly (readonly [name: string, moment: Moment])[] = [
   ["its own line", { ...OLD, lists: { ...sent, A: own.A } }],
   ["on three", { ...OLD, lists: own, sender: "A" }],
   ["E cannot win", { lists: own, lost: ["A"], asks: "E", final: ADA }],
-  [
-    "both are final",
-    { lists: own, lost: ["A"], asks: "E", final: { places: finalPlaces(own, "A", 4), of: "A" } },
-  ],
+  ["both are final", { lists: own, lost: ["A"], asks: "E", final: finalPlaces(own, "A", 4) }],
 ];
 
-/** Where the person starts: the lists of the steps, and nobody asks. */
+/** Where the person starts: the lists of the first story. */
 export const START = { copies: 3, writer: "this leader" } as const;
 
 /** A new line comes from its sender. A line that goes has no way: it goes where it is. */

@@ -32,7 +32,7 @@ export type FinalParams = {
   readonly next: number;
   /** The last step: Bo is on so many machines. */
   readonly copies: number;
-  /** 0: the present leader wrote Bo. 1: an older leader wrote it. */
+  /** 0: the last leader wrote Bo. 1: an older leader wrote it. */
   readonly writer: number;
   /** The person lets this machine ask for votes. 1: B, up to 4: E. 0: none. */
   readonly asks: number;
@@ -58,16 +58,20 @@ const QUESTION = shotOf("the question");
 /** A is lost, so only these can ask. */
 export const CANDIDATES = MACHINES.slice(1);
 
-const areasFor = (key: "next" | "asks", chosen: Machine | undefined): readonly RowArea[] =>
+const areasFor = (
+  key: "next" | "asks",
+  labelOf: (machine: Machine) => string,
+): readonly RowArea[] =>
   CANDIDATES.map((machine, i) => ({
     machine,
     key: `${key} ${machine}`,
-    label: key === "next" ? `${machine} can lead next` : `Let ${machine} ask for votes`,
-    // An area that answers a question is not a switch.
-    ...(key === "asks" ? { pressed: machine === chosen } : {}),
+    label: labelOf(machine),
     tabStop: true,
     set: { [key]: i + 1 },
   }));
+/** An area that answers a question is not a switch, so it has no `pressed`. */
+const QUESTION_AREAS = areasFor("next", (machine) => `${machine} can lead next`);
+const ASK_AREAS = areasFor("asks", (machine) => `Let ${machine} ask for votes`);
 
 export function model(params: FinalParams): FinalModel {
   const { shot, copies } = params;
@@ -75,7 +79,11 @@ export function model(params: FinalParams): FinalModel {
   const writer = WRITERS[params.writer] ?? START.writer;
   const [next, asks] = [CANDIDATES[params.next - 1], CANDIDATES[params.asks - 1]];
   const now = isFree ? ownShot(copies, writer, asks) : FILM.at(shot);
-  const areas = isFree ? areasFor("asks", asks) : shot === QUESTION ? areasFor("next", next) : [];
+  const areas = isFree
+    ? ASK_AREAS.map((area) => ({ ...area, pressed: area.machine === asks }))
+    : shot === QUESTION
+      ? QUESTION_AREAS
+      : [];
   const resultOf = (lists: ReturnType<typeof listsWith>, machine: Machine) => {
     const votes = countOf(votesFor(lists, ["A"], machine));
     return {

@@ -2,6 +2,7 @@
  * Five machines with one list each, the rule for a vote, and the rule that says when a
  * line is final. The data is our own.
  */
+import { forAll } from "../../../math/film";
 
 export const MACHINES = ["A", "B", "C", "D", "E"] as const;
 export type Machine = (typeof MACHINES)[number];
@@ -55,11 +56,9 @@ export function votesFor(
   lost: readonly Machine[],
   asks: Machine,
 ): Readonly<Partial<Record<Machine, Vote>>> {
-  return Object.fromEntries(
-    MACHINES.filter((machine) => !lost.includes(machine)).map((machine) => [
-      machine,
-      voteOf(lists[machine], lists[asks]),
-    ]),
+  return forAll(
+    MACHINES.filter((machine) => !lost.includes(machine)),
+    (machine) => voteOf(lists[machine], lists[asks]),
   );
 }
 export const countOf = (votes: Readonly<Partial<Record<Machine, Vote>>>): number =>
@@ -98,11 +97,5 @@ export function listsWith(copies: number, writer: Writer): Lists {
     }
     return writer === "this leader" ? ["ada", "eli", "lea", "max"] : ["ada", "sam"];
   };
-  return {
-    A: listOf("A"),
-    B: listOf("B"),
-    C: listOf("C"),
-    D: listOf("D"),
-    E: listOf("E"),
-  };
+  return forAll(MACHINES, listOf);
 }
