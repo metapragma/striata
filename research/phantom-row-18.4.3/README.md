@@ -1,5 +1,5 @@
 ---
-section: Database System Concepts, 7th edition, section 18.4.3, pages 858 to 861
+section: Database System Concepts, 7th edition, sections 18.4.3 and 18.10.2, pages 858 to 861 and 887
 scenes: [phantom-row]
 date: 2026-12-31
 ---

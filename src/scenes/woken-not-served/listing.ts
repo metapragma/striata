@@ -6,10 +6,9 @@ export const listing: SceneListing = {
   question: "Why can somebody be woken for bread, and find none?",
   source: {
     book: "three-easy-pieces",
-    chapter: "30, section 30.2, and appendix D, sections D.2 to D.5",
+    chapter: "30, sections 30.2 and 30.3, and appendix D, sections D.2 to D.5",
     pages: [
-      [388, 392],
-      [396, 396],
+      [388, 398],
       [800, 806],
     ],
   },

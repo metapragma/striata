@@ -1,5 +1,5 @@
 ---
-section: Database System Concepts, 7th edition, section 18.1.3, pages 836 and 841 to 843
+section: Database System Concepts, 7th edition, sections 18.1.1 and 18.1.3, pages 836 to 837 and 841 to 843
 scenes: [all-locks-held]
 date: 2026-12-30
 ---
