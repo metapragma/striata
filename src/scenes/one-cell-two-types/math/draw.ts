@@ -282,16 +282,19 @@ const inList = (text: string, quiet = 0): Part<Tone> => ({
 });
 
 /** The code of a line, as three parts. The middle one is what goes into the list, or the list itself. */
-function codeOf(line: 0 | Use, { isFunction, value }: Program): readonly [string, string, string] {
+function codeOf(
+  line: 0 | Use,
+  { isFunction, value, puts }: Program,
+): readonly [string, string, string] {
   const list = isFunction ? "list()" : "list";
-  return line === 0
-    ? [isFunction ? "list = () => " : "list = ", "[]", ""]
-    : line === 1
-      ? [`${list}.push(`, value, ")"]
-      : [`${list}.map(trim)`, "", ""];
+  if (line === 0) {
+    return [isFunction ? "list = () => " : "list = ", "[]", ""];
+  }
+  if (line === 1 && puts) {
+    return [`${list}.push(`, value, ")"];
+  }
+  return [`${list}.map(${line === 1 ? "half" : "trim"})`, "", ""];
 }
-/** Line 2 if it puts nothing in. */
-const READS = "list.map(half)";
 
 /** The three lines of code. A line below a part says that a person can change it. */
 function drawCode(form: Form, { shot, program }: Moment) {
@@ -309,24 +312,31 @@ function drawCode(form: Form, { shot, program }: Moment) {
         strength,
       },
     );
-  const { puts, decides } = shot;
-  const labels = ([0, 1, 2] as const).flatMap((line) => [
-    ...[false, true].map((isFunction) => {
-      const [before, changing, after] = codeOf(line, { ...program, isFunction });
-      const quiet = line === 0 ? 0 : decides;
-      return row(
-        `${line + 1} ${isFunction ? "function" : "list"}`,
-        line,
-        [plain(before, quiet), inList(changing, quiet), plain(after, quiet)].filter(
-          ({ text }) => text !== "",
-        ),
-        afterOther(shot.lines[line]) *
-          afterOther(isFunction ? shot.function : 1 - shot.function) *
-          (line === 1 ? afterOther(puts) : 1),
-      );
-    }),
-    ...(line === 1 ? [row("2 reads", line, [plain(READS, decides)], afterOther(1 - puts))] : []),
-  ]);
+  /** The two forms of the program, and in line 2 also: it puts a value in, or it only reads. */
+  const forms = [false, true].flatMap((isFunction) =>
+    [true, false].map((puts) => ({
+      isFunction,
+      puts,
+      isThere: afterOther(isFunction ? shot.function : 1 - shot.function),
+      hasLine2: afterOther(puts ? shot.puts : 1 - shot.puts),
+    })),
+  );
+  const labels = ([0, 1, 2] as const).flatMap((line) => {
+    const quiet = line === 0 ? 0 : shot.decides;
+    return forms
+      .filter(({ puts }) => line === 1 || puts)
+      .map(({ isFunction, puts, isThere, hasLine2 }) => {
+        const [before, changing, after] = codeOf(line, { ...program, isFunction, puts });
+        return row(
+          `${line + 1} ${isFunction ? "function" : "list"}${puts ? "" : " reads"}`,
+          line,
+          [plain(before, quiet), inList(changing, quiet), plain(after, quiet)].filter(
+            ({ text }) => text !== "",
+          ),
+          afterOther(shot.lines[line]) * isThere * (line === 1 ? hasLine2 : 1),
+        );
+      });
+  });
   /** The place of the part that changes: from the end of `before` to its own end. */
   const placeOfPart = (line: 0 | 1) => {
     const [before, changing] = codeOf(line, program);

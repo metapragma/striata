@@ -11,7 +11,7 @@ export const NOTES = {
   apart: ["No 5 can go from line 2", "to line 3."],
   typescript: ["TypeScript finds this error, too:", "in line 3, the list has the type number[]."],
   form: ["A function: each use copies the type.", "A list that can change: one type for all."],
-  half: ["half takes a number,", "and gives half of it."],
+  half: ["half takes an int,", "and gives half of it."],
   languages: ["Languages like OCaml and Standard ML", "work this way."],
 } as const;
 export type NoteId = keyof typeof NOTES;

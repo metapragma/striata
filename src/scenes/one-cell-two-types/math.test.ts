@@ -342,6 +342,35 @@ describe("the picture", () => {
     }
   });
 
+  it("has the type that a line needs inside the one X, and all tiles have the same corners", () => {
+    /** From the left side of a tile to the start of its straight top. */
+    const cornerOf = (outline: Picture["surfaces"][number]["outline"]): number => {
+      const { left, top } = boundsOf(outline);
+      return Math.min(...outline.filter(([, y]) => y < top + 1e-6).map(([x]) => x)) - left;
+    };
+    let count = 0;
+    for (const p of ALL) {
+      for (const { form, picture, size } of formsOf(p)) {
+        const name = `${form} ${nameOf(p)}`;
+        const tiles = picture.surfaces.filter(
+          ({ tone, strength }) => (tone === "set" || tone === "kept") && strength > SEEN,
+        );
+        const corner = cornerOf(tiles[0]?.outline ?? []);
+        for (const { outline } of tiles) expect(cornerOf(outline), name).toBeCloseTo(corner, 6);
+        const one = tiles.find(({ key }) => key.startsWith("X"));
+        for (const { outline } of picture.surfaces.filter(({ key }) => key.startsWith("need"))) {
+          if (one === undefined || tilesOf(picture, size, "types") !== "123") continue;
+          const [inner, outer] = [boundsOf(outline), boundsOf(one.outline)];
+          expect(inner.left - outer.left, name).toBeGreaterThan(1);
+          expect(outer.right - inner.right, name).toBeGreaterThan(1);
+          expect(outer.bottom - inner.bottom, name).toBeGreaterThan(1);
+          count += 1;
+        }
+      }
+    }
+    expect(count).toBeGreaterThan(0);
+  });
+
   it("has what the code does for each choice of the person", () => {
     for (const { p, rule, program } of CHOICES) {
       const { crashes } = runOf(codeOf(program));
@@ -412,8 +441,8 @@ describe("the picture", () => {
         );
         const ways = picture.lines.filter(({ key }) => key.startsWith("way"));
         expect(
-          ways.map(({ points, tone, strength }) => {
-            expect([tone, strength], name).toEqual(["kept", 1]);
+          ways.map(({ points, tone, strength, width }) => {
+            expect([tone, strength, width], name).toEqual(["kept", 1, size.line]);
             const [from, to] = points;
             expect(from?.[0], name).toBeCloseTo(size.column.types[0] + size.column.types[1] / 2, 6);
             expect(to?.[0], name).toBeCloseTo(size.column.lists[0] - size.column.lists[1] / 2, 6);
@@ -436,6 +465,8 @@ describe("the picture", () => {
         const { surfaces, labels } = picture.moving ?? { surfaces: [], labels: [] };
         expect(labels.map(wordsOf), name).toEqual(isOut ? ["5"] : []);
         expect(surfaces.length, name).toBe(isOut ? 1 : 0);
+        // It is as large as the types and the words in the lists.
+        expect(labels.map((label) => label.size)).toEqual(isOut ? [size.size.type] : []);
         for (const { outline, tone } of surfaces) {
           const { left, right, top, bottom } = boundsOf(outline);
           expect(tone).toBe("kept");
@@ -495,7 +526,7 @@ describe("the picture", () => {
       safe: "No 5 can go from line 2 to line 3.",
       before: "TypeScript finds this error, too: in line 3, the list has the type number[].",
       rule: "A function: each use copies the type. A list that can change: one type for all.",
-      reads: "half takes a number, and gives half of it.",
+      reads: "half takes an int, and gives half of it.",
       refused: "Languages like OCaml and Standard ML work this way.",
     };
     expect(Object.keys(expected).length).toBe(NOTE_IDS.length);
