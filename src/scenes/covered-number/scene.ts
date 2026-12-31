@@ -88,7 +88,7 @@ export const scene = defineScene<SumParams, SumModel>({
         label: "What comes out for n + 0?",
         min: 1,
         max: 3,
-        options: ["n, as before", "0", "n + 0: the sum has to wait"],
+        options: ["n, as before", "0", "n + 0: the sum waits"],
       },
     },
     first: { initial: 0, snap: true, control: { kind: "direct", min: 0, max: MOST } },
