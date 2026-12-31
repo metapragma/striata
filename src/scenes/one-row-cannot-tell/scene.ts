@@ -57,7 +57,7 @@ const click = explore("Click on a flight to take it away.");
 const which = explore("Which flights change “never”?");
 
 /**
- * Why a filter cannot find "never". It sees one row at a time, and "never" is
+ * Why a plain filter cannot find "never". It sees one row at a time, and "never" is
  * about all rows of a pilot. So the query finds the pilots who did, and keeps the
  * others.
  */

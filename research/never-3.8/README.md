@@ -51,7 +51,7 @@ the 63 parts of this data (calculated).
 
 ## Idea 1: One row cannot say "never"
 
-**Idea.** A filter sees one row at a time. One row can prove that a pilot flew OS1. No row can
+**Idea.** A plain filter sees one row at a time. One row can prove that a pilot flew OS1. No row can
 prove that a pilot never did, because this is a fact about all rows of the pilot.
 
 **Structure.** Objects: pilots, and the rows of each pilot, which can be none. Operations: a test

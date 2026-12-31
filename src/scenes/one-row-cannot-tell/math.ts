@@ -1,5 +1,5 @@
 /**
- * A filter sees one row at a time, but "never" is about all rows of a pilot. One
+ * A plain filter sees one row at a time, but "never" is about all rows of a pilot. One
  * row can prove that a pilot flew a code. No row can prove that a pilot never did.
  * So the query first finds the pilots with such a row, and then it keeps all other
  * pilots. Each pilot did or never did, so each one is in exactly one of these two
