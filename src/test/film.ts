@@ -1,4 +1,31 @@
 /** Helpers for the tests of a scene that is a list of shots. */
+
+type Overrides = Readonly<Record<string, number>>;
+interface Steps {
+  readonly steps: readonly { readonly id: string; readonly start: number; readonly end: number }[];
+  readonly frame: (t: number, overrides: Overrides) => { readonly caption: string };
+}
+
+/** The captions of a step in their order. `overrides` are the values of the person. */
+export function captionsOf(
+  { steps, frame }: Steps,
+  id: string,
+  overrides: Overrides = {},
+): readonly string[] {
+  const step = steps.find((one) => one.id === id);
+  if (step === undefined) {
+    throw new Error(`There is no step ${id}.`);
+  }
+  const all: string[] = [];
+  for (let t = step.start + 0.05; t < step.end; t += 0.1) {
+    const { caption } = frame(t, overrides);
+    if (all.at(-1) !== caption) {
+      all.push(caption);
+    }
+  }
+  return all;
+}
+
 interface Film {
   readonly duration: number;
   readonly frame: (
