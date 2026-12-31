@@ -318,7 +318,7 @@ describe("the picture", () => {
         });
       }
     }
-    expect(seen).toBe(2 * (CHOICES.length - 8) + 2 * 7);
+    expect(seen).toBe(2 * (CHOICES.length - 8) + 2 * 6);
   });
 
   it("shows a line as final only if no next leader can be without it", () => {
@@ -635,7 +635,7 @@ describe("the words", () => {
       expect(finalsAt(three)).toEqual(onlyAda);
     }
     expect(notesAt("A is lost again, and E is back.")).toEqual(["lost", none, none, none, none]);
-    expect(notesAt("3 is newer than 2, so E can win.")).toEqual([
+    expect(notesAt("Sam 3 is newer than Bo 2. E wins.")).toEqual([
       "lost",
       "yes",
       "yes",
@@ -664,9 +664,10 @@ describe("the words", () => {
     expect(finalsAt(cannot)).toEqual([["ada"], ["ada"], ["ada"], ["ada"], ["ada"]]);
     for (const caption of [
       "Kim is final, and Bo with it.",
-      "Leader 4 counts only lines with 4.",
-      "Older lines wait for a new one.",
+      "Leader 4 needs a 4 on three lists.",
+      "Until then, older lines must wait.",
     ]) {
+      expect(notesAt(caption)).toEqual(["leader 4", none, none, none, "lost"]);
       const all = ["ada", "bo", "kim"];
       expect(finalsAt(caption)).toEqual([all, all, all, ["ada"], ["ada"]]);
     }

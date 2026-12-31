@@ -74,15 +74,15 @@ const leader4 = "A is back, and is leader 4 now.";
 const sendsOld = "It sends Bo. Now three have it.";
 const isFinal = "Is Bo final now?";
 const again = "A is lost again, and E is back.";
-const canWin = "3 is newer than 2, so E can win.";
+const canWin = "Sam 3 is newer than Bo 2. E wins.";
 const goes = "E replaces Bo. It was not final.";
 
 const ownLine = "Again. Leader 4 adds its own line.";
 const threeKim = "Three have Kim, with number 4.";
 const cannot = "If A is lost now, E cannot win.";
 const kim = "Kim is final, and Bo with it.";
-const counts = "Leader 4 counts only lines with 4.";
-const olderWait = "Older lines wait for a new one.";
+const needs4 = "Leader 4 needs a 4 on three lists.";
+const olderWait = "Until then, older lines must wait.";
 const first = "Now back to the first story.";
 
 const explore = ({ own: result }: FinalModel): string => {
@@ -238,8 +238,8 @@ export const scene = defineScene<FinalParams, FinalModel>({
         ...show(1, "on three", 1.2, threeKim),
         ...show(0.9, "E cannot win", 1.6, cannot),
         ...show(0.8, "both are final", 1.5, kim),
-        rest(2.2, counts),
-        rest(2.1, olderWait),
+        rest(2.2, needs4),
+        rest(2.2, olderWait),
         ...show(1, "free", 0.9, first),
       ],
     },

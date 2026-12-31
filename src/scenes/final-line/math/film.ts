@@ -232,7 +232,7 @@ const MOMENTS: readonly (readonly [name: string, moment: Moment])[] = [
   ["its own line", { ...OLD, lists: { ...sent, A: own.A } }],
   ["on three", { ...OLD, lists: own, sender: "A" }],
   ["E cannot win", { lists: own, lost: ["A"], asks: "E", final: ADA }],
-  ["both are final", { lists: own, lost: ["A"], asks: "E", final: finalPlaces(own, "A", 4) }],
+  ["both are final", { ...OLD, lists: own, final: finalPlaces(own, "A", 4) }],
 ];
 
 /** Where the person starts: the lists of the first story. */
