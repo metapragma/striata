@@ -174,9 +174,11 @@ describe("the picture", () => {
 
   it("says that a write is finished only if the rule of its step is met", () => {
     const need = { one: 1, all: COPIES.length, majority: majorityOf(COPIES.length) };
-    for (const [shot, rule] of [
+    const rules = [
       ["write one", need.one],
+      ["write one, read", need.one],
       ["write all", need.all],
+      ["write all, read", need.all],
       ["all but one", need.all],
       ["on one", need.majority],
       ["on two", need.majority],
@@ -184,7 +186,11 @@ describe("the picture", () => {
       ["on two, again", need.majority],
       ["on three", need.majority],
       ["next, writes", need.majority],
-    ] as const) {
+    ] as const;
+    const saysIt = ({ drawing }: { readonly drawing: Drawing<string> }): boolean =>
+      ["said finished", "said open"].some((key) => textOf(drawing, key) !== undefined);
+    expect(FILM.names.filter((name) => saysIt(at(name)))).toEqual(rules.map(([shot]) => shot));
+    for (const [shot, rule] of rules) {
       const { drawing } = at(shot);
       const finished = newIn(drawing).length >= rule;
       expect(textOf(drawing, "said finished") !== undefined, shot).toBe(finished);
@@ -302,6 +308,18 @@ describe("the way between two shots", () => {
   it("has no jump: each part comes and goes slowly", () => {
     for (const form of ["drawing", "tall"] as const) {
       expect(jumpsOf((shot) => model({ ...REST, shot })[form], FILM.names.length - 1)).toEqual([]);
+    }
+  });
+
+  it("never shows an answer through the copy above it", () => {
+    for (let shot = 0; shot <= FILM.names.length - 1; shot += 1 / 16) {
+      for (const { surfaces } of picturesOf({ ...REST, shot })) {
+        const strength = (key: string) => surfaces.find((one) => one.key === key)?.strength ?? 0;
+        for (const copy of COPIES.filter((one) => strength(`answer ${one}`) > 0)) {
+          const seen = (1 - strength(`hole ${copy}`)) * (1 - strength(`copy ${copy}`));
+          expect(seen, `${shot}, ${copy}`).toBeLessThan(0.05);
+        }
+      }
     }
   });
 

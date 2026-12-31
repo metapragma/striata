@@ -108,7 +108,8 @@ export function draw(
       }),
       boxAt<Tone>(`hole ${copy}`, at, [width, copyTile.height], radius, "hole", {
         light: 0,
-        strength: off,
+        // It is there before the copy goes, so the answer never shows through.
+        strength: smooth(within(shot.off[copy], 0, 0.3)),
       }),
       boxAt<Tone>(`copy ${copy}`, at, [width, copyTile.height], radius, "copy", {
         light,

@@ -34,7 +34,7 @@ const writeOne = "Let a write need only one copy.";
 const stillOld = ({ old }: MeetModel): string => `Then a reader can still get ${old}.`;
 const writeAll = "So write all five?";
 const anyCopy = "Then a reader needs only one.";
-const stops = "If one is lost, it cannot finish.";
+const stops = "If one is lost, no write finishes.";
 
 const half = "Write a majority: more than half.";
 const onTwo = ({ tooFew, copies }: MeetModel): string =>
@@ -79,12 +79,12 @@ const threeOff = "Three off: reads and writes wait.";
 const knowNot = ({ next }: MeetModel): string => `The two left do not know of ${next}.`;
 const count = "Two of five is not more than half.";
 
-const lessRead = ({ new: now }: MeetModel): string => `Back to ${now}. Now read only two.`;
+const lessRead = "One step back: now read only two.";
 const missed = ({ new: now }: MeetModel): string => `These two miss ${now}.`;
 const moreWritten = "Then write four.";
 const meetsAgain = "Four and two always meet.";
 const rule = "The sum must be more than five.";
-const twoWrites = "Two writes must meet: one waits.";
+const twoWrites = "And each write: more than half.";
 const quorum = "Such groups are called quorums.";
 
 const explore = ({ copies, new: now, own }: MeetModel): string => {
